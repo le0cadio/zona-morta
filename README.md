@@ -2,6 +2,10 @@
 
 Jogo de tiro 3D low poly que roda no navegador, no celular e no PC, sem instalar nada.
 
+**[Jogar agora](https://zona-morta-teal.vercel.app)**
+
+No iPhone, abra no Safari e use **Compartilhar > Adicionar à Tela de Início** para jogar em tela cheia.
+
 Você entra em uma fase, limpa casas, abre baús, enfrenta o chefe e decide: sair com o que juntou ou arriscar a próxima. Se cair, perde metade da mochila.
 
 ## O que já tem
