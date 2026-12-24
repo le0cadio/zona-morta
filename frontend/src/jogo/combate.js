@@ -3,6 +3,7 @@ function noise(x, z, r) {
   if (run && !run.arena) r *= Math.min(1, 0.62 + run.n * 0.07);
   for (const e of E)
     if (!e.dead && e.t && Math.hypot(e.x - x, e.z - z) < r) {
+      if (r > 12 && e.fd > 0) acorda(e, 4);
       if (e.st === 'idle') {
         e.st = 'alert';
         e.alT = 9;
@@ -70,6 +71,7 @@ function hurtE(e, d, head, boomed) {
     }
     return;
   }
+  if (e.ty === 'yeti') d *= e.ks === 'tonto' ? 2 : e.ks === 'rola' ? 0.25 : 0.7;
   if (d < 5000) num(e, d, head);
   if (!expl) empurra(e, P.x, P.z, d > 70 ? 1.8 : 1, head ? 1.2 : 0);
   marker(head);
@@ -82,6 +84,7 @@ function hurtE(e, d, head, boomed) {
 function hitE(e, d, head, mine, m, by) {
   if (e.dead || e.ty === 'maquina' || e.arm > 0) return;
   e.hp -= d;
+  acorda(e);
   if (
     e.t &&
     !e.fera &&
@@ -116,6 +119,9 @@ function killE(e, head, mine, m) {
   if (mine) {
     quest('bot');
     ct('bot');
+    sequencia();
+    if (expl) ct('explosao');
+    if (P.ride != null) ct('montado');
     if (m) {
       quest('faca');
       ct('faca');
@@ -131,7 +137,12 @@ function killE(e, head, mine, m) {
     ct('chefe');
     if (e.ty !== 'chefe') ct(e.ty);
   }
-  drop('silver', Math.round((e.ref ? 0.35 : 1) * e.t.sv * (1 + 0.04 * (run.n - 1)) * rnd(0.8, 1.2)), e.x, e.z);
+  drop(
+    'silver',
+    Math.round((evento('tesouro') ? 2 : 1) * (e.ref ? 0.35 : 1) * e.t.sv * (1 + 0.04 * (run.n - 1)) * rnd(0.8, 1.2)),
+    e.x,
+    e.z,
+  );
   if (e.ty === 'capitao') {
     const j = (W.objs || []).findIndex(o => o.k === 'capitao' && o.got < o.need);
     if (j >= 0) objHit(j, 0, true);
@@ -175,6 +186,7 @@ const ajusta = v => {
   S.hab = clamp((S.hab ?? 0.35) + v, 0, 1);
 };
 function mede(dt) {
+  run.dur = (run.dur || 0) + dt;
   run.md = (run.md || 0) + dt;
   if (run.md < 15) return;
   run.md = 0;
@@ -185,6 +197,7 @@ function mede(dt) {
 }
 function hurtP(d, x, z) {
   if (P.inv > 0 || P.down || mode !== 'play') return;
+  run.dano = 1;
   d *= (0.3 + 0.98 * S.hab) * (run.n < 2 ? 0.85 : 1);
   if (P.vest > 0) {
     const a = Math.min(P.vest, d);
@@ -221,8 +234,8 @@ function rayE(ox, oy, oz, d, max) {
       }
       continue;
     }
-    const hy = e.y + 1.66 * e.s,
-      hr = 0.3 * e.s,
+    const hy = e.y + (1.66 + (e.cab ? 0.2 : 0)) * e.s,
+      hr = 0.3 * e.s * (e.cab || 1),
       ty = hy - oy,
       tc = rx * d.x + ty * d.y + rz * d.z;
     if (tc > 0) {

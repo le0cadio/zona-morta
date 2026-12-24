@@ -21,6 +21,8 @@ function loadCode(t) {
   for (const a of ACH) f.ct[a.k] = N(d.ct?.[a.k], 0, 1e7);
   f.ach = ACH.filter(a => (d.ach || []).includes(a.id)).map(a => a.id);
   for (const k in d.am || {}) if (Object.hasOwn(WEAP, k)) f.am[k] = N(d.am[k], 0, 1e6);
+  f.bio = (Array.isArray(d.bio) ? d.bio : []).filter(k => BIOMES.some(b => b.id === k));
+  f.evs = (Array.isArray(d.evs) ? d.evs : []).filter(k => Object.hasOwn(EVENTOS, k));
   const L = d.look || {},
     O = (o, k, z) => (Object.hasOwn(o, k) ? k : z);
   f.look = {

@@ -4,6 +4,7 @@ function allFoes() {
   return [...(P.down ? [] : [P]), ...(run?.coop ? net.mates().filter(m => !m.down) : [])];
 }
 function animSpec(e, dt) {
+  if (e.g.userData.spec === 4) return animYeti(e, dt);
   const u = e.g.userData,
     v = e.mv;
   u.ph += dt * (u.spec === 1 ? Math.min(v, 14) * 0.75 : v * 1.5);

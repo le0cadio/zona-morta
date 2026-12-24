@@ -107,6 +107,10 @@ const snd = {
       case 'corrente':
         this.noise(0.12, 1200, 0.14);
         break;
+      case 'some':
+        this.noise(0.18, 1800, 0.12);
+        this.tone(520, 900, 0.1, 0.05, 'sine');
+        break;
       case 'fall':
         this.noise(0.22, 520, 0.55);
         this.tone(105, 38, 0.2, 0.34, 'sine');

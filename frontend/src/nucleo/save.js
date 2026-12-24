@@ -23,6 +23,8 @@ const fresh = () => ({
   mat: { suc: 0, mol: 0, nuc: 0 },
   ct: {},
   ach: [],
+  bio: [],
+  evs: [],
   code: '',
   friends: [],
   gfx: 0,
@@ -55,8 +57,48 @@ function migrate(d) {
     d.mel = 2;
     d.v = 2;
   }
-  return norm(Object.assign(fresh(), d));
+  return norm(conserta(d));
 }
+// Campo danificado volta ao valor inicial; o resto do progresso fica.
+function conserta(d) {
+  const b = fresh(),
+    o = v => v !== null && typeof v === 'object' && !Array.isArray(v),
+    num = (v, p) => (Number.isFinite(v) ? v : p);
+  for (const k in b) {
+    const v = d[k],
+      p = b[k];
+    if (typeof p === 'number') d[k] = num(v, p);
+    else if (typeof p === 'string') d[k] = typeof v === 'string' ? v : p;
+    else if (Array.isArray(p)) d[k] = Array.isArray(v) ? v : p;
+    else if (o(p)) d[k] = o(v) ? Object.assign(p, v) : p;
+  }
+  for (const k in d.mat) d.mat[k] = num(d.mat[k], 0);
+  for (const k in d.ct) d.ct[k] = num(d.ct[k], 0);
+  d.silver = Math.max(0, d.silver);
+  d.gold = Math.max(0, d.gold);
+  d.max = Math.max(1, Math.floor(d.max));
+  d.inv = d.inv.filter(w => o(w) && WEAP[w.k]);
+  d.inv.forEach((w, i) => {
+    w.r = clamp0(num(w.r, 0), 0, RAR.length - 1);
+    w.l = clamp0(num(w.l, 1), 1, 10);
+    if (!Number.isFinite(w.id)) w.id = 9000 + i;
+  });
+  for (const w of START()) if (!d.inv.some(q => q.k === w.k)) d.inv.push({ ...w, id: 9900 + w.id });
+  d.nid = Math.max(d.nid, ...d.inv.map(w => w.id + 1));
+  d.friends = d.friends.filter(f => o(f) && typeof f.c === 'string');
+  d.qs = [0, 1, 2].map(i => (o(d.qs[i]) && QUEST[d.qs[i].k] ? d.qs[i] : null));
+  d.own = [...new Set([...b.own, ...d.own])];
+  for (const [k, l] of [
+    ['hat', HATS],
+    ['fit', FITS],
+    ['hair', HAIRS],
+  ])
+    if (!l[d.look[k]]) d.look[k] = b.look[k];
+  d.look.skin = clamp0(num(d.look.skin, 2), 0, SKINS.length - 1);
+  d.look.hc = clamp0(num(d.look.hc, 0), 0, HCOL.length - 1);
+  return d;
+}
+const clamp0 = (v, a, b) => Math.min(b, Math.max(a, Math.floor(v)));
 // uma entrada por arma: repetida vira prata
 function norm(d) {
   const by = {},
@@ -106,9 +148,21 @@ const store = {
   cloud: null,
   tm: 0,
   local() {
+    const le = k => {
+      try {
+        return migrate(JSON.parse(localStorage.getItem(k)));
+      } catch (e) {
+        return null;
+      }
+    };
+    const d = le(this.key),
+      c = le(this.key + '-copia');
+    if (d || c) S = d || c;
     try {
-      const d = migrate(JSON.parse(localStorage.getItem(this.key)));
-      if (d) S = d;
+      // leitura boa vira a cópia de segurança; a ruim fica guardada para análise
+      const cru = localStorage.getItem(this.key);
+      if (d) localStorage.setItem(this.key + '-copia', cru);
+      else if (cru) localStorage.setItem(this.key + '-ruim', cru);
     } catch (e) {}
   },
   save() {

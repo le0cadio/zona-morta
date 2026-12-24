@@ -11,7 +11,9 @@ function vest() {
     const h = S.own.includes(id),
       s = k === 'hat' ? v[1] : v[4],
       g = k === 'hat' ? v[2] : v[5],
-      on = L[k] === id;
+      on = L[k] === id,
+      c = k === 'hat' && v[3] && !h && ACH.find(a => a.id === v[3]);
+    if (c) return `<button class="opt" disabled>${v[0]} <small>Conquista: ${c.n}</small></button>`;
     return `<button class="opt" aria-pressed="${on}" data-a="wear" data-k="${k}" data-v="${id}" data-s="${s}" data-g="${g}" ${h || (S.silver >= s && S.gold >= g) ? '' : 'disabled'}>${k === 'fit' ? `<i style="background:linear-gradient(${v[1]} 55%,${v[2]} 55%)"></i>` : ''}${v[0]}${h ? '' : s ? ` <span class="sv">${s}</span>` : ` <span class="gd">${g}</span>`}</button>`;
   };
   const y = document.querySelector('#panel .body')?.scrollTop || 0,

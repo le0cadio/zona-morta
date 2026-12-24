@@ -22,4 +22,4 @@ function shuffle(l) {
   }
   return l;
 }
-const VERSAO = '24/12, 18h';
+const VERSAO = '24/12, 20h';

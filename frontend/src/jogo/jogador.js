@@ -26,7 +26,7 @@ function move(e, dx, dz, r, h) {
   }
 }
 function fall(e, dt, r, h) {
-  e.vy -= 20 * dt;
+  e.vy -= (evento('lua') ? 8.5 : 20) * dt;
   let y = e.y + e.vy * dt;
   e.gr = false;
   for (let i = 0; i < 4; i++) {

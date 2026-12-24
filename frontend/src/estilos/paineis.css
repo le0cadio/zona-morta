@@ -368,6 +368,11 @@ input[type='range'] {
 #panel.mochila .body {
   gap: 20px;
 }
+.ach small em {
+  display: block;
+  font-style: normal;
+  color: #ffe2a8;
+}
 .mycode {
   display: flex;
   align-items: center;

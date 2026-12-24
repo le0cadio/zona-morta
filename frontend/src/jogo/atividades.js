@@ -15,6 +15,7 @@ function updLobby(dt) {
       feed(`Cristal ${n} de ${CRYSTALS}: +8 prata`, '#c9b8ff');
       if (n === CRYSTALS) {
         S.gold += 6;
+        ct('cristais');
         toast('Todos os cristais');
         feed('+6 ouro. Voltam amanhã.', '#ffc72e');
         snd.play('win');
@@ -37,6 +38,7 @@ function updLobby(dt) {
           rec = !S.park || t < S.park,
           first = !S.park;
         climb = null;
+        ct('escalada');
         const s = first ? 120 : rec ? 50 : 10;
         S.silver += s;
         if (first) S.gold += 5;
@@ -86,6 +88,7 @@ function doFish() {
   const q = RND();
   d.n++;
   let good = false;
+  ct('peixe');
   if (q < 0.5) {
     S.cesta++;
     feed('Sardinha: +1 porção', '#bfeef5');

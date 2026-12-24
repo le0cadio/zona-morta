@@ -63,10 +63,15 @@ function findUse() {
       (o, j) =>
         o.e <= etapa() &&
         o.pts.forEach((p, i) => {
-          if (p.done || (o.k === 'radio' && run.def)) return;
+          if (p.done || (o.k === 'radio' && run.def && !run.def.fa)) return;
           const d = Math.hypot(p.x - P.x, p.z - P.z);
           if (d < 2.2 && P.y < 1.6)
-            c(d - 0.5, { t: OBJ[o.k][1], f: () => (o.k === 'radio' ? ligaRadio() : objHit(j, i)) });
+            c(
+              d - 0.5,
+              run.def && o.k === 'radio'
+                ? { t: 'Girar a antena', hot: 1, f: giraAntena }
+                : { t: OBJ[o.k][1], f: () => (o.k === 'radio' ? ligaRadio() : objHit(j, i)) },
+            );
         }),
     );
     (W.worms || []).forEach((w, i) => {

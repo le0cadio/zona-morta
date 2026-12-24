@@ -18,10 +18,12 @@ Você entra em uma fase, limpa casas, abre baús, enfrenta o chefe e decide: sai
 - 30 armas em cinco raridades; as fortes só aparecem em fases altas
 - Dois objetivos por fase, além de matar: pintar paredes, sabotar antenas, descobrir segredos, abrir baús
 - Fases com ritmos diferentes: normal, contra o tempo, furtiva e caçada
-- Chefes próprios: o Cavaleiro de Fogo incendeia a selva, a Máquina só se vence fugindo
+- Chefes próprios: o Cavaleiro de Fogo incendeia a selva, a Máquina só se vence fugindo e o Yeti rola na sua direção até bater numa coluna de gelo
 - Bichos para domar e montar: minhoca, pantera e urso, cada um de um jeito
 - Inimigos com papéis: espreitador, granadeiro, escudo, capitão e feras de cada cenário
-- 18 conquistas, que liberam danças
+- 50 conquistas, que liberam 13 danças e 8 chapéus exclusivos
+- Dançar perto de um inimigo distraído faz ele dançar também
+- Metade das fases a partir da segunda tem um evento: cabeções, gravidade da Lua, dia de festa, ouro em dobro ou miniaturas
 - Cooperativo: adicione amigos por código, entre no mundo deles e joguem a mesma fase
 - Arena em grupo, pausa que vale para todos e resgate de amigos caídos
 - Atualiza sozinho: o jogo procura versão nova a cada 10 minutos e recarrega quando você está na ilha

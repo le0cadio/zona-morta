@@ -3,7 +3,7 @@
 Serve para medir equilíbrio (tempo por fase, vitórias, origem do dano) e achar travamentos.
 Ele não usa cobertura nem furtividade, então perde mais do que um jogador experiente.
 
-    python3 tests/jogador.py [partidas] [fases]
+    python3 tests/jogador.py [partidas] [fases] [primeira semente]
 """
 import functools
 import http.server
@@ -39,11 +39,11 @@ return{m,passo(dt){m.t+=dt;for(const k of['KeyW','KeyA','KeyS','KeyD','ShiftLeft
  // destino
  if((alT-=dt)<0){alT=.6;al=null;const et=etapa();const L=[];if(extract)L.push(['portal',extract.x,extract.z,0]);else if(boss){if(boss.ty==='cavaleiro'&&boss.arm>0){const h=W.houses.slice().sort((a,c)=>Math.hypot(a.cx-P.x,a.cz-P.z)-Math.hypot(c.cx-P.x,c.cz-P.z))[0];if(h){const a=Math.atan2(boss.x-h.cx,boss.z-h.cz);L.push(['casa',h.cx+Math.sin(a)*(h.w/2+3),h.cz+Math.cos(a)*(h.d/2+3),0])}}else if(boss.ty==='maquina'){const a=Math.atan2(P.x-boss.x,P.z-boss.z);L.push(['fugir',clamp(P.x+Math.sin(a+.5)*14,-W.hx+5,W.hx-5),clamp(P.z+Math.cos(a+.5)*14,-W.hz+5,W.hz-5),0])}else L.push(['chefe',boss.x,boss.z,0])}
   else if(gun().am+gun().res<9&&loot.some(l=>l.k==='ammo'&&d2(l.x,l.z)<28)){for(const l of loot)if(l.k==='ammo')L.push(['municao',l.x,l.z,0])}else{for(const o of ativos()){if(o.got>=o.need)continue;if(o.k==='baus'){for(const c of W.chests)if(!c.open&&!c.lock&&!c.bom&&c.y<1)L.push(['bau',c.x,c.z,0])}else if(o.k==='capitao'){for(const q of E)if(q.ty==='capitao'&&!q.dead)L.push(['capitao',q.x,q.z,0])}else for(const p of o.pts)if(!p.done)L.push([o.k,p.x,p.z,0])}
-   if(run.def)L.splice(0,9,['defender',run.def.x+2,run.def.z,0]);if(W.kind==='sub'&&W.o2<35)L.splice(0,99,...W.o2s.filter(o=>!o.used).map(o=>['oxigenio',o.x,o.z,0]));if(!L.length||(run.got<run.need&&etapa()>2))for(const q of E)if(!q.dead&&!q.fera)L.push(['cacar',q.x,q.z,0])}
+   if(run.def)L.splice(0,9,['defender',run.def.x+(run.def.fa?.9:2),run.def.z,0]);if(W.kind==='sub'&&W.o2<35)L.splice(0,99,...W.o2s.filter(o=>!o.used).map(o=>['oxigenio',o.x,o.z,0]));if(!L.length||(run.got<run.need&&etapa()>2))for(const q of E)if(!q.dead&&!q.fera)L.push(['cacar',q.x,q.z,0])}
   L.sort((a,c)=>d2(a[1],a[2])-d2(c[1],c[2]));al=L.find(l=>!m.presos.some(p=>p.k===l[0]&&Math.hypot(p.x-l[1],p.z-l[2])<1&&m.t-p.t<40))||L[0];
   if(al){m.alvo=al[0];if(!nav)nav=new Int16Array(W.nav.bl.length);if(nav.length!==W.nav.bl.length)nav=new Int16Array(W.nav.bl.length);const s=W.nav.d;W.nav.d=nav;flow(W,al[1],al[2]);W.nav.d=s}}
  let mx=0,mz=0,run_=false;const g=gun(),me_=isM(g.w.k);
- if(al){const d=d2(al[1],al[2]),s=W.nav.d;W.nav.d=nav;let f=d<2.2?[(al[1]-P.x)/(d||1),(al[2]-P.z)/(d||1)]:flowDir(W,P.x,P.z);W.nav.d=s;const pert=al[0]==='defender'?6:al[0]==='chefe'||al[0]==='capitao'?(me_||!e?1.2:13):al[0]==='casa'?1.5:.9;if(f&&d>pert){mx=f[0];mz=f[1];run_=!e||al[0]==='fugir'||d>18}else if(!f)m.semRota=(m.semRota||0)+dt}
+ if(al){const d=d2(al[1],al[2]),s=W.nav.d;W.nav.d=nav;let f=d<2.2?[(al[1]-P.x)/(d||1),(al[2]-P.z)/(d||1)]:flowDir(W,P.x,P.z);W.nav.d=s;const pert=al[0]==='defender'?(run.def?.fa?1.2:6):al[0]==='chefe'||al[0]==='capitao'?(me_||!e?1.2:13):al[0]==='casa'?1.5:.9;if(f&&d>pert){mx=f[0];mz=f[1];run_=!e||al[0]==='fugir'||d>18}else if(!f)m.semRota=(m.semRota||0)+dt}
  if(e&&al?.[0]!=='fugir'){const d=b;let yaw=Math.atan2(-(e.x-P.x),-(e.z-P.z)),y=e.y+1.2*e.s-eye();const er=Math.sin(m.t*2.3)*.016;P.yaw+=Math.atan2(Math.sin(yaw+er-P.yaw),Math.cos(yaw+er-P.yaw))*Math.min(1,dt*13);P.pitch+=(Math.atan2(y,d)-P.pitch)*Math.min(1,dt*13);const im=e.arm>0||e.ty==='maquina';if(!im&&(me_?d<3.2:d<WEAP[g.w.k].range*.9)&&Math.abs(Math.atan2(Math.sin(yaw-P.yaw),Math.cos(yaw-P.yaw)))<(me_?.7:.12)){inp.fire=true;inp.fresh=true;m.tiros+=dt}
   // anda de lado enquanto luta
   const st=Math.sin(m.t*1.3)>0?1:-1;if(!me_){if(d<16){mx=mx*.15+(e.z-P.z)/d*st*.9;mz=mz*.15-(e.x-P.x)/d*st*.9}else if(d<34){mx=(e.z-P.z)/d*st*.9;mz=-(e.x-P.x)/d*st*.9}if(P.hp<55&&d<30){if(!m.cb||m.t>m.cbT){m.cb=cobertura({x:P.x,z:P.z},e);m.cbT=m.t+4}if(m.cb){const cx=m.cb[0]-P.x,cz=m.cb[1]-P.z,cl=Math.hypot(cx,cz);if(cl>.6){mx=cx/cl;mz=cz/cl}}}if(d<5){mx-=(e.x-P.x)/d;mz-=(e.z-P.z)/d}run_=false}else if(d<12){mx=(e.x-P.x)/d;mz=(e.z-P.z)/d;run_=true}}
@@ -53,6 +53,7 @@ return{m,passo(dt){m.t+=dt;for(const k of['KeyW','KeyA','KeyS','KeyD','ShiftLeft
  // preso?
  ut+=dt;if(ut>2.5){const an=Math.hypot(P.x-ux,P.z-uz);if(an<.7&&(mx||mz)&&!e&&al&&al[0]!=='defender'){m.preso++;des=1.1;dl=-dl;m.presos.push({k:al[0],x:al[1],z:al[2],px:+P.x.toFixed(1),pz:+P.z.toFixed(1),t:m.t})}ux=P.x;uz=P.z;ut=0}
  if(des>0){des-=dt;const a=mx;mx=mz*dl;mz=-a*dl;K.Space=des>.6}
+ for(const q of aneis){const l=Math.hypot(P.x-q.x,P.z-q.z)-q.r;if(l>0&&l<2.2&&P.gr)K.Space=true}
  const l=Math.hypot(mx,mz);if(l>.05){const c=Math.cos(P.yaw),s=Math.sin(P.yaw);J.x=clamp((mx*c-mz*s)/l,-1,1);J.y=clamp((mx*s+mz*c)/l,-1,1)}else J.x=J.y=0;J.run=run_&&l>.1;
  if(use&&!/baú trancado|Arrombar|passagem|duto|Descer|Montar|Soltar/i.test(use.t)&&!(use.t==='Extrair'&&false)){const u=use.t;if(ultE!==u||m.t%1<dt){ultE=u;m.usos[u]=(m.usos[u]||0)+1;use.f()}}
 }}}'''
@@ -65,8 +66,9 @@ PARTIDA = r"""([k,fases])=>{S.code='';S.cam=0;const R=[];let n=1,vidas=0,pul=0;c
 
 partidas = int(sys.argv[1]) if len(sys.argv) > 1 else 1
 fases = int(sys.argv[2]) if len(sys.argv) > 2 else 5
+inicio = int(sys.argv[3]) if len(sys.argv) > 3 else 1
 with sync_playwright() as pw:
-    for k in range(partidas):
+    for k in range(inicio - 1, inicio - 1 + partidas):
         browser = pw.chromium.launch(args=["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
         page = browser.new_context(viewport={"width": 640, "height": 360}, has_touch=True, is_mobile=True).new_page()
         page.goto(f"http://127.0.0.1:{server.server_port}/")
@@ -74,5 +76,5 @@ with sync_playwright() as pw:
         page.evaluate("hold = true; act('jogar')")
         page.evaluate(BOT)
         for linha in page.evaluate(PARTIDA, [k + 1, fases]):
-            print(k + 1, json.dumps(linha, ensure_ascii=False))
+            print(k + 1, json.dumps(linha, ensure_ascii=False), flush=True)
         browser.close()

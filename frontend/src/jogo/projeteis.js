@@ -35,6 +35,7 @@ function updFx(dt) {
   updFire(dt);
   updCacos(dt);
   updAvisos(dt);
+  updGelo(dt);
   for (let i = 0; i < 160; i++) {
     const p = parts.L[i];
     if (p.t <= 0) continue;

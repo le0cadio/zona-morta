@@ -10,7 +10,8 @@ function updCam(dt) {
     me.visible = true;
     vm.visible = false;
     me.position.set(cam.aspect < 0.8 ? 7.6 : cam.aspect < 1.2 ? 7.4 : 8.6, 0.05, cam.aspect < 0.8 ? 14 : 15.4);
-    me.rotation.y = Math.PI + 0.15;
+    me.rotation.set(0, Math.PI + 0.15, 0);
+    danceChar(me, time, [0, 3, 4, 5, 2][((time / 5) | 0) % 5]);
     sunAt();
     return;
   }
@@ -53,6 +54,7 @@ function updCam(dt) {
       const o = P.queda || (P.queda = { x: P.x, y: P.y, z: P.z });
       if (P.fimT < dt * 1.5) me.rotation.set(0, P.yaw, 0);
       cai(me, o, P.fimT);
+      comemora(dt);
     }
     sunAt();
     return;
@@ -115,8 +117,8 @@ function updCam(dt) {
       m.rotation.set(-0.35, 0, 0.12);
     }
     vm.add(m);
-    part(vm, G.bev, FITS[S.look.fit][1], 0.08, -0.2, 0.25, 0.13, 0.13, 0.4);
-    part(vm, G.bev, SKINS[S.look.skin], 0.03, -0.1, 0.03, 0.12, 0.14, 0.14);
+    part(vm, G.box, FITS[S.look.fit][1], 0.09, -0.23, 0.3, 0.16, 0.16, 0.42, [-0.32, 0.12, 0]);
+    part(vm, G.box, SKINS[S.look.skin], 0.03, -0.12, 0.06, 0.145, 0.15, 0.16, [-0.32, 0.12, 0]);
     vm.traverse(o => (o.castShadow = false));
     setGun(me, mode === 'lobby' ? '' : g.w.k, g.w.r);
   }
@@ -162,8 +164,6 @@ function updCam(dt) {
       q.x * 1.5 + q.run * 0.62 + rl * 0.25,
       rl * 0.62 + pu * 0.16 - q.x * 1.2 + q.run * 0.2 + bx * 1.5,
     );
-    const mg = vm.children[vm.children.length - 2];
-    if (mg) mg.visible = !(ml && P.swing > 0);
     if (ml && P.swing > 0) {
       const p = 1 - P.swing,
         s = GOLPES[g.w.k] || 'rlo',
@@ -178,8 +178,9 @@ function updCam(dt) {
         vm.rotation.y = mix(vm.rotation.y, b, w);
         vm.rotation.z = mix(vm.rotation.z, c, w);
       };
-      if (c === 'r') T(mix(0.5, -0.42, e), -0.14, -0.55, -0.9, mix(-0.9, 1.1, e), mix(-0.5, 1.3, e));
-      else if (c === 'l') T(mix(-0.42, 0.5, e), -0.16, -0.55, -0.9, mix(1.1, -0.9, e), mix(1.2, -0.9, e));
+      if (c === 'r') T(mix(0.44, -0.24, e), mix(-0.1, -0.4, e), -0.62, mix(0.1, -0.7, e), 0.1, mix(-0.7, 1.25, e));
+      else if (c === 'l')
+        T(mix(-0.26, 0.44, e), mix(-0.1, -0.38, e), -0.62, mix(0.1, -0.7, e), -0.1, mix(1.15, -0.85, e));
       else if (c === 'o') T(0.1, mix(0.12, -0.34, e), mix(-0.35, -0.62, e), mix(0.7, -1.75, e), 0, 0.05);
       else if (c === 't')
         T(0.1, -0.14, mix(-0.3, -0.98, Math.sin(Math.min(1, e * 1.1) * Math.PI * 0.6)), -1.25, 0.04, 0);
@@ -208,7 +209,11 @@ function updCam(dt) {
     P.dt = (P.dt || 0) + dt;
     danceChar(me, P.dt, P.dance);
   } else {
-    P.dance = null;
+    if (P.dance != null && P.camV != null) {
+      S.cam = P.camV;
+      document.body.dataset.cam = S.cam;
+    }
+    P.dance = P.camV = null;
     me.userData.hand.visible = true;
     me.userData.kick = P.kick || 0;
     me.userData.rl = P.rel > 0 ? 1 - P.rel / P.relM : 0;

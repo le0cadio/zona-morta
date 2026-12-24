@@ -101,6 +101,7 @@ function endArena() {
     k = run.kills,
     r = run;
   if (rec) S.arena = w;
+  ct('arena', w, 1);
   const b = bank(1);
   mode = 'end';
   music.stop();

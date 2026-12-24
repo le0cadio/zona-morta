@@ -230,7 +230,9 @@ function openChest(c) {
   ct('bau');
   burst(c.x, c.y + 0.8, c.z, '#ffd76a', 14, 3);
   const n = run.n;
-  c.items = [{ k: 'silver', v: Math.round(rnd(11, 21) * (1 + n * 0.12) * (c.lock ? 2 : 1)) }];
+  c.items = [
+    { k: 'silver', v: Math.round((evento('tesouro') ? 2 : 1) * rnd(11, 21) * (1 + n * 0.12) * (c.lock ? 2 : 1)) },
+  ];
   if (RND() < (c.lock ? 1 : 0.3)) c.items.push({ k: 'gold', v: c.lock ? (3 + n * 0.5) | 0 : 2 });
   {
     let w = rollWeapon();

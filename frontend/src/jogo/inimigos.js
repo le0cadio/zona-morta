@@ -31,8 +31,10 @@ function updR(e, dt) {
   e.mv += (Math.hypot(e.x - ox, e.z - oz) / Math.max(dt, 0.001) - e.mv) * 0.2;
   e.sw = Math.max(0, e.sw - dt * 3.5);
   e.g.position.set(e.x, e.y, e.z);
-  e.g.rotation.y = e.yaw;
-  if (e.g.userData.spec && e.g.userData.spec < 3) animSpec(e, dt);
+  e.g.rotation.set(0, e.yaw, 0);
+  if (e.g.userData.spec && e.g.userData.spec !== 3) animSpec(e, dt);
+  else if (e.st === 'idle' && dancavel(e) && (evento('festa') || dancarino(e)))
+    botDanca(e, dancarino(e)?.i ?? e.id % 8, dt);
   else if (e.g.visible) andaE(e, dt, false);
   barE(e, d);
 }
@@ -118,9 +120,11 @@ function updAvisos(dt) {
 const andaE = (e, dt, ar) => {
   const u = e.g.userData;
   u.kick = Math.max(0, (u.kick || 0) - dt * 8);
+  if (u.hand) u.hand.visible = true;
   u.vig = e.st !== 'fight';
   u.hot = e.st === 'fight';
   u.golpe = e.ty === 'granadeiro';
+  pisca(e.g, (u.fl || 0) > 0.45);
   return e.g.userData.spec === 3 ? animFera(e.g, e.mv, dt, e.sw) : animChar(e.g, e.mv, dt, !!e.agc, 0, ar, e.sw);
 };
 function updE(e, dt) {
@@ -146,8 +150,14 @@ function updE(e, dt) {
       burst(e.x, e.y + 0.1, e.z, W.bm.ground || '#d9c08a', isBoss(e) ? 26 : 9, 2.4, 0.12);
     }
     cai(e.g, e, e.dead);
-    if (e.dead > 1.8) e.g.position.y -= (e.dead - 1.8) * 0.9;
-    if (e.dead > 2.8) e.gone = true;
+    pisca(e.g, e.dead < 0.45);
+    // some numa nuvem de blocos brancos
+    if (e.dead > (isBoss(e) ? 1.9 : 1.15)) {
+      e.gone = true;
+      const q = e.g.position;
+      burst(q.x, 0.4 + e.y, q.z, '#f4f7f8', isBoss(e) ? 40 : 14, 2.2, 0.24);
+      snd.play('some');
+    }
     return;
   }
   if (net.guest()) return updR(e, dt);
@@ -155,6 +165,8 @@ function updE(e, dt) {
   e.T = T;
   if (e.ty === 'cavaleiro') return updKnight(e, dt, T);
   if (e.ty === 'maquina') return updMachine(e, dt, T);
+  if (e.ty === 'yeti') return updYeti(e, dt, T);
+  if (contagia(e, dt)) return;
   const dx = T.x - e.x,
     dz = T.z - e.z,
     d = Math.hypot(dx, dz),
@@ -165,7 +177,7 @@ function updE(e, dt) {
     if (!e.set) {
       e.set = 1;
       e.g.position.set(e.x, e.y, e.z);
-      e.g.rotation.y = e.yaw;
+      e.g.rotation.set(0, e.yaw, 0);
     }
     return;
   }
@@ -199,7 +211,7 @@ function updE(e, dt) {
     if (s) {
       e.inv = [T.x, T.z];
       e.busca = null;
-      e.aw += 0.18 * (d < 9 ? 3 : 1.3) * (0.65 + S.hab);
+      e.aw += (evento('festa') ? 0.4 : 1) * 0.18 * (d < 9 ? 3 : 1.3) * (0.65 + S.hab);
       if (e.aw > (run.modo === 'furtivo' ? 0.75 : 0.55) && e.st !== 'fight') {
         e.st = 'fight';
         alarme(e);
@@ -225,7 +237,7 @@ function updE(e, dt) {
   }
   let vx = 0,
     vz = 0,
-    sp = t.sp * (isBoss(e) ? 1 : 0.94 + S.hab * 0.16),
+    sp = t.sp * (e.vel || 1) * (isBoss(e) ? 1 : 0.94 + S.hab * 0.16),
     look = null;
   const melee = t.want < 2;
   if (!isBoss(e) && !e.fera) e.covC = (e.covC || 0) - dt;
@@ -233,7 +245,7 @@ function updE(e, dt) {
     e.wT -= dt;
     if (e.wT < 0) {
       e.wT = rnd(2, 6);
-      e.to = RND() < 0.6 ? spot(W, e.home[0], e.home[1], 3.5) : null;
+      e.to = RND() < (evento('festa') ? 0.1 : 0.6) ? spot(W, e.home[0], e.home[1], 3.5) : null;
     }
     if (e.to) {
       const a = e.to[0] - e.x,
@@ -483,7 +495,8 @@ function updE(e, dt) {
     }
   } else e.pr = 0;
   e.g.position.set(e.x, e.y, e.z);
-  e.g.rotation.y = e.yaw;
-  if (e.g.visible) andaE(e, dt, !e.gr);
+  e.g.rotation.set(0, e.yaw, 0);
+  if (e.st === 'idle' && evento('festa') && e.mv < 0.3 && dancavel(e)) botDanca(e, e.id % 8, dt);
+  else if (e.g.visible) andaE(e, dt, !e.gr);
   barE(e, Math.hypot(e.x - P.x, e.z - P.z));
 }

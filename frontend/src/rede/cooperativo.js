@@ -582,6 +582,9 @@ const net = (() => {
         case 'ra':
           if (run?.coop) ligaRadio();
           return;
+        case 'gi':
+          if (run?.coop) giraAntena();
+          return;
         case 'wh':
           if (run?.coop) wormHurt(num(d.i, 0, 2) | 0, num(d.d, 0, 3000));
           return;
@@ -750,7 +753,9 @@ const net = (() => {
           const v = num(d.df, -1, 999);
           if (v >= 0 && p) {
             if (!run.def) toast('Defenda o rádio');
-            run.def = { t: v, x: p.x, z: p.z };
+            const fa = d.dq ? 1 : 0;
+            if (fa && !run.def?.fa) avisoAntena();
+            run.def = { t: v, x: p.x, z: p.z, fa };
           } else run.def = null;
         }
         if (run.arena && d.at !== undefined) {
@@ -763,7 +768,7 @@ const net = (() => {
         }
         if (boss) {
           boss.arm = num(d.ar, 0, 3) | 0;
-          boss.ks = ['anda', 'mira', 'carga', 'tonto', 'salto', 'lanca'][d.ks] || 'anda';
+          boss.ks = KS[d.ks] || 'anda';
         }
         if (Array.isArray(d.w))
           d.w.slice(0, 3).forEach((q, i) => {
@@ -802,6 +807,21 @@ const net = (() => {
         return;
       case 'ch':
         derruba(num(d.i, 0, 60) | 0, true);
+        return;
+      case 'ld':
+        avisoLado(pos(d.x), pos(d.z));
+        return;
+      case 'co':
+        if (W.breaks.length < 600) coluna(pos(d.x), pos(d.z));
+        return;
+      case 'an':
+        if (aneis.length < 6) anel(pos(d.x), pos(d.z), num(d.d, 0, 400));
+        return;
+      case 'pd':
+        if (pedras.length < 20) pedra(pos(d.x), pos(d.z), num(d.d, 0, 400));
+        return;
+      case 'yt':
+        yetiTonto();
         return;
       case 'sl': {
         const x = pos(d.x),
@@ -843,6 +863,7 @@ const net = (() => {
         return;
     }
   }
+  const KS = ['anda', 'mira', 'carga', 'tonto', 'salto', 'lanca', 'gelo', 'soco', 'bola', 'rola'];
   const vec = a =>
     Array.isArray(a) && a.length === 3 && a.every(v => Number.isFinite(v) && Math.abs(v) < 1e3) ? a : null;
 
@@ -919,10 +940,11 @@ const net = (() => {
         t: 'e',
         g: run.got,
         df: run.def ? Math.ceil(run.def.t) : -1,
+        dq: run.def?.fa || 0,
         bt: run.bt == null ? null : Math.ceil(run.bt),
         fu: Math.ceil(run.fuga || 0),
         ar: boss?.arm || 0,
-        ks: Math.max(0, ['anda', 'mira', 'carga', 'tonto', 'salto', 'lanca'].indexOf(boss?.ks)),
+        ks: Math.max(0, KS.indexOf(boss?.ks)),
         w: W.worms?.map(w => [
           R2(w.x),
           R2(w.y),

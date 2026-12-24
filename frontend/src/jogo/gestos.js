@@ -28,15 +28,18 @@ function emoTick(ch, o) {
 function emote(i) {
   if (!me || time < (P.emoNext || 0)) return;
   P.emoNext = time + 1;
+  ct('emoji');
   setEmo(me, P, i);
   net.cast({ t: 'em', i });
 }
 function dance(i) {
   if (!me || S.ach.length < DANCES[i].need || P.down) return;
   P.dance = i;
+  ct('danca');
   P.dt = 0;
   P.vx = P.vz = 0;
   if (S.cam === 0) {
+    P.camV = 0;
     S.cam = 1;
     document.body.dataset.cam = 1;
   }

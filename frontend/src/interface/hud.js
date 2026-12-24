@@ -56,7 +56,11 @@ function live() {
             ? boss.arm > 0
               ? 'Armadura: ' + boss.arm
               : 'Cavaleiro ferido'
-            : 'Chefe'
+            : boss.ty === 'yeti'
+              ? boss.ks === 'tonto'
+                ? 'Yeti tonto: ataque!'
+                : 'Yeti'
+              : 'Chefe'
         : [
             run.bt != null && !run.b
               ? 'Chefe em ' + ((run.bt / 60) | 0) + ':' + String(Math.floor(run.bt % 60)).padStart(2, '0')
@@ -68,7 +72,7 @@ function live() {
           ]
             .filter(Boolean)
             .join('  ');
-    if (run.def) g = 'Defenda o rádio: ' + Math.ceil(run.def.t) + 's';
+    if (run.def) g = run.def.fa ? 'Sinal caído: gire a antena' : 'Defenda o rádio: ' + Math.ceil(run.def.t) + 's';
     if (!boss) g = (run.def || etapa() > 2 ? 'Fase ' + run.n : 'Etapa ' + (etapa() + 1) + '/3') + '  ' + g;
   }
   if (run?.arena && mode === 'play')
@@ -114,6 +118,7 @@ function live() {
           m.name +
             (m.loc === '' ? '' : m.down ? ': caído' : run.coop && net.mates().includes(m) ? '' : ': fora da fase'),
         );
+    if (run.mut) st.push('Evento: ' + EVENTOS[run.mut][0]);
     if (run.modo === 'furtivo') st.push('Alertas: ' + (run.al || 0));
     if (P.rodeo > 0) st.push('Segure firme: ' + Math.ceil(P.rodeo) + 's');
     else if (P.ride != null) st.push('Montado: ' + Math.ceil(P.rideT) + 's');

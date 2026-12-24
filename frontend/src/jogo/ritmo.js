@@ -1,8 +1,9 @@
 // ---------- ritmo da fase ----------
 // normal: cumpra tudo e o chefe vem. tempo: ele vem na hora marcada. furtivo: noite, sem alarme. caçada: a Máquina persegue
 const modoDe = n => ['furtivo', 'normal', 'tempo', 'normal', 'furtivo', 'tempo', 'cacada', 'normal'][n % 8];
-const isBoss = e => !!e && (e.ty === 'chefe' || e.ty === 'cavaleiro' || e.ty === 'maquina');
-const bossTipo = () => (run.modo === 'cacada' ? 'maquina' : W.kind === 'selva' ? 'cavaleiro' : 'chefe');
+const isBoss = e => !!e && (e.ty === 'chefe' || e.ty === 'cavaleiro' || e.ty === 'maquina' || e.ty === 'yeti');
+const bossTipo = () =>
+  run.modo === 'cacada' ? 'maquina' : W.kind === 'selva' ? 'cavaleiro' : W.kind === 'neve' ? 'yeti' : 'chefe';
 function checkBoss(force) {
   if (!run || run.arena || run.b || mode !== 'play' || net.guest()) return;
   if (!force && (run.got < run.need || !objsDone())) return;
@@ -21,6 +22,9 @@ function bossIn(e) {
   } else if (e.ty === 'maquina') {
     toast('A Máquina');
     tip('Ela não pode ser ferida. Fuja até ela superaquecer.');
+  } else if (e.ty === 'yeti') {
+    toast('Yeti');
+    tip('Fique atrás de uma coluna de gelo quando ele rolar. Pule os anéis.');
   } else toast('O chefe chegou');
 }
 function director(dt) {
@@ -28,14 +32,23 @@ function director(dt) {
   const D = run.def;
   if (D) {
     const perto = allFoes().some(f => Math.hypot(f.x - D.x, f.z - D.z) < 17);
-    if (perto) D.t -= dt;
+    // o sinal cai duas vezes e só volta girando a antena
+    if (perto && !D.fa) D.t -= dt;
+    if (D.q < 2 && D.t < D.T * (D.q ? 0.3 : 0.65)) {
+      D.q++;
+      D.fa = 1;
+      avisoAntena();
+    }
     D.w -= dt;
     if (D.w <= 0 && D.t > 6) {
-      D.w = 14;
+      D.w = 15;
       const q = E.filter(e => !e.dead).length;
-      if (q < 46)
-        for (let i = 0; i < 1 + run.pc + Math.min(5, (run.n + 1) >> 1); i++) {
-          const a = rnd(6.28),
+      if (q < 46) {
+        const lado = rnd(6.28);
+        net.cast({ t: 'ld', x: R2(D.x + Math.cos(lado) * 30), z: R2(D.z + Math.sin(lado) * 30) });
+        avisoLado(D.x + Math.cos(lado) * 30, D.z + Math.sin(lado) * 30);
+        for (let i = 0; i < run.pc + Math.min(4, 1 + (run.n >> 1)); i++) {
+          const a = lado + rnd(-0.5, 0.5),
             c = spot(
               W,
               clamp(D.x + Math.cos(a) * 30, -W.hx + 4, W.hx - 4),
@@ -47,6 +60,7 @@ function director(dt) {
           e.st = 'alert';
           e.alT = 999;
         }
+      }
     }
     if (D.t <= 0) {
       {
@@ -80,9 +94,35 @@ function ligaRadio() {
   if (net.guest()) return net.host({ t: 'ra' });
   if (run.def || etapa() !== 2) return;
   const p = W.objs.find(o => o.k === 'radio').pts[0];
-  run.def = { t: Math.min(110, 45 + run.n * 7), x: p.x, z: p.z, w: 0 };
+  const T = Math.min(85, 45 + run.n * 5);
+  run.def = { t: T, T, x: p.x, z: p.z, w: 3, q: 0, fa: 0 };
   toast('Defenda o rádio');
   tip('Fique perto do rádio até o sinal completar');
+}
+function avisoAntena() {
+  toast('O sinal caiu');
+  tip('Volte ao rádio e gire a antena');
+  snd.tone(900, 300, 0.5, 0.12);
+}
+function giraAntena() {
+  if (net.guest()) return net.host({ t: 'gi' });
+  const D = run.def;
+  if (!D?.fa) return;
+  D.fa = 0;
+  D.t = Math.max(2, D.t - 4);
+  drop('ammo', 0, D.x + rnd(-2, 2), D.z + 1.8);
+  drop(P.vest < 40 ? 'vest' : 'pot', P.vest < 40 ? 0 : 1, D.x - 1.8, D.z + rnd(-2, 2));
+  feed('Sinal de volta', '#9be36a');
+  snd.play('win');
+}
+// diz de que lado vem a leva, do ponto de vista de quem joga
+function avisoLado(x, z) {
+  let a = Math.atan2(-(x - P.x), -(z - P.z)) - P.yaw;
+  a = Math.atan2(Math.sin(a), Math.cos(a));
+  const l =
+    Math.abs(a) < 0.8 ? 'pela frente' : Math.abs(a) > 2.35 ? 'por trás' : a > 0 ? 'pela esquerda' : 'pela direita';
+  tip('Eles vêm ' + l);
+  snd.tone(520, 520, 0.12, 0.08, 'triangle');
 }
 // cada etapa cumprida traz reforços
 function etapas() {
@@ -292,6 +332,13 @@ function win(remote) {
   store.save();
   quest('fase');
   ct('fase');
+  if (run.mut) {
+    S.evs = [...new Set([...(S.evs || []), run.mut])];
+    ct('evento', S.evs.length, 1);
+  }
+  if (!run.dano) ct('intacto');
+  if (P.hp <= 12) ct('porumfio');
+  if ((run.dur || 0) < 200) ct('rapido');
   S.bio = [...new Set([...(S.bio || []), W.kind])];
   ct('cenarios', S.bio.length, 1);
   if (run.coop && net.party()) ct('junto');

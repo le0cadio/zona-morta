@@ -300,6 +300,15 @@ const HATS = {
   fone: ['Fone de ouvido', 500, 0],
   tubarao: ['Tubarão', 0, 25],
   chama: ['Cabeça em chamas', 0, 70],
+  // só por conquista
+  galinha: ['Galinha', 0, 0, 'd2'],
+  disco: ['Globo de discoteca', 0, 0, 'd3'],
+  yeti: ['Pele de Yeti', 0, 0, 'c5'],
+  cone: ['Cone de trânsito', 0, 0, 'b3'],
+  tv: ['Televisão', 0, 0, 'q2'],
+  bolo: ['Bolo de festa', 0, 0, 'v2'],
+  balde: ['Balde', 0, 0, 'i4'],
+  polvo: ['Polvo', 0, 0, 't2'],
 };
 const FITS = {
   recruta: ['Recruta', '#2f7f86', '#3a4a55', '#f1c550', 0, 0],

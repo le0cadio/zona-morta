@@ -33,3 +33,7 @@ A ordem importa só para o que roda durante a carga (constantes e classes). Arqu
 **Dificuldade.** `S.hab` vai de 0 a 1 e muda dano recebido, pontaria, reação e vida dos inimigos conforme o desempenho.
 
 **Save.** Fica no `localStorage`. Ao mudar o formato, trate o antigo em `migrate()`.
+
+**Animação.** O boneco tem um giro por membro e o tronco leva cabeça, braços e arma. As poses ficam em `modelos/animacao.js`; dança nova entra em `PASSOS` e em `DANCES`.
+
+**Eventos.** `sorteiaEvento` escolhe pela semente, então o grupo recebe o mesmo. Cada evento é consultado com `evento('nome')`.

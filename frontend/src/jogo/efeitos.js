@@ -140,6 +140,13 @@ function hurtB(b, d, fx) {
   if (!fx) net.cast({ t: 'b', i: W.breaks.indexOf(b) });
   const y = (b.y0 + b.y1) / 2;
   navGrid(W);
+  if (!fx && run && b.kind !== 'gelo') ct('quebra');
+  if (b.kind === 'gelo') {
+    burst(b.x, 1.4, b.z, '#d8f2ff', 22, 6, 0.24);
+    estilhaca(b.x, 1.2, b.z, '#a9dcf5', 14, 1.5);
+    snd.tone(1600, 500, 0.25, 0.12, 'triangle');
+    return;
+  }
   if (b.kind === 'barrel') setTimeout(() => W.breaks.includes(b) && boom(b.x, y, b.z, 4.5, 95, true, fx), 70);
   else {
     if (b.kind === 'rachada') {

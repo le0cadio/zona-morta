@@ -76,6 +76,7 @@ function die() {
     return endArena();
   }
   P.venceu = false;
+  ct('caiu');
   ajusta(-0.17);
   P.down = 0;
   net.cast({ t: 'lv' });

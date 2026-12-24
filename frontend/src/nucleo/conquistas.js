@@ -1,23 +1,56 @@
-// Conquistas: k é o contador, g é a meta
+// Conquistas: k é o contador, g é a meta, s é a prata e h é o chapéu exclusivo que ela libera
+const A_ = (id, c, n, d, k, g, s, h) => ({ id, c, n, d, k, g, s, h });
 const ACH = [
-  { id: 'p1', n: 'Primeiro sangue', d: 'Elimine 1 bot', k: 'bot', g: 1, s: 20 },
-  { id: 'p2', n: 'Limpeza', d: 'Elimine 250 bots', k: 'bot', g: 250, s: 300 },
-  { id: 'h1', n: 'Na mosca', d: '10 eliminações na cabeça', k: 'cabeca', g: 10, s: 60 },
-  { id: 'h2', n: 'Mira de aço', d: '100 eliminações na cabeça', k: 'cabeca', g: 100, s: 500 },
-  { id: 'm1', n: 'Corpo a corpo', d: '50 eliminações com arma branca', k: 'faca', g: 50, s: 200 },
-  { id: 'f1', n: 'Sombra', d: '10 golpes furtivos', k: 'furtivo', g: 10, s: 100 },
-  { id: 'f2', n: 'Fantasma', d: 'Vença uma fase furtiva sem ser visto', k: 'fantasma', g: 1, s: 400 },
-  { id: 'c1', n: 'Caçador de chefes', d: 'Derrote 5 chefes', k: 'chefe', g: 5, s: 250 },
-  { id: 'c2', n: 'Apaga-fogo', d: 'Derrote o Cavaleiro de Fogo', k: 'cavaleiro', g: 1, s: 200 },
-  { id: 'c3', n: 'Sobrevivente', d: 'Escape da Máquina', k: 'maquina', g: 1, s: 200 },
-  { id: 'w1', n: 'Domador', d: 'Dome um bicho e monte nele', k: 'minhoca', g: 1, s: 120 },
-  { id: 'b1', n: 'Curioso', d: 'Abra 30 baús', k: 'bau', g: 30, s: 150 },
-  { id: 'e1', n: 'Explorador', d: 'Vença uma fase de cada cenário', k: 'cenarios', g: 7, s: 200 },
-  { id: 'e2', n: 'Fundo do poço', d: 'Chegue à fase 12', k: 'fase', g: 11, s: 800 },
-  { id: 's1', n: 'Rato de túnel', d: 'Use 15 passagens secretas ou cofres', k: 'segredo', g: 15, s: 200 },
-  { id: 'g1', n: 'Dupla', d: 'Vença uma fase com um amigo', k: 'junto', g: 1, s: 150 },
-  { id: 'g2', n: 'Anjo da guarda', d: 'Levante amigos 5 vezes', k: 'levantou', g: 5, s: 150 },
-  { id: 'r1', n: 'Uma em cem', d: 'Consiga a RPG', k: 'rpg', g: 1, s: 500 },
+  A_('p1', 'Combate', 'Primeiro sangue', 'Elimine 1 bot', 'bot', 1, 20),
+  A_('p3', 'Combate', 'Aquecido', 'Elimine 50 bots', 'bot', 50, 60),
+  A_('p2', 'Combate', 'Limpeza', 'Elimine 250 bots', 'bot', 250, 150),
+  A_('p4', 'Combate', 'Exército de um', 'Elimine 1000 bots', 'bot', 1000, 500),
+  A_('h1', 'Combate', 'Na mosca', '10 eliminações na cabeça', 'cabeca', 10, 60),
+  A_('h2', 'Combate', 'Mira de aço', '100 eliminações na cabeça', 'cabeca', 100, 250),
+  A_('m1', 'Combate', 'Corpo a corpo', '50 eliminações com arma branca', 'faca', 50, 100),
+  A_('m2', 'Combate', 'Açougueiro', '200 eliminações com arma branca', 'faca', 200, 250),
+  A_('q1', 'Combate', 'Tripla', 'Elimine 3 em sequência', 'combo', 3, 50),
+  A_('q2', 'Combate', 'Imparável', 'Elimine 6 em sequência', 'combo', 6, 120, 'tv'),
+  A_('x1', 'Combate', 'Bum', '15 eliminações com explosão', 'explosao', 15, 80),
+  A_('x2', 'Combate', 'Cavalaria', '10 eliminações montado', 'montado', 10, 100),
+  A_('f1', 'Furtividade', 'Sombra', '10 golpes furtivos', 'furtivo', 10, 50),
+  A_('f3', 'Furtividade', 'Ninguém viu', '60 golpes furtivos', 'furtivo', 60, 200),
+  A_('f2', 'Furtividade', 'Fantasma', 'Vença uma fase furtiva sem alarme', 'fantasma', 1, 200),
+  A_('c1', 'Chefes', 'Caçador de chefes', 'Derrote 5 chefes', 'chefe', 5, 120),
+  A_('c4', 'Chefes', 'Terror dos chefes', 'Derrote 25 chefes', 'chefe', 25, 400),
+  A_('c2', 'Chefes', 'Apaga-fogo', 'Derrote o Cavaleiro de Fogo', 'cavaleiro', 1, 100),
+  A_('c3', 'Chefes', 'Sobrevivente', 'Escape da Máquina', 'maquina', 1, 100),
+  A_('c5', 'Chefes', 'Quebra-gelo', 'Derrote o Yeti', 'yeti', 1, 120, 'yeti'),
+  A_('c6', 'Chefes', 'Pula-corda', 'Pule 5 anéis do Yeti', 'desvio', 5, 80),
+  A_('w1', 'Aventura', 'Domador', 'Dome um bicho e monte nele', 'minhoca', 1, 60),
+  A_('b1', 'Aventura', 'Curioso', 'Abra 30 baús', 'bau', 30, 80),
+  A_('b2', 'Aventura', 'Caça-tesouro', 'Abra 150 baús', 'bau', 150, 250),
+  A_('b3', 'Aventura', 'Quebra tudo', 'Quebre 80 objetos', 'quebra', 80, 80, 'cone'),
+  A_('e1', 'Aventura', 'Explorador', 'Vença uma fase de cada cenário', 'cenarios', 7, 100),
+  A_('e3', 'Aventura', 'Novato não mais', 'Vença 3 fases', 'fase', 3, 60),
+  A_('e2', 'Aventura', 'Veterano', 'Vença 11 fases', 'fase', 11, 400),
+  A_('e4', 'Aventura', 'Lenda da Zona', 'Vença 40 fases', 'fase', 40, 1000),
+  A_('s1', 'Aventura', 'Rato de túnel', 'Use 15 passagens secretas ou cofres', 'segredo', 15, 100),
+  A_('v1', 'Aventura', 'Coisa estranha', 'Vença uma fase com evento', 'evento', 1, 80),
+  A_('v2', 'Aventura', 'Já vi de tudo', 'Vença com os 5 eventos diferentes', 'evento', 5, 250, 'bolo'),
+  A_('r1', 'Aventura', 'Uma em cem', 'Consiga a RPG', 'rpg', 1, 250),
+  A_('i1', 'Façanhas', 'Intocável', 'Vença uma fase sem levar dano', 'intacto', 1, 300),
+  A_('i2', 'Façanhas', 'Por um fio', 'Vença uma fase com 12 de vida ou menos', 'porumfio', 1, 100),
+  A_('i3', 'Façanhas', 'Relâmpago', 'Vença uma fase em menos de 3min20', 'rapido', 1, 100),
+  A_('i4', 'Façanhas', 'Teimoso', 'Caia 10 vezes e continue jogando', 'caiu', 10, 80, 'balde'),
+  A_('a1', 'Façanhas', 'Gladiador', 'Chegue à onda 5 da arena', 'arena', 5, 50),
+  A_('a2', 'Façanhas', 'Campeão da arena', 'Chegue à onda 15 da arena', 'arena', 15, 300),
+  A_('d1', 'Ilha e gestos', 'Pé de valsa', 'Dance 5 vezes', 'danca', 5, 40),
+  A_('d2', 'Ilha e gestos', 'Rei da pista', 'Dance 40 vezes', 'danca', 40, 100, 'galinha'),
+  A_('d3', 'Ilha e gestos', 'Contagiante', 'Faça 15 inimigos dançarem com você', 'festa', 15, 120, 'disco'),
+  A_('d4', 'Ilha e gestos', 'Expressivo', 'Use 20 emojis', 'emoji', 20, 50),
+  A_('t1', 'Ilha e gestos', 'Pescador', 'Pesque 10 vezes', 'peixe', 10, 80),
+  A_('t2', 'Ilha e gestos', 'Lobo do mar', 'Pesque 60 vezes', 'peixe', 60, 150, 'polvo'),
+  A_('t3', 'Ilha e gestos', 'Alpinista', 'Termine a escalada', 'escalada', 1, 80),
+  A_('t4', 'Ilha e gestos', 'Brilhante', 'Junte todos os cristais do dia', 'cristais', 1, 80),
+  A_('g1', 'Amigos', 'Dupla', 'Vença uma fase com um amigo', 'junto', 1, 80),
+  A_('g3', 'Amigos', 'Inseparáveis', 'Vença 15 fases com amigos', 'junto', 15, 300),
+  A_('g2', 'Amigos', 'Anjo da guarda', 'Levante amigos 5 vezes', 'levantou', 5, 80),
 ];
 function ct(k, n = 1, set) {
   S.ct[k] = set ? Math.max(S.ct[k] || 0, n) : (S.ct[k] || 0) + n;
@@ -30,15 +63,27 @@ function ct(k, n = 1, set) {
       snd.play('win');
       const d = DANCES.find(d => d.need === S.ach.length);
       if (d) feed('Dança liberada: ' + d.n, '#c9b8ff');
+      if (a.h && !S.own.includes(a.h)) {
+        S.own.push(a.h);
+        feed('Chapéu liberado: ' + HATS[a.h][0], '#9be36a');
+      }
       store.save();
     }
 }
 // gestos: só emojis e danças, sem texto. As danças liberam com conquistas
-const EMOJI = ['👋', '👍', '😂', '❤️', '😮', '🔥', '🆘', '👀'];
+const EMOJI = ['👋', '👍', '😂', '❤️', '😮', '🔥', '🆘', '👀', '🎉', '💀', '🐔', '😎'];
 const DANCES = [
-  { n: 'Balanço', need: 0 },
-  { n: 'Robô', need: 2 },
-  { n: 'Giro', need: 5 },
-  { n: 'Onda', need: 8 },
-  { n: 'Vitória', need: 12 },
+  { n: 'Balanço', k: 'balanco', need: 0 },
+  { n: 'Robô', k: 'robo', need: 2, v: 2.6 },
+  { n: 'Giro', k: 'giro', need: 4 },
+  { n: 'Onda', k: 'onda', need: 6, v: 1.6 },
+  { n: 'Vitória', k: 'vitoria', need: 8 },
+  { n: 'Polichinelo', k: 'polichinelo', need: 1, v: 1.7 },
+  { n: 'Zumbi', k: 'zumbi', need: 3, v: 1.5 },
+  { n: 'Batidão', k: 'batidao', need: 10, v: 2.6 },
+  { n: 'Deslize', k: 'deslize', need: 13, v: 1.8 },
+  { n: 'Minhocão', k: 'minhocao', need: 16, v: 1.7 },
+  { n: 'Bananeira', k: 'bananeira', need: 20, v: 1.8 },
+  { n: 'Mortal', k: 'mortal', need: 25 },
+  { n: 'Foguete', k: 'foguete', need: 30 },
 ];

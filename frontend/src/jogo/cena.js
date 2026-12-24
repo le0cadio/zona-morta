@@ -175,6 +175,12 @@ function setMap(w, bm) {
   E = [];
   loot = [];
   shots = [];
+  limpaGelo();
+  if (P.camV != null) {
+    S.cam = P.camV;
+    document.body.dataset.cam = S.cam;
+  }
+  P.dance = P.camV = null;
   extract = null;
   boss = null;
   use = null;

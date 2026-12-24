@@ -355,6 +355,7 @@ function act(a, d = {}) {
       break;
     case 'wear':
       if (!S.own.includes(d.v)) {
+        if (HATS[d.v]?.[3]) break;
         if (S.silver < +d.s || S.gold < +d.g) break;
         S.silver -= +d.s;
         S.gold -= +d.g;

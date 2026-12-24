@@ -271,6 +271,7 @@ function buildFera(k) {
 function animFera(g, v, dt, at = 0) {
   const u = g.userData;
   u.v = mix(u.v || 0, v, Math.min(1, dt * 9));
+  u.fl = Math.max(0, (u.fl || 0) - dt * 5);
   u.ph += dt * (u.v > 0.2 ? 4 + u.v * 1.7 : 0);
   const a = Math.min(1, u.v / 4),
     run = clamp((u.v - 3) / 4, 0, 1);

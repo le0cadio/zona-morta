@@ -37,6 +37,33 @@ function makeObjs(n, bm) {
   const r = makeObj('radio');
   r.e = 2;
   W.objs.push(r);
+  // proteção em volta do rádio: a defesa não pode ser num descampado
+  if (W.kind !== 'sub') {
+    const { x, z } = r.pts[0];
+    const pontos = [W.boss, ...W.spawns, ...W.objs.flatMap(o => o.pts.map(p => [p.x, p.z])), ...(W.tuneis || []).flat()]
+      .concat(E.map(e => [e.x, e.z]))
+      .filter(p => chega(W, p[0], p[1]));
+    for (const [a, b, w, d] of [
+      [0, -4.2, 3.6, 0.7],
+      [0, 4.2, 3.6, 0.7],
+      [-4.4, 0, 0.7, 3.4],
+      [4.4, 0, 0.7, 3.4],
+    ]) {
+      if (!free(W, x + a, z + b, 1) || pontos.some(p => Math.hypot(p[0] - x - a, p[1] - z - b) < 2.6)) continue;
+      mureta(W, x + a, z + b, w, d, bm);
+      navGrid(W);
+      flow(W, ...W.start);
+      const antes = W.alc;
+      W.alc = Uint8Array.from(W.nav.d, v => (v >= 0 ? 1 : 0));
+      if (pontos.every(p => chega(W, p[0], p[1]))) continue;
+      // fechou o caminho de alguém: desfaz
+      const m = W.breaks.pop();
+      m.dead = true;
+      W.g.remove(m.mesh);
+      W.alc = antes;
+    }
+    navGrid(W);
+  }
 }
 function makeObj(k) {
   const o = { k, need: k === 'radio' ? 1 : k === 'segredo' ? 2 : k === 'baus' ? 4 : 3, got: 0, pts: [] };

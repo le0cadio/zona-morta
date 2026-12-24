@@ -80,6 +80,101 @@ function buildHat(g, h) {
     H(G.torus, '#8a6a2a', 0, 0.04, -0.35, 0.2, 0.2, 0.2);
     H(G.cyl, '#c9a24a', 0, -0.32, 0, 0.62, 0.12, 0.62);
   }
+  if (h === 'galinha') {
+    H(G.box, '#ffffff', 0, 0.42, 0.05, 0.42, 0.34, 0.5);
+    H(G.box, '#ffffff', 0, 0.68, -0.12, 0.26, 0.3, 0.26);
+    H(G.box, '#e0413a', 0, 0.87, -0.12, 0.08, 0.12, 0.2);
+    H(G.box, '#ffb02e', 0, 0.67, -0.3, 0.14, 0.08, 0.14);
+    H(G.box, '#e0413a', 0, 0.58, -0.27, 0.07, 0.1, 0.06);
+    H(G.box, '#ffffff', 0, 0.58, 0.34, 0.2, 0.26, 0.14);
+    for (const s of [-1, 1]) {
+      H(G.box, '#16191d', s * 0.135, 0.73, -0.17, 0.02, 0.06, 0.06);
+      H(G.box, '#e6ebee', s * 0.24, 0.44, 0.07, 0.08, 0.22, 0.32);
+    }
+  }
+  if (h === 'disco') {
+    H(G.cyl, '#5a6468', 0, 0.3, 0, 0.2, 0.12, 0.2);
+    H(G.ball, '#dfe8ec', 0, 0.62, 0, 0.62, 0.62, 0.62);
+    for (let i = 0; i < 14; i++) {
+      const a = i * 2.4,
+        y = Math.cos(i * 0.47) * 0.27,
+        r = Math.sqrt(0.09 - y * y);
+      H(
+        G.box,
+        glow(['#ff6ad5', '#48d6ea', '#ffe066', '#9be36a'][i % 4]),
+        Math.cos(a) * r,
+        0.62 + y,
+        Math.sin(a) * r,
+        0.09,
+        0.09,
+        0.09,
+      );
+    }
+  }
+  if (h === 'yeti') {
+    H(G.box, '#eef4f8', 0, 0.2, 0.04, 0.62, 0.36, 0.58);
+    H(G.box, '#c9d8e4', 0, 0.06, 0.3, 0.6, 0.6, 0.12);
+    for (const s of [-1, 1]) {
+      H(G.box, '#eef4f8', s * 0.29, -0.02, 0.06, 0.08, 0.4, 0.48);
+      H(G.cone, '#6d5a48', s * 0.27, 0.48, 0, 0.14, 0.42, 0.14, [0, 0, -s * 0.5]);
+      H(G.box, glow('#ffe066'), s * 0.13, 0.24, -0.285, 0.09, 0.07, 0.03);
+    }
+  }
+  if (h === 'cone') {
+    H(G.box, '#ff7a2e', 0, 0.28, 0, 0.66, 0.06, 0.66);
+    H(G.cone, '#ff7a2e', 0, 0.66, 0, 0.46, 0.76, 0.46);
+    H(G.cyl, '#ffffff', 0, 0.56, 0, 0.36, 0.1, 0.36);
+  }
+  if (h === 'tv') {
+    H(G.box, '#7a4a2e', 0, 0.02, 0.0, 0.74, 0.62, 0.62);
+    H(G.box, glow('#8feaff'), -0.06, 0.03, -0.315, 0.48, 0.42, 0.02);
+    H(G.box, '#10333c', -0.17, 0.09, -0.33, 0.07, 0.12, 0.02);
+    H(G.box, '#10333c', 0.05, 0.09, -0.33, 0.07, 0.12, 0.02);
+    H(G.box, '#10333c', -0.06, -0.09, -0.33, 0.24, 0.05, 0.02);
+    for (const s of [-1, 1]) {
+      H(G.box, '#e9e1cf', 0.28, 0.02 + s * 0.12, -0.32, 0.08, 0.08, 0.03);
+      H(G.box, '#aab4b9', s * 0.14, 0.52, 0, 0.03, 0.46, 0.03, [0, 0, -s * 0.5]);
+    }
+  }
+  if (h === 'bolo') {
+    H(G.cyl, '#f0a6bd', 0, 0.36, 0, 0.62, 0.24, 0.62);
+    H(G.cyl, '#fff6e4', 0, 0.49, 0, 0.66, 0.06, 0.66);
+    for (let i = 0; i < 5; i++) {
+      const a = i * 1.257;
+      H(
+        G.box,
+        ['#48d6ea', '#ffe066', '#9be36a', '#c9b8ff', '#ff6a4d'][i],
+        Math.sin(a) * 0.2,
+        0.61,
+        Math.cos(a) * 0.2,
+        0.05,
+        0.2,
+        0.05,
+      );
+      H(G.cone, glow('#ffb12e'), Math.sin(a) * 0.2, 0.76, Math.cos(a) * 0.2, 0.07, 0.13, 0.07);
+    }
+  }
+  if (h === 'balde') {
+    H(G.cyl, '#8a979e', 0, 0.2, 0, 0.84, 0.5, 0.84);
+    H(G.cyl, '#6d7a81', 0, -0.03, 0, 0.9, 0.06, 0.9);
+    H(G.box, '#c9b8a0', 0, 0.02, -0.46, 0.3, 0.03, 0.03);
+  }
+  if (h === 'polvo') {
+    H(G.ball, '#b04fc4', 0, 0.44, 0.02, 0.7, 0.62, 0.7);
+    for (const s of [-1, 1]) {
+      H(G.box, '#ffffff', s * 0.14, 0.44, -0.31, 0.13, 0.15, 0.04);
+      H(G.box, '#1d1a1a', s * 0.12, 0.43, -0.335, 0.06, 0.09, 0.02);
+    }
+    for (let i = 0; i < 8; i++) {
+      if (i === 0) continue;
+      const a = Math.PI + i * 0.785;
+      H(G.box, i % 2 ? '#c56ad6' : '#9a3fae', Math.sin(a) * 0.34, 0.06, Math.cos(a) * 0.34, 0.12, 0.42, 0.12, [
+        Math.cos(a) * -0.25,
+        0,
+        Math.sin(a) * 0.25,
+      ]);
+    }
+  }
   if (h === 'coroa') {
     H(G.cyl, '#ffc72e', 0, 0.29, 0, 0.5, 0.12, 0.5);
     for (let i = 0; i < 5; i++) {
@@ -89,95 +184,93 @@ function buildHat(g, h) {
   }
 }
 const shade = (c, f) => '#' + new T3.Color(c).multiplyScalar(f).getHexString();
+// Boneco de blocos: cada membro é uma peça só, com um único ponto de giro.
+// O tronco gira no quadril e leva junto cabeça, braços e o que estiver na mão.
 function buildChar(o) {
   // o: skin, hair, hcol, hat, shirt, pants, det, bag
   const g = new T3.Group(),
-    b = G.bev,
+    b = G.box,
     leg = [],
     arm = [],
-    sh = shade(o.shirt, 0.7),
-    pt = shade(o.pants, 0.65),
-    sk = shade(o.skin, 0.8);
+    sh = shade(o.shirt, 0.72),
+    pt = shade(o.pants, 0.7),
+    sk = shade(o.skin, 0.8),
+    tronco = new T3.Group();
+  tronco.position.y = 0.72;
+  g.add(tronco);
   for (const s of [-1, 1]) {
     const l = new T3.Group();
-    l.position.set(s * 0.15, 0.72, 0);
-    part(l, b, o.pants, 0, -0.17, 0, 0.25, 0.4, 0.27);
-    bake(l);
-    const k = new T3.Group();
-    k.position.y = -0.36;
-    part(k, b, pt, 0, 0.02, -0.02, 0.235, 0.14, 0.26);
-    part(k, b, o.pants, 0, -0.1, 0, 0.22, 0.24, 0.24);
-    part(k, b, '#2b2523', 0, -0.24, -0.04, 0.25, 0.18, 0.36);
-    part(k, b, '#151212', 0, -0.33, -0.05, 0.27, 0.06, 0.4);
-    l.add(bake(k));
-    l.userData.k = k;
-    g.add(l);
+    l.position.set(s * 0.135, 0.72, 0);
+    l.rotation.order = 'YXZ';
+    part(l, b, o.pants, 0, -0.24, 0, 0.262, 0.5, 0.28);
+    part(l, b, pt, 0, -0.44, 0, 0.27, 0.06, 0.288);
+    part(l, b, '#2b2523', 0, -0.595, -0.015, 0.275, 0.25, 0.32);
+    g.add(bake(l));
     leg.push(l);
     const a = new T3.Group();
-    a.position.set(s * 0.39, 1.28, 0);
-    part(a, b, o.shirt, 0, -0.08, 0, 0.22, 0.28, 0.25);
-    part(a, b, sh, 0, -0.21, 0, 0.2, 0.08, 0.23);
-    bake(a);
-    const f = new T3.Group();
-    f.position.y = -0.24;
-    part(f, b, o.skin, 0, -0.08, 0, 0.15, 0.22, 0.16);
-    part(f, b, '#33302e', 0, -0.23, 0, 0.17, 0.15, 0.18);
-    a.add(bake(f));
-    a.userData.k = f;
-    g.add(a);
+    a.position.set(s * 0.385, 0.56, 0);
+    a.rotation.order = 'YXZ';
+    part(a, b, o.shirt, 0, -0.08, 0, 0.235, 0.36, 0.27);
+    part(a, b, sh, 0, -0.27, 0, 0.245, 0.06, 0.28);
+    part(a, b, o.skin, 0, -0.4, 0, 0.215, 0.22, 0.25);
+    part(a, b, '#33302e', 0, -0.56, 0, 0.228, 0.12, 0.262);
+    tronco.add(bake(a));
     arm.push(a);
   }
   const body = new T3.Group();
-  g.add(body);
-  part(body, b, o.shirt, 0, 1.12, 0, 0.6, 0.5, 0.36);
-  part(body, b, sh, 0, 0.88, 0, 0.54, 0.2, 0.33);
-  part(body, b, '#2b2523', 0, 0.77, 0, 0.57, 0.09, 0.36);
-  part(body, b, o.det, 0, 0.77, -0.18, 0.13, 0.1, 0.04);
-  part(body, b, o.det, 0, 1.18, -0.18, 0.26, 0.16, 0.03);
-  part(body, b, sh, 0, 1.37, 0, 0.3, 0.08, 0.3);
-  for (const s of [-1, 1]) part(body, b, o.det, s * 0.2, 1.12, -0.17, 0.07, 0.5, 0.05);
+  tronco.add(body);
+  part(body, b, o.shirt, 0, 0.36, 0, 0.53, 0.6, 0.29);
+  part(body, b, sh, 0, 0.13, 0, 0.535, 0.12, 0.295);
+  part(body, b, '#2b2523', 0, 0.04, 0, 0.545, 0.09, 0.305);
+  part(body, b, o.det, 0, 0.04, -0.155, 0.12, 0.1, 0.02);
+  part(body, b, o.det, 0, 0.42, -0.15, 0.24, 0.15, 0.02);
+  for (const s of [-1, 1]) part(body, b, o.det, s * 0.18, 0.4, -0.147, 0.07, 0.5, 0.02);
   if (o.bag) {
-    part(body, b, shade(o.det, 0.85), 0, 1.1, 0.28, 0.44, 0.5, 0.22);
-    part(body, b, o.det, 0, 1.26, 0.29, 0.46, 0.2, 0.25);
-    part(body, b, '#5b4632', 0, 1.0, 0.4, 0.26, 0.18, 0.06);
-    part(body, G.cyl, '#7b6a4a', 0, 1.42, 0.28, 0.13, 0.46, 0.13, [0, 0, Math.PI / 2]);
+    part(body, b, shade(o.det, 0.85), 0, 0.36, 0.24, 0.42, 0.48, 0.2);
+    part(body, b, o.det, 0, 0.51, 0.25, 0.44, 0.2, 0.23);
+    part(body, b, '#5b4632', 0, 0.26, 0.355, 0.25, 0.17, 0.05);
+    part(body, G.cyl, '#7b6a4a', 0, 0.67, 0.24, 0.13, 0.44, 0.13, [0, 0, Math.PI / 2]);
   }
   const vest = new T3.Group();
-  part(vest, b, '#39474d', 0, 1.1, 0, 0.66, 0.46, 0.44);
-  for (const s of [-1, 0, 1]) part(vest, b, '#28343a', s * 0.19, 0.98, -0.22, 0.15, 0.18, 0.08);
+  part(vest, b, '#39474d', 0, 0.37, 0, 0.58, 0.46, 0.36);
+  for (const s of [-1, 0, 1]) part(vest, b, '#28343a', s * 0.17, 0.26, -0.19, 0.14, 0.17, 0.07);
   bake(vest);
   body.add(vest);
   bake(body);
   vest.visible = false;
-  const head = new T3.Group();
-  head.position.set(0, 1.64, 0);
-  g.add(head);
-  part(head, b, o.skin, 0, 0, 0, 0.5, 0.48, 0.47);
-  part(head, b, sk, 0, -0.04, -0.245, 0.08, 0.1, 0.05);
+  // a cabeça gira no pescoço
+  const head = new T3.Group(),
+    c = new T3.Group();
+  head.position.y = 0.66;
+  head.rotation.order = 'YXZ';
+  tronco.add(head);
+  c.position.y = 0.255;
+  head.add(c);
+  part(c, b, o.skin, 0, 0, 0, 0.51, 0.51, 0.5);
+  part(c, b, sk, 0, -0.05, -0.26, 0.09, 0.09, 0.03);
   for (const s of [-1, 1]) {
-    part(head, b, '#ffffff', s * 0.12, 0.03, -0.235, 0.12, 0.11, 0.03);
-    part(head, b, '#1d1a1a', s * 0.11, 0.025, -0.248, 0.06, 0.09, 0.03);
-    part(head, b, o.hair === 'careca' ? sk : o.hcol, s * 0.12, 0.115, -0.24, 0.14, 0.035, 0.04);
-    part(head, b, sk, s * 0.26, 0, 0.02, 0.05, 0.13, 0.1);
+    part(c, b, '#ffffff', s * 0.13, 0.03, -0.248, 0.13, 0.1, 0.02);
+    part(c, b, '#1d1a1a', s * 0.105, 0.03, -0.254, 0.065, 0.1, 0.02);
+    part(c, b, o.hair === 'careca' ? sk : o.hcol, s * 0.13, 0.115, -0.25, 0.15, 0.035, 0.03);
   }
-  part(head, b, '#8a3f35', 0, -0.14, -0.238, 0.15, 0.035, 0.03);
+  part(c, b, '#8a3f35', 0, -0.15, -0.248, 0.16, 0.035, 0.02);
   if (o.hair && o.hair !== 'careca') {
     const h = o.hcol;
     if (o.hair === 'moicano')
-      for (let i = 0; i < 4; i++) part(head, b, h, 0, 0.3 + (i % 2) * 0.03, -0.17 + i * 0.13, 0.11, 0.24, 0.14);
+      for (let i = 0; i < 4; i++) part(c, b, h, 0, 0.32 + (i % 2) * 0.03, -0.17 + i * 0.13, 0.11, 0.24, 0.14);
     else {
-      part(head, b, h, 0, 0.23, 0.03, 0.54, 0.13, 0.52);
-      part(head, b, h, 0, 0.07, 0.23, 0.54, 0.36, 0.11);
-      for (const s of [-1, 1]) part(head, b, h, s * 0.26, 0.12, 0.1, 0.05, 0.2, 0.26);
-      if (o.hair === 'longo') part(head, b, h, 0, -0.18, 0.25, 0.5, 0.42, 0.13);
+      part(c, b, h, 0, 0.235, 0.012, 0.55, 0.11, 0.57);
+      part(c, b, h, 0, 0.07, 0.235, 0.55, 0.38, 0.09);
+      for (const s of [-1, 1]) part(c, b, h, s * 0.262, 0.1, 0.09, 0.04, 0.22, 0.26);
+      if (o.hair === 'longo') part(c, b, h, 0, -0.2, 0.255, 0.5, 0.42, 0.1);
     }
   }
-  buildHat(head, o.hat);
-  bake(head);
+  buildHat(c, o.hat);
+  bake(c);
   const hand = new T3.Group();
-  hand.position.set(0.24, 1.12, -0.42);
-  g.add(hand);
-  g.userData = { leg, arm, head, body, hand, vest, ph: 0 };
+  hand.position.y = -0.55;
+  arm[1].add(hand);
+  g.userData = { leg, arm, head, body, hand, vest, tronco, ph: 0 };
   return g;
 }
 const lookOpts = L => {
@@ -193,13 +286,14 @@ const lookOpts = L => {
     bag: L.bag,
   };
 };
+const CURTAS = new Set(['pistola', 'deagle', 'r38']);
 function setGun(ch, k, r) {
   const h = ch.userData.hand;
   free3(h);
   h.clear();
   if (k) {
     const q = buildGun(k, r);
-    q.scale.setScalar(1.12);
+    q.scale.setScalar(CURTAS.has(k) ? 1.45 : 1.25);
     h.add(q);
   }
   ch.userData.k = k;

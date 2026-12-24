@@ -56,6 +56,9 @@ function phase(n, keep, o = {}) {
     al: 0,
     alT: 0,
     bt: modoDe(n) === 'tempo' ? 480 : null,
+    mut: sorteiaEvento(n, seed),
+    dur: 0,
+    dano: 0,
   });
   P.ride = null;
   P.rodeo = 0;
@@ -70,6 +73,7 @@ function phase(n, keep, o = {}) {
   );
   dress();
   mode = 'play';
+  if (run.mut === 'cabecao') me.userData.head.scale.setScalar(1.7);
   P.inv = 2.5;
   music.start();
   seeded(seed ^ 0x5bd1e995, () => {
@@ -129,12 +133,13 @@ function phase(n, keep, o = {}) {
         run === r &&
         mode === 'play' &&
         tip(
-          {
-            normal: '',
-            tempo: 'O chefe chega em 8 minutos, pronto ou não. ',
-            furtivo: 'Fase furtiva: agache e ataque pelas costas. ',
-            cacada: 'Prepare a fuga: a Máquina vem no fim. ',
-          }[run.modo] +
+          (run.mut ? 'Evento: ' + EVENTOS[run.mut][0] + '. ' + EVENTOS[run.mut][1] + ' ' : '') +
+            {
+              normal: '',
+              tempo: 'O chefe chega em 8 minutos, pronto ou não. ',
+              furtivo: 'Fase furtiva: agache e ataque pelas costas. ',
+              cacada: 'Prepare a fuga: a Máquina vem no fim. ',
+            }[run.modo] +
             'Elimine ' +
             run.need +
             ', ' +
@@ -145,6 +150,8 @@ function phase(n, keep, o = {}) {
     );
   }
 }
+// correção fina de fases que as partidas de teste mostraram fora da curva
+const AJUSTE = { 3: 0.8, 5: 1.1, 8: 0.82 };
 const ETY = {
   espreitador: { hp: 60, sp: 5.3, r: 28, want: 1.2, k: 'adaga', rate: 1.1, dmg: 25, sv: 14 },
   granadeiro: { hp: 80, sp: 2.9, r: 36, want: 15, k: 'dinamite', rate: 4.2, dmg: 13, sv: 14 },
@@ -156,6 +163,7 @@ const ETY = {
   atirador: { hp: 45, sp: 2.6, r: 50, want: 30, k: 'winchester', rate: 4.6, dmg: 34, sv: 12, xp: 30 },
   pesado: { hp: 170, sp: 2.3, r: 26, want: 7, k: 'doze', rate: 2.6, pel: 5, dmg: 8, sv: 17, xp: 45 },
   cavaleiro: { hp: 820, sp: 15, r: 90, want: 0, k: '', rate: 1, dmg: 60, sv: 120, xp: 320 },
+  yeti: { hp: 900, sp: 4.3, r: 90, want: 0, k: '', rate: 1, dmg: 52, sv: 120 },
   maquina: { hp: 1e7, sp: 5.5, r: 90, want: 0, k: '', rate: 1, dmg: 75, sv: 120, xp: 320 },
   chefe: { hp: 620, sp: 3.1, r: 70, want: 10, k: 'an94', rate: 2, burst: 6, dmg: 11, sv: 90, xp: 220 },
 };
@@ -168,9 +176,12 @@ function spawn(ty, x, z, n, bm) {
   const t = ETY[ty],
     m =
       (1 + 0.09 * (n - 1)) *
+      (AJUSTE[n] || 1) *
+      (evento('mini') && !isBoss({ ty }) ? 0.6 : 1) *
       (1 + 0.5 * ((run?.pc || 1) - 1)) *
       (isBoss({ ty }) ? 0.8 + S.hab * 0.5 : 0.82 + S.hab * 0.4),
-    big = ty === 'chefe' ? 1.65 : ty === 'capitao' ? 1.28 : ty === 'pesado' ? 1.2 : 1;
+    big = ty === 'chefe' ? 1.65 : ty === 'capitao' ? 1.28 : ty === 'pesado' ? 1.2 : 1,
+    mini = evento('mini') && !isBoss({ ty }) && ty !== 'fera' ? 0.62 : 1;
   const sp =
       ty === 'cavaleiro'
         ? buildKnight()
@@ -178,7 +189,9 @@ function spawn(ty, x, z, n, bm) {
           ? buildMachine()
           : ty === 'fera'
             ? buildFera(FERA_DE[bm.id] || 'lobo')
-            : null,
+            : ty === 'yeti'
+              ? buildYeti()
+              : null,
     g =
       sp ||
       buildChar({
@@ -197,7 +210,8 @@ function spawn(ty, x, z, n, bm) {
       });
   if (!sp) {
     setGun(g, t.k, ty === 'chefe' ? 3 : 0);
-    g.scale.setScalar(big);
+    g.scale.setScalar(big * mini);
+    if (evento('cabecao')) g.userData.head.scale.setScalar(1.75);
   }
   if (ty === 'pesado' || ty === 'capitao') g.userData.vest.visible = true;
   if (ty === 'escudo') {
@@ -228,11 +242,13 @@ function spawn(ty, x, z, n, bm) {
     y: 0,
     z,
     vy: 0,
-    s: big,
+    s: big * mini,
+    vel: mini < 1 ? 1.2 : 1,
+    cab: !sp && evento('cabecao') ? 1.7 : 0,
     r: ty === 'chefe' ? 0.42 : 0.38,
     hp: t.hp * m,
     mh: t.hp * m,
-    dm: t.dmg * (0.45 + 0.055 * (n - 1)),
+    dm: t.dmg * (0.45 + 0.055 * (n - 1)) * (AJUSTE[n] || 1),
     yaw: rnd(6.28),
     st: 'idle',
     aw: 0,
@@ -257,7 +273,7 @@ function spawn(ty, x, z, n, bm) {
     e.s = 0.62;
     e.fera = 1;
   } else if (sp) {
-    e.s = ty === 'cavaleiro' ? 2.1 : 1.75;
+    e.s = ty === 'cavaleiro' ? 2.1 : ty === 'yeti' ? 1.85 : 1.75;
     e.r = 0.6;
     e.arm = ty === 'cavaleiro' ? 3 : 0;
     e.ks = 'anda';
