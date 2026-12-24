@@ -156,7 +156,7 @@ const net = (() => {
   function late() {
     if (mode !== 'play' || !run || run.arena) return null;
     run.coop = true;
-    return { n: run.n, s: run.seed, p: run.pc, e: E.filter(e => !e.dead).map(e => [e.id, e.ty, R2(e.x), R2(e.z), Math.round(e.hp)]), b: W.breaks.map((b, i) => b.dead ? i : -1).filter(i => i >= 0), o: W.obj ? [W.obj.got, ...W.obj.pts.map(p => p.done ? 1 : 0)] : [0], g: run.got, x: extract ? 1 : 0, f: run.b };
+    return { n: run.n, s: run.seed, p: run.pc, e: E.filter(e => !e.dead).map(e => [e.id, e.ty, R2(e.x), R2(e.z), Math.round(e.hp)]), b: W.breaks.map((b, i) => b.dead ? i : -1).filter(i => i >= 0), o: (W.objs || []).map(o => [o.got, ...o.pts.map(p => p.done ? 1 : 0)]), g: run.got, x: extract ? 1 : 0, f: run.b };
   }
   function enter(w) {
     begin({ n: w.n, s: w.s, p: w.p, k: 0 });
@@ -165,10 +165,10 @@ const net = (() => {
     for (const a of alive.values()) born({ i: a[0], ty: a[1], x: a[2], z: a[3] });
     for (const i of (w.b || []).slice(0, 200)) { const b = W.breaks[i]; if (b && !b.dead) { b.dead = true; W.g.remove(b.mesh); } }
     navGrid(W);
-    const d = (w.o || []).slice(1); d.forEach((v, i) => { if (v) objHit(i, true); }); if (W.obj) W.obj.got = num(w.o?.[0], 0, W.obj.need);
+    (Array.isArray(w.o) ? w.o : []).slice(0, 2).forEach((l, j) => { if (!Array.isArray(l) || !W.objs[j]) return; l.slice(1, 8).forEach((v, i) => { if (v) objHit(j, i, true); }); W.objs[j].got = num(l[0], 0, W.objs[j].need); });
     run.got = num(w.g, 0, 999); run.b = w.f ? 1 : 0; if (w.x) openExit();
   }
-  function born(d) { if (!own(ETY, d.ty) || E.length > 90) return; const e = spawn(d.ty, pos(d.x), pos(d.z), run.n, biomeOf(run.n)); e.id = num(d.i, 0, 9999); e.st = 'fight'; if (d.ty === 'chefe') { boss = e; run.b = 1; toast('O chefe chegou'); } }
+  function born(d) { if (!own(ETY, d.ty) || E.length > 90) return; const e = spawn(d.ty, pos(d.x), pos(d.z), run.n, biomeOf(run.n)); e.id = num(d.i, 0, 9999); e.st = 'fight'; if (isBoss(e)) { run.b = 1; bossIn(e); } }
 
   // ---------- mensagens do jogo ----------
   function game(L, d) {
@@ -202,6 +202,8 @@ const net = (() => {
     if (mine) switch (d.t) {
       case 'prop': if (mode === 'lobby' || mode === 'end') open(d.n, d.k, from); return;
       case 'v': if (vote && d.id === vote.id) { if (d.y) { vote.yes.add(from); tally(); } else cancel(others.get(from).name); } return;
+      case 'wr': { const w = W.worms?.[num(d.i, 0, 2) | 0]; if (w && run?.coop) { if (d.o && !w.ride) w.ride = from; else if (!d.o && w.ride === from) w.ride = ''; } return; }
+      case 'ws': { const w = W.worms?.[num(d.i, 0, 2) | 0]; if (w && w.ride === from) w.st = num(d.s, -1, 1); return; }
       case 'h': { if (!run?.coop) return; const e = E.find(e => e.id === d.i); if (e) hitE(e, num(d.d, 0, 3000), !!d.h, false, !!d.m, from); return; }
     }
     // mensagens de jogador: o dono do mundo repassa aos outros
@@ -209,17 +211,19 @@ const net = (() => {
     const who = guestOf && okCode(d.c) ? d.c : from;
     if (who === me()) return;
     if (d.to && d.to !== me()) { if (mine && others.has(d.to)) raw(links.get(d.to), { ...d, c: from }); return; }
-    if (mine && 'p f q o b w lv'.split(' ').includes(d.t)) for (const c of others.keys()) if (c !== from) raw(links.get(c), { ...d, c: from });
+    if (mine && 'p f q o b w lv em dn'.split(' ').includes(d.t)) for (const c of others.keys()) if (c !== from) raw(links.get(c), { ...d, c: from });
     player(who, d, guestOf && who === from);
   }
   function player(who, d, boss1) {
     const p = others.get(who); if (!p) return;
     if (d.t === 'p') { p.loc = String(d.l).slice(0, 24); p.n = { x: pos(d.x), y: num(d.y, -5, 40), z: pos(d.z), w: num(d.w, -1e4, 1e4), p: num(d.p, -1.5, 1.5) }; p.cr = !!d.r; p.hid = !!d.i; const dn = !!d.d; if (dn && !p.down && here(p)) { toast(p.name + ' caiu'); } p.down = dn; p.hp = num(d.h, 0, 100); p.k2 = own(WEAP, d.k) ? d.k : ''; p.r = num(d.q, 0, 4) | 0; if (d.s) p.sw = 1; p.air = !!d.a; return; }
+    if (d.t === 'em') { if (p.ch && EMOJI[d.i]) setEmo(p.ch, p, d.i | 0); return; }
+    if (d.t === 'dn') { p.dance = DANCES[d.i] ? d.i | 0 : null; p.dt = 0; return; }
     if (!run?.coop || mode !== 'play' || !here(p)) { if (d.t === 'lv' && boss1) solo(); return; }
     switch (d.t) {
       case 'f': { const a = vec(d.a), b = vec(d.b); if (a && b) { trace(...a, ...b); if (own(WEAP, d.k)) { snd.quiet = .35; snd.play(d.k); snd.quiet = 1; if (isHost()) noise(a[0], a[2], WEAP[d.k].noise); } } return; }
       case 'q': { const a = vec(d.a), v = vec(d.v); if (!a || !v) return; const m = buildGun(d.g ? 'dinamite' : 'missil', 2); if (!d.g) m.scale.setScalar(.4); scene.add(m); shots.push({ m, x: a[0], y: a[1], z: a[2], vx: v[0], vy: v[1], vz: v[2], g: d.g ? 16 : 0, l: 4, mine: true, dmg: 0, aoe: num(d.r, 1, 9), fx: 'amigo' }); return; }
-      case 'o': objHit(num(d.i, 0, 9) | 0, true); return;
+      case 'o': objHit(num(d.j, 0, 1) | 0, num(d.i, 0, 9) | 0, true); return;
       case 'b': { const b = W.breaks[num(d.i, 0, 999) | 0]; if (b && !b.dead) hurtB(b, 1e6, 'remoto'); return; }
       case 'w': if (extract) win(true); return;
       case 'rv': if (P.down) { P.down = 0; P.hp = maxHp() * .5; P.inv = 2.5; toast(p.name + ' te levantou'); snd.play('heal'); } return;
@@ -227,7 +231,9 @@ const net = (() => {
     }
     if (!boss1) return; // daqui para baixo, só o dono do mundo
     switch (d.t) {
-      case 'e': if (!Array.isArray(d.a)) return; run.got = num(d.g, 0, 999) | 0; for (const a of d.a.slice(0, 90)) { const e = E.find(e => e.id === a[0]); if (!e || e.dead) continue; e.n = { x: pos(a[1]), y: num(a[2], -2, 30), z: pos(a[3]), w: num(a[4], -1e4, 1e4) }; e.hp = num(a[5], 0, 1e6); e.st = ['idle', 'alert', 'fight'][a[6]] || 'idle'; if (a[7]) e.sw = 1; e.see = a[8] === me(); e.T = e.see ? P : null; } return;
+      case 'al': soouAlarme(num(d.n, 0, 99) | 0); return;
+      case 'ar': if (boss) { boss.arm = num(d.v, 0, 3) | 0; armaduraFoi(boss); } return;
+      case 'e': if (!Array.isArray(d.a)) return; run.got = num(d.g, 0, 999) | 0; run.bt = d.bt == null ? null : num(d.bt, 0, 999); run.fuga = num(d.fu, 0, 999); if (boss) { boss.arm = num(d.ar, 0, 3) | 0; boss.ks = ['anda', 'mira', 'carga', 'tonto'][d.ks] || 'anda'; } if (Array.isArray(d.w)) d.w.slice(0, 3).forEach((q, i) => { const w = W.worms?.[i]; if (!w || !Array.isArray(q)) return; w.n = [pos(q[0]), num(q[1], -6, 6), pos(q[2]), num(q[3], -1e4, 1e4)]; w.ride = okCode(q[4]) ? q[4] : ''; if (P.ride === i && w.ride && w.ride !== me()) P.ride = null; }); for (const a of d.a.slice(0, 90)) { const e = E.find(e => e.id === a[0]); if (!e || e.dead) continue; e.n = { x: pos(a[1]), y: num(a[2], -2, 30), z: pos(a[3]), w: num(a[4], -1e4, 1e4) }; e.hp = num(a[5], 0, 1e6); e.st = ['idle', 'alert', 'fight'][a[6]] || 'idle'; if (a[7]) e.sw = 1; e.see = a[8] === me(); e.T = e.see ? P : null; } return;
       case 'k': { const e = E.find(e => e.id === d.i); if (e) killE(e, !!d.h, d.by === me(), !!d.m); return; }
       case 'sp': born(d); return;
       case 'es': { const a = vec(d.a), v = vec(d.v); if (!a || !v || shots.length > 150) return; const aoe = num(d.r, 0, 9), m = new T3.Mesh(G.ball, glow(aoe ? '#ff5a2e' : '#ff9a4a')); m.scale.setScalar(aoe ? .42 : .16); m.position.set(...a); scene.add(m); shots.push({ m, x: a[0], y: a[1], z: a[2], vx: v[0], vy: v[1], vz: v[2], l: 4, dmg: num(d.d, 0, 400), aoe }); snd.play('enemy'); return; }
@@ -253,14 +259,16 @@ const net = (() => {
     }
     if (!inParty()) return;
     if ((sendT -= dt) < 0) { sendT = 1 / 12; cast({ t: 'p', l: place(), x: R2(P.x), y: R2(P.y), z: R2(P.z), w: R2(S.cam === 2 ? P.face || 0 : P.yaw), p: R2(P.pitch), r: P.cr ? 1 : 0, i: P.hid ? 1 : 0, d: P.down ? 1 : 0, h: Math.round(P.hp / maxHp() * 100), k: mode === 'lobby' ? '' : gun().w.k, q: gun().w.r, s: P.swing > .8 ? 1 : 0, a: P.gr ? 0 : 1 }); }
-    if (isHost() && run?.coop && mode === 'play' && (snapT -= dt) < 0) { snapT = 1 / 12; const all = snapN++ % 10 === 0; cast({ t: 'e', g: run.got, a: E.filter(e => !e.dead && (all || e.st !== 'idle')).map(e => [e.id, R2(e.x), R2(e.y), R2(e.z), R2(e.yaw), Math.round(e.hp), e.st === 'fight' ? 2 : e.st === 'alert' ? 1 : 0, e.sw > .8 ? 1 : 0, e.see && e.T ? (e.T === P ? me() : e.T.code) : 0]) }); }
+    if (isHost() && run?.coop && mode === 'play' && (snapT -= dt) < 0) { snapT = 1 / 12; const all = snapN++ % 10 === 0; cast({ t: 'e', g: run.got, bt: run.bt == null ? null : Math.ceil(run.bt), fu: Math.ceil(run.fuga || 0), ar: boss?.arm || 0, ks: Math.max(0, ['anda', 'mira', 'carga', 'tonto'].indexOf(boss?.ks)), w: W.worms?.map(w => [R2(w.x), R2(w.y), R2(w.z), R2(w.yaw), w.ride || 0]), a: E.filter(e => !e.dead && (all || e.st !== 'idle')).map(e => [e.id, R2(e.x), R2(e.y), R2(e.z), R2(e.yaw), Math.round(e.hp), e.st === 'fight' ? 2 : e.st === 'alert' ? 1 : 0, e.sw > .8 ? 1 : 0, e.see && e.T ? (e.T === P ? me() : e.T.code) : 0]) }); }
     for (const p of others.values()) {
       if (!here(p) || !p.n) { if (p.ch) p.ch.visible = false; continue; }
       if (!p.ch) { p.ch = buildChar(lookOpts(p.look)); p.tag = label(p.name, '#2f7d3a'); p.tag.scale.multiplyScalar(.42); p.tag.userData.fix = 1; p.tag.position.y = 2.35; p.ch.add(p.tag); scene.add(p.ch); p.x = p.n.x; p.y = p.n.y; p.z = p.n.z; }
       const k = 1 - Math.exp(-dt * 12), ox = p.x, oz = p.z; p.x += (p.n.x - p.x) * k; p.y += (p.n.y - p.y) * k; p.z += (p.n.z - p.z) * k; if (Math.hypot(p.n.x - p.x, p.n.z - p.z) > 12) { p.x = p.n.x; p.z = p.n.z; }
-      const a = p.n.w - p.yaw; p.yaw += Math.atan2(Math.sin(a), Math.cos(a)) * k; p.vx = (p.x - ox) / Math.max(dt, .001); p.vz = (p.z - oz) / Math.max(dt, .001);
+      const a = p.n.w - p.yaw; p.yaw += Math.atan2(Math.sin(a), Math.cos(a)) * k; p.vx = (p.x - ox) / Math.max(dt, .001); p.vz = (p.z - oz) / Math.max(dt, .001); p.vy = p.air ? clamp((p.n.y - p.y) * 9, -7, 7) : 0;
       if (p.k !== p.k2) { p.k = p.k2; setGun(p.ch, p.k, p.r); }
-      p.sw = Math.max(0, p.sw - dt * 3.4); p.ch.visible = true; p.ch.position.set(p.x, p.y + (p.down ? .2 : 0), p.z); p.ch.rotation.set(p.down ? 1.4 : 0, p.yaw, 0); animChar(p.ch, p.down ? 0 : Math.hypot(p.vx, p.vz), dt, p.cr, p.n.p, p.air, p.sw);
+      p.sw = Math.max(0, p.sw - dt * 3.4); p.ch.visible = true; p.ch.position.set(p.x, p.y + (p.down ? .2 : 0), p.z); p.ch.rotation.set(p.down ? 1.4 : 0, p.yaw, 0); const sp = Math.hypot(p.vx, p.vz);
+      if (p.dance != null && !p.down && sp < 1) { p.dt += dt; p.ch.rotation.y = p.yaw; danceChar(p.ch, p.dt, p.dance); } else { p.dance = null; p.ch.userData.hand.visible = true; animChar(p.ch, p.down ? 0 : sp, dt, p.cr, p.n.p, p.air, p.sw, p.vy || 0); }
+      emoTick(p.ch, p);
     }
   }
   function request(code) {

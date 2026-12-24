@@ -13,7 +13,11 @@ Você entra em uma fase, limpa casas, abre baús, enfrenta o chefe e decide: sai
 - Fases sem fim em quatro cenários: deserto, submarino, selva e neve
 - Câmera em 1ª pessoa, 3ª pessoa e vista de cima, com mira automática nesta última
 - 17 armas em cinco raridades, com melhorias que pedem nível e materiais
-- Objetivos além de matar: pintar paredes, sabotar antenas, achar relíquias, abrir baús
+- Dois objetivos por fase, além de matar: pintar paredes, sabotar antenas, descobrir segredos, abrir baús
+- Fases com ritmos diferentes: normal, contra o tempo, furtiva e caçada
+- Chefes próprios: o Cavaleiro de Fogo incendeia a selva, a Máquina só se vence fugindo
+- Minhocas gigantes no deserto, que dá para domar e montar
+- 17 conquistas, que liberam danças
 - Cooperativo: adicione amigos por código, entre no mundo deles e joguem a mesma fase
 - Ilha com arena de ondas, escalada, pesca, cristais, treino e missões
 - Personagem com roupas e chapéus
@@ -55,6 +59,7 @@ Abra http://localhost:8000.
 | I | Abrir a mochila |
 | H, G | Poção, peixe |
 | V | Trocar câmera |
+| B | Gestos e danças |
 
 No celular, os botões aparecem na tela.
 

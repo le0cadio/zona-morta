@@ -44,7 +44,7 @@ const SKINS=['#ffdcc2','#f0bd95','#d3946a','#a96b43','#7a4a2e','#4f2f20'];
 const HCOL=['#241a18','#6b3f22','#c98a3a','#f0d27a','#d0432f','#3f7fd6'];
 
 const START=()=>[{id:1,k:'pistola',r:0,l:1},{id:2,k:'faca',r:0,l:1}];
-const fresh=()=>({v:2,t:0,name:'Recruta',silver:60,gold:0,xp:0,inv:START(),eq:[1],mel:2,nid:3,look:{skin:2,hair:'curto',hc:0,hat:'bone',fit:'recruta',bag:1},own:['nenhum','bone','recruta'],vest:1,pots:2,xpots:0,cesta:0,am:{},mat:{suc:0,mol:0,nuc:0},rpg:{c:[],b:0},code:'',friends:[],gfx:0,max:1,rec:0,cam:1,sens:1,snd:1,mus:1,qs:[null,null,null],qd:0,arena:0,park:0,fish:null,cr:null});
+const fresh=()=>({v:2,t:0,name:'Recruta',silver:60,gold:0,xp:0,inv:START(),eq:[1],mel:2,nid:3,look:{skin:2,hair:'curto',hc:0,hat:'bone',fit:'recruta',bag:1},own:['nenhum','bone','recruta'],vest:1,pots:2,xpots:0,cesta:0,am:{},mat:{suc:0,mol:0,nuc:0},ct:{},ach:[],code:'',friends:[],gfx:0,max:1,rec:0,cam:1,sens:1,snd:1,mus:1,qs:[null,null,null],qd:0,arena:0,park:0,fish:null,cr:null});
 // saves da versão 1: armas antigas viram prata, o resto fica
 function migrate(d){if(!d||!d.v)return null;d=JSON.parse(JSON.stringify(d));if(d.v===1){const m=[1,1.2,1.45,1.8,2.3];let q=0;for(const w of d.inv||[])if(w.id!==1)q+=Math.round((25+(w.l||1)*18)*m[w.r||0]*m[w.r||0]);d.silver=(d.silver||0)+q;d.note=q;d.inv=START();d.eq=[1];d.mel=2;d.v=2}return norm(Object.assign(fresh(),d))}
 // uma entrada por arma: repetida vira prata
@@ -77,7 +77,7 @@ const upCost=w=>({s:Math.round(45*w.l*RAR[w.r].p),g:w.l>=5?(w.l-4)*2:0,lv:w.l>=2
 const canUp=w=>{const c=upCost(w);return w.l<10&&S.silver>=c.s&&S.gold>=c.g&&levelInfo(S.xp).l>=c.lv&&Object.keys(MATS).every(k=>S.mat[k]>=c.m[k])};
 const sellVal=w=>Math.round((12+w.l*12)*RAR[w.r].p*RAR[w.r].p);
 function rollWeapon(){const x=RND()*100;if(x<DROP.raro)return newItem(pick(RARE),1);if(x<DROP.raro+DROP.epico)return newItem(pick(EPIC),2);if(x<DROP.raro+DROP.epico+DROP.lendario)return newItem(pick(EPIC),3);return null}
-function rollBoss(){if(run&&run.n===12&&!S.rpg.b){S.rpg.b=1;return newItem('missil',4)}if(RND()*100<DROP.mitico)return newItem('missil',4);let w;while(!(w=rollWeapon()));return w}
+function rollBoss(){if(RND()*100<DROP.mitico)return newItem('missil',4);let w;while(!(w=rollWeapon()));return w}
 const newItem=(k,r)=>({id:S.nid++,k,r,l:1});
 
 const snd={ctx:null,buf:null,
@@ -96,22 +96,24 @@ const snd={ctx:null,buf:null,
   case'chest':this.tone(300,900,.3,.1,'triangle');break;case'jump':this.tone(240,420,.1,.05,'sine');break;case'enemy':this.noise(.1,1700,.1);break;case'empty':this.tone(200,180,.04,.06);break;case'win':[520,660,780,1040].forEach((f,i)=>setTimeout(()=>this.tone(f,f,.22,.09,'triangle'),i*110))}}
 };
 
-// Trilha das fases, gerada na hora: explorar, combate e chefe têm camadas diferentes
-const music={i:0,next:0,lv:0,tm:null,out:null,on:false,
- start(){this.on=true;if(!this.tm)this.tm=setInterval(()=>this.tick(),50)},
- stop(){this.on=false;if(this.out&&snd.ctx)this.out.gain.setTargetAtTime(0,snd.ctx.currentTime,.15)},
- v(type,f,t,d,v,cut){const c=snd.ctx,o=c.createOscillator(),q=c.createBiquadFilter(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);q.type='lowpass';q.frequency.setValueAtTime(cut,t);q.frequency.exponentialRampToValueAtTime(Math.max(90,cut*.3),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(q).connect(g).connect(this.out);o.start(t);o.stop(t+d);return o},
+// Trilha original das fases, gerada na hora: cordas, coro e tambores. Três camadas: explorar, combate e chefe
+const music={i:0,next:0,tm:null,out:null,on:false,
+ start(){this.on=true;this.i=0;if(!this.tm)this.tm=setInterval(()=>this.tick(),60)},
+ stop(){this.on=false;if(this.out&&snd.ctx)this.out.gain.setTargetAtTime(0,snd.ctx.currentTime,.4)},
+ // nota sustentada, com entrada e saída suaves
+ str(f,t,d,v,cut,type='sawtooth',at=.25){const c=snd.ctx,q=c.createBiquadFilter(),g=c.createGain();q.type='lowpass';q.frequency.value=cut;q.Q.value=.4;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+Math.min(at,d*.4));g.gain.setValueAtTime(v,t+d*.7);g.gain.linearRampToValueAtTime(.0001,t+d);q.connect(g).connect(this.out);for(const dt of[-5,5]){const o=c.createOscillator();o.type=type;o.frequency.value=f;o.detune.value=dt;o.connect(q);o.start(t);o.stop(t+d+.05)}},
+ drum(t,v,f=78){const c=snd.ctx,o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(f*1.7,t);o.frequency.exponentialRampToValueAtTime(f*.55,t+.22);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.7);o.connect(g).connect(this.out);o.start(t);o.stop(t+.75);this.n(t,.12,v*.22,400)},
  n(t,d,v,hp){const c=snd.ctx,s=c.createBufferSource(),q=c.createBiquadFilter(),g=c.createGain();s.buffer=snd.buf;q.type='highpass';q.frequency.value=hp;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(q).connect(g).connect(this.out);s.start(t);s.stop(t+d)},
- tick(){const c=snd.ctx;if(!c||c.state!=='running'||!snd.buf)return;if(!this.out){const k=c.createDynamicsCompressor();this.out=c.createGain();this.out.gain.value=0;this.out.connect(k).connect(c.destination)}
-  const play=this.on&&S.mus&&!document.hidden;this.out.gain.setTargetAtTime(play?(ui?.12:.34):0,c.currentTime,.2);if(!play){this.next=0;return}if(this.next<c.currentTime)this.next=c.currentTime+.06;
-  const L=boss?2:P.seen||P.hurtT<4?1:0,bpm=L===2?164:L?152:138,s16=60/bpm/4;while(this.next<c.currentTime+.18){this.step(this.i++,this.next,L,s16);this.next+=s16}},
- step(i,t,L,d){const s=i%16,bar=(i/16|0)%4,root=[82.4,82.4,98,73.4][bar],semi=k=>root*Math.pow(2,k/12);
-  if(s%4===0||(L===2&&s===14)){const o=this.v('sine',150,t,.2,L?.95:.75,900);o.frequency.exponentialRampToValueAtTime(42,t+.13)}
-  if(s%8===4)this.n(t,.15,L?.42:.22,1400);if(L||s%4===2)this.n(t,s%4===2?.07:.03,s%4===2?.2:.1,7500);
-  const b=[0,0,12,0,0,12,0,3,0,0,12,0,7,5,3,-2][s];this.v('sawtooth',semi(b)/2*(1),t,d*1.6,.42,L?1500:620);
-  if(L){const a=[0,7,12,15,12,7,19,15][(i+(bar>1?2:0))%8];this.v('square',semi(a)*4,t,d*1.3,L===2?.1:.07,L===2?4200:2600)}
-  if(s===0)for(const k of[0,3,7])this.v('sawtooth',semi(k)*2,t,d*14,.055,L?1700:900);
-  if(L===2&&(s===0||s===6||s===10))this.v('sawtooth',semi(s===10?1:0),t,d*3,.3,2600)}};
+ tick(){const c=snd.ctx;if(!c||c.state!=='running'||!snd.buf)return;if(!this.out){const k=c.createDynamicsCompressor();this.out=c.createGain();this.out.gain.value=0;const w=c.createDelay(1),f=c.createGain(),m=c.createGain();w.delayTime.value=.33;f.gain.value=.38;m.gain.value=.3;this.out.connect(k);this.out.connect(w);w.connect(f).connect(w);w.connect(m).connect(k);k.connect(c.destination)}
+  const play=this.on&&S.mus&&!document.hidden;this.out.gain.setTargetAtTime(play?(ui?.16:.4):0,c.currentTime,.35);if(!play){this.next=0;return}if(this.next<c.currentTime)this.next=c.currentTime+.08;
+  const L=boss?2:P.seen||P.hurtT<5?1:0,d=60/(L===2?96:L?84:72)/2;while(this.next<c.currentTime+.25){this.step(this.i++,this.next,L,d);this.next+=d}},
+ step(i,t,L,d){const s=i%8,b=(i/8|0)%8,N=k=>146.83*Math.pow(2,k/12),
+  root=[0,0,-4,-4,3,3,-2,-5][b],third=[3,3,4,4,4,4,4,4][b],mel=[[0,,,3,,2,,0],[-2,,,0,,,,],[-4,,,0,,3,,5],[7,,,5,,3,,],[7,,,10,,8,,7],[3,,,5,,7,,],[5,,,2,,-2,,2],[2,,,-1,,2,,]][b][s];
+  if(s===0){const len=d*8.4,v=L?.075:.06;this.str(N(root)/2,t,len,v*1.3,L?700:460);for(const k of[0,third,7])this.str(N(root+k),t,len,v,L?1500:950,'sawtooth',.6);if(L||b%2===0)this.str(N(root+12),t,len,.035,1800,'triangle',.9);this.str(N(root)/4,t,len,.16,240,'triangle',.1)}
+  if(mel!==undefined&&(L||b>=4||i>=64)){const len=d*(s===0?3:2.2);this.str(N(mel+12),t,len,L===2?.085:.06,L===2?2600:1700,'sawtooth',.09);if(L===2)this.str(N(mel),t,len,.05,1300,'sawtooth',.09)}
+  if(L===0){if(s===0&&b%2===0)this.drum(t,.35,58)}
+  else if(L===1){if(s===0||s===3||s===6)this.drum(t,s?.38:.62,s?82:62);if(s%2===1)this.n(t,.06,.03,5200);this.str(N(root)/2,t,d*.8,.09,900,'sawtooth',.02)}
+  else{if([0,2,3,5,6].includes(s))this.drum(t,s===0?.85:.5,s===0?55:s%2?96:74);if(s===4)this.n(t,.5,.11,1500);if(s===0&&b%4===0)this.n(t,1.8,.16,2600);this.str(N(root)/2,t,d*.7,.12,1200,'sawtooth',.015);if(s%2)this.str(N(root+7)/2,t,d*.6,.07,1200,'sawtooth',.015)}}};
 
 // Missões dos moradores
 const QUEST={bau:[n=>`Abra ${n} baús`,[4,7],9],tranca:[n=>`Arrombe ${n} baús trancados com machado ou martelo`,[1,3],32],bot:[n=>`Elimine ${n} bots`,[12,24],3.2],faca:[n=>`Elimine ${n} bots com arma branca`,[5,12],8],cabeca:[n=>`Acerte ${n} eliminações na cabeça`,[4,9],9],fase:[n=>`Vença ${n} ${n>1?'fases':'fase'}`,[1,2],75],chefe:[n=>`Derrote ${n} ${n>1?'chefes':'chefe'}`,[1,2],70]};
@@ -129,4 +131,20 @@ const saveCode=()=>btoa(unescape(encodeURIComponent(JSON.stringify(S))));
 function loadCode(t){const d=migrate(JSON.parse(decodeURIComponent(escape(atob(t.trim())))));if(!d)throw 0;const f=fresh(),N=(v,a,b,z=0)=>Number.isFinite(+v)?Math.min(b,Math.max(a,Math.floor(+v))):z;
  for(const k of['silver','gold','xp','pots','vest','cesta','rec','arena','qd'])f[k]=N(d[k],0,1e7);f.max=N(d.max,1,9999,1);f.park=Math.max(0,+d.park||0);f.name=String(d.name||'Recruta').slice(0,16);
  f.inv=(Array.isArray(d.inv)?d.inv:[]).filter(w=>w&&Object.hasOwn(WEAP,w.k)).map(w=>({id:N(w.id,1,1e6,1),k:w.k,r:N(w.r,0,4),l:N(w.l,1,10,1),q:N(w.q,1,999,1)}));if(!f.inv.length)f.inv=START();f.nid=Math.max(...f.inv.map(w=>w.id))+1;f.eq=(d.eq||[]).map(Number).slice(0,2);f.mel=N(d.mel,1,1e6,2);
- for(const k in MATS)f.mat[k]=N(d.mat?.[k],0,1e6);for(const k in d.am||{})if(Object.hasOwn(WEAP,k))f.am[k]=N(d.am[k],0,1e6);const L=d.look||{},O=(o,k,z)=>Object.hasOwn(o,k)?k:z;f.look={skin:N(L.skin,0,SKINS.length-1),hair:O(HAIRS,L.hair,'curto'),hc:N(L.hc,0,HCOL.length-1),hat:O(HATS,L.hat,'bone'),fit:O(FITS,L.fit,'recruta'),bag:L.bag?1:0};f.own=[...new Set([...f.own,...(d.own||[]).filter(k=>Object.hasOwn(HATS,k)||Object.hasOwn(FITS,k))])];S=norm(f)}
+ for(const k in MATS)f.mat[k]=N(d.mat?.[k],0,1e6);for(const a of ACH)f.ct[a.k]=N(d.ct?.[a.k],0,1e7);f.ach=ACH.filter(a=>(d.ach||[]).includes(a.id)).map(a=>a.id);for(const k in d.am||{})if(Object.hasOwn(WEAP,k))f.am[k]=N(d.am[k],0,1e6);const L=d.look||{},O=(o,k,z)=>Object.hasOwn(o,k)?k:z;f.look={skin:N(L.skin,0,SKINS.length-1),hair:O(HAIRS,L.hair,'curto'),hc:N(L.hc,0,HCOL.length-1),hat:O(HATS,L.hat,'bone'),fit:O(FITS,L.fit,'recruta'),bag:L.bag?1:0};f.own=[...new Set([...f.own,...(d.own||[]).filter(k=>Object.hasOwn(HATS,k)||Object.hasOwn(FITS,k))])];S=norm(f)}
+
+// Conquistas: k é o contador, g é a meta
+const ACH=[
+ {id:'p1',n:'Primeiro sangue',d:'Elimine 1 bot',k:'bot',g:1,s:20},{id:'p2',n:'Limpeza',d:'Elimine 250 bots',k:'bot',g:250,s:300},
+ {id:'h1',n:'Na mosca',d:'10 eliminações na cabeça',k:'cabeca',g:10,s:60},{id:'h2',n:'Mira de aço',d:'100 eliminações na cabeça',k:'cabeca',g:100,s:500},
+ {id:'m1',n:'Corpo a corpo',d:'50 eliminações com arma branca',k:'faca',g:50,s:200},
+ {id:'f1',n:'Sombra',d:'10 golpes furtivos',k:'furtivo',g:10,s:100},{id:'f2',n:'Fantasma',d:'Vença uma fase furtiva sem ser visto',k:'fantasma',g:1,s:400},
+ {id:'c1',n:'Caçador de chefes',d:'Derrote 5 chefes',k:'chefe',g:5,s:250},{id:'c2',n:'Apaga-fogo',d:'Derrote o Cavaleiro de Fogo',k:'cavaleiro',g:1,s:200},{id:'c3',n:'Sobrevivente',d:'Escape da Máquina',k:'maquina',g:1,s:200},
+ {id:'w1',n:'Domador',d:'Dome uma minhoca do deserto',k:'minhoca',g:1,s:120},
+ {id:'b1',n:'Curioso',d:'Abra 30 baús',k:'bau',g:30,s:150},{id:'e1',n:'Explorador',d:'Vença uma fase de cada cenário',k:'cenarios',g:4,s:200},{id:'e2',n:'Fundo do poço',d:'Chegue à fase 12',k:'fase',g:11,s:800},
+ {id:'g1',n:'Dupla',d:'Vença uma fase com um amigo',k:'junto',g:1,s:150},{id:'g2',n:'Anjo da guarda',d:'Levante amigos 5 vezes',k:'levantou',g:5,s:150},
+ {id:'r1',n:'Uma em cem',d:'Consiga a RPG',k:'rpg',g:1,s:500}];
+function ct(k,n=1,set){S.ct[k]=set?Math.max(S.ct[k]||0,n):(S.ct[k]||0)+n;for(const a of ACH)if(a.k===k&&S.ct[k]>=a.g&&!S.ach.includes(a.id)){S.ach.push(a.id);S.silver+=a.s;toast('Conquista: '+a.n);feed('+'+a.s+' prata','#ffc72e');snd.play('win');const d=DANCES.find(d=>d.need===S.ach.length);if(d)feed('Dança liberada: '+d.n,'#c9b8ff');store.save()}}
+// gestos: só emojis e danças, sem texto. As danças liberam com conquistas
+const EMOJI=['👋','👍','😂','❤️','😮','🔥','🆘','👀'];
+const DANCES=[{n:'Balanço',need:0},{n:'Robô',need:2},{n:'Giro',need:5},{n:'Onda',need:8},{n:'Vitória',need:12}];
