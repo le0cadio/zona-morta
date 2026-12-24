@@ -73,7 +73,7 @@ const maxHp=()=>100+(levelInfo(S.xp).l-1)*4;
 const wDmg=w=>WEAP[w.k].dmg*RAR[w.r].m*(1+.12*(w.l-1));
 // materiais de melhoria. A partir do nível 3, dinheiro sozinho não basta
 const MATS={suc:['Sucata','#b9c4c9'],mol:['Mola','#4db2ff'],nuc:['Núcleo','#ffc02e']};
-const upCost=w=>({s:Math.round(45*w.l*RAR[w.r].p),g:w.l>=5?(w.l-4)*2:0,lv:w.l>=2?w.l+1:1,m:{suc:w.l>=2?w.l*2:0,mol:w.l>=4?w.l-3:0,nuc:w.l>=7?w.l-6:0}});
+const upCost=w=>({s:Math.round(55*Math.pow(w.l,1.3)*RAR[w.r].p),g:w.l>=5?(w.l-4)*2:0,lv:w.l>=2?w.l+1:1,m:{suc:w.l>=2?w.l*2:0,mol:w.l>=4?w.l-3:0,nuc:w.l>=7?w.l-6:0}});
 const canUp=w=>{const c=upCost(w);return w.l<10&&S.silver>=c.s&&S.gold>=c.g&&levelInfo(S.xp).l>=c.lv&&Object.keys(MATS).every(k=>S.mat[k]>=c.m[k])};
 const sellVal=w=>Math.round((12+w.l*12)*RAR[w.r].p*RAR[w.r].p);
 function rollWeapon(){const x=RND()*100;if(x<DROP.raro)return newItem(pick(RARE),1);if(x<DROP.raro+DROP.epico)return newItem(pick(EPIC),2);if(x<DROP.raro+DROP.epico+DROP.lendario)return newItem(pick(EPIC),3);return null}

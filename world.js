@@ -59,7 +59,7 @@ function buildHat(g,h){const H=(geo,c,x,y,z,a,b,d,o)=>part(g,geo===G.box?G.bev:g
 const shade=(c,f)=>'#'+new T3.Color(c).multiplyScalar(f).getHexString();
 function buildChar(o){ // o: skin, hair, hcol, hat, shirt, pants, det, bag
  const g=new T3.Group,b=G.bev,leg=[],arm=[],sh=shade(o.shirt,.7),pt=shade(o.pants,.65),sk=shade(o.skin,.8);
- for(const s of[-1,1]){const l=new T3.Group;l.position.set(s*.15,.72,0);part(l,b,o.pants,0,-.18,0,.25,.4,.27);part(l,b,pt,0,-.33,-.03,.24,.12,.27);part(l,b,o.pants,0,-.45,0,.22,.24,.24);part(l,b,'#2b2523',0,-.6,-.04,.25,.18,.36);part(l,b,'#151212',0,-.69,-.05,.27,.06,.4);g.add(bake(l));leg.push(l);
+ for(const s of[-1,1]){const l=new T3.Group;l.position.set(s*.15,.72,0);part(l,b,o.pants,0,-.17,0,.25,.4,.27);bake(l);const k=new T3.Group;k.position.y=-.36;part(k,b,pt,0,.02,-.02,.235,.14,.26);part(k,b,o.pants,0,-.1,0,.22,.24,.24);part(k,b,'#2b2523',0,-.24,-.04,.25,.18,.36);part(k,b,'#151212',0,-.33,-.05,.27,.06,.4);l.add(bake(k));l.userData.k=k;g.add(l);leg.push(l);
   const a=new T3.Group;a.position.set(s*.39,1.28,0);part(a,b,o.shirt,0,-.08,0,.22,.28,.25);part(a,b,sh,0,-.23,0,.2,.08,.23);part(a,b,o.skin,0,-.33,0,.15,.2,.16);part(a,b,'#33302e',0,-.47,0,.17,.15,.18);g.add(bake(a));arm.push(a)}
  const body=new T3.Group;g.add(body);part(body,b,o.shirt,0,1.12,0,.6,.5,.36);part(body,b,sh,0,.88,0,.54,.2,.33);part(body,b,'#2b2523',0,.77,0,.57,.09,.36);part(body,b,o.det,0,.77,-.18,.13,.1,.04);part(body,b,o.det,0,1.18,-.18,.26,.16,.03);part(body,b,sh,0,1.37,0,.3,.08,.3);
  for(const s of[-1,1])part(body,b,o.det,s*.2,1.12,-.17,.07,.5,.05);
@@ -73,16 +73,20 @@ function buildChar(o){ // o: skin, hair, hcol, hat, shirt, pants, det, bag
 const lookOpts=L=>{const f=FITS[L.fit]||FITS.recruta;return{skin:SKINS[L.skin],hair:L.hair,hcol:HCOL[L.hc],hat:L.hat,shirt:f[1],pants:f[2],det:f[3],bag:L.bag}};
 function setGun(ch,k,r){const h=ch.userData.hand;free3(h);h.clear();if(k){const q=buildGun(k,r);q.scale.setScalar(1.12);h.add(q)};ch.userData.k=k}
 const mix=(a,b,k)=>a+(b-a)*k;
-function animChar(ch,sp,dt,cr,pitch=0,air=false,swing=0,vy=0){const u=ch.userData;u.ph+=sp*dt*2.6;u.air=mix(u.air||0,air?1:0,Math.min(1,dt*(air?14:11)));if(u.wasAir&&!air)u.land=1;u.wasAir=air;u.land=Math.max(0,(u.land||0)-dt*5);u.vy=mix(u.vy||0,vy,Math.min(1,dt*10));
- const a=Math.min(.95,sp*.16),s=Math.sin(u.ph)*a,A=u.air,run=Math.min(1,sp/6),up=clamp(u.vy/7,-1,1),L=Math.sin(u.land*Math.PI)*.16;
- // no ar: joelho da frente sobe, a outra perna fica para trás; na descida as pernas se esticam para o chão
- const f0=mix(.55,1.15,run)*(up>0?1:.55+.45*(1+up)),f1=-mix(.25,.95,run)*(up>0?1:.5+.5*(1+up)),lead=Math.sin(u.ph)>=0?0:1;
- const l=[mix(s-(cr?.7:0),lead?f1:f0,A),mix(-s-(cr?.2:0),lead?f0:f1,A)];u.leg[0].rotation.x=l[0]+L*2.2;u.leg[1].rotation.x=l[1]-L*1.2;u.leg[0].rotation.z=mix(0,-.1,A);u.leg[1].rotation.z=mix(0,.1,A);
- const ml=WEAP[u.k]?.melee||u.k==='dinamite',aim=u.k&&!ml;const fr=aim?1.35+pitch*.8:u.k?.9-swing*1.8+swing*3:-s,fl=aim?1.25+pitch*.8:s;
- u.arm[1].rotation.x=aim?fr:mix(fr,u.k?1.5:-.5+up*.9,A);u.arm[0].rotation.x=aim?fl:mix(fl,-.9+up*.8,A);u.arm[0].rotation.z=aim?.45:mix(0,-.55,A);u.arm[1].rotation.z=aim||u.k?0:mix(0,.55,A);
- const d=(cr?-.3:0)-L,bob=Math.abs(Math.cos(u.ph))*a*.07*(1-A),lean=(cr?-.15:0)-run*.13-A*(up*.14+run*.06);
- u.body.position.y=d+bob;u.body.rotation.set(lean,0,0);u.head.position.set(0,1.64+d+bob,lean*.55);u.head.rotation.set(pitch*.6+A*up*.12,0,0);for(const q of u.leg)q.position.y=.72+d*.9;for(const q of u.arm){q.position.y=1.28+d+bob;q.position.z=lean*.45}u.hand.position.y=1.12+d+bob+pitch*.3;u.hand.rotation.x=pitch+(ml?-swing*2+.2:0)}
-function danceChar(ch,t,id){const u=ch.userData,b=t*7.2,S1=Math.sin(b),C=Math.cos(b),h=Math.abs(S1);const set=(l0,l1,a0,a1,z0,z1,y,ry,rz)=>{u.leg[0].rotation.set(l0,0,0);u.leg[1].rotation.set(l1,0,0);u.arm[0].rotation.set(a0,0,z0);u.arm[1].rotation.set(a1,0,z1);for(const q of u.leg)q.position.y=.72+y*.5;for(const q of u.arm){q.position.y=1.28+y;q.position.z=0}u.body.position.y=y;u.body.rotation.set(0,ry,rz);u.head.position.set(-rz*.6,1.64+y,0);u.head.rotation.set(0,ry*.6,rz)};
+// u.ph só avança no chão: no ar a passada para e a perna que estava na frente vira a do salto
+function animChar(ch,sp,dt,cr,pitch=0,air=false,swing=0,vy=0){const u=ch.userData;if(air&&!u.wasAir){u.lead=Math.sin(u.ph)>=0?0:1;u.jr=Math.min(1,sp/5);u.vy=vy}if(u.wasAir&&!air){u.land=1;u.ph=u.lead?Math.PI:0}u.wasAir=air;if(!air)u.ph+=sp*dt*2.25;
+ u.air=mix(u.air||0,air?1:0,Math.min(1,dt*(air?16:12)));u.land=Math.max(0,(u.land||0)-dt*4.2);u.vy=mix(u.vy||0,vy,Math.min(1,dt*12));
+ const A=u.air,run=Math.min(1,sp/6),a=Math.min(1,sp*.17),t=clamp((6-u.vy)/12,0,1),e=t*t*(3-2*t),J=u.jr||0,L=Math.sin(Math.min(1,u.land)*Math.PI)*.17;
+ const d=(cr?-.3:0)*(1-A*.5)-L*(1-A),fold=Math.acos(clamp(1+d/.72,.2,1)),th=[],kn=[];
+ for(const i of[0,1]){const f=u.ph+i*Math.PI,g0=Math.sin(f)*a*.85+a*.12+fold,k0=-(a*(.18+1.25*Math.max(0,Math.cos(f)))+fold*2),front=u.lead===i;
+  // subida: joelho da frente alto, perna de trás recolhida. descida: as duas descem e se abrem para pousar
+  const g1=front?mix(mix(.75,1.3,J),mix(.3,.55,J),e):mix(mix(.5,-.45,J),mix(.12,-.2,J),e),k1=front?mix(-1.35,-.3,e):mix(mix(-1.25,-1.15,J),-.35,e);th[i]=mix(g0,g1,A);kn[i]=mix(k0,k1,A)}
+ u.leg.forEach((q,i)=>{q.rotation.set(th[i],0,(i?1:-1)*A*.07);q.userData.k.rotation.x=kn[i];q.position.y=.72+d});
+ const s=Math.sin(u.ph)*a,ml=WEAP[u.k]?.melee||u.k==='dinamite',aim=u.k&&!ml,up=1-2*e,fr=aim?1.35+pitch*.8:u.k?.9-swing*1.8+swing*3:-s,fl=aim?1.25+pitch*.8:s;
+ u.arm[1].rotation.x=aim?fr:mix(fr,u.k?1.4:-.7+up*.7,A);u.arm[0].rotation.x=aim?fl:mix(fl,.7+up*.7,A);u.arm[0].rotation.z=aim?.45:mix(0,-.5-e*.5,A);u.arm[1].rotation.z=aim||u.k?0:mix(0,.5+e*.5,A);
+ const bob=Math.abs(Math.cos(u.ph))*a*.06*(1-A),lean=(cr?-.15:0)-run*.15*(1-A)-A*J*mix(.3,.06,e)-L*.9;
+ u.body.position.y=d+bob;u.body.rotation.set(lean,0,0);u.body.scale.y=1+A*Math.abs(up)*.05-L*.25;u.head.position.set(0,1.64+d+bob-L*.2,lean*.75);u.head.rotation.set(pitch*.6+A*up*.1,0,0);for(const q of u.arm){q.position.y=1.28+d+bob;q.position.z=lean*.55}u.hand.position.set(.24,1.12+d+bob+pitch*.3,-.42+lean*.4);u.hand.rotation.x=pitch+(ml?-swing*2+.2:0)}
+function danceChar(ch,t,id){const u=ch.userData,b=t*7.2,S1=Math.sin(b),C=Math.cos(b),h=Math.abs(S1);const set=(l0,l1,a0,a1,z0,z1,y,ry,rz)=>{u.leg[0].rotation.set(l0,0,0);u.leg[1].rotation.set(l1,0,0);u.arm[0].rotation.set(a0,0,z0);u.arm[1].rotation.set(a1,0,z1);u.body.scale.y=1;for(const q of u.leg){q.position.y=.72;q.userData.k.rotation.x=0;if(y<0){const f=Math.acos(1+Math.max(-.5,y)/.72);q.rotation.x+=f;q.userData.k.rotation.x=-f*2;q.position.y=.72+y}}for(const q of u.arm){q.position.y=1.28+y;q.position.z=0}u.body.position.y=y;u.body.rotation.set(0,ry,rz);u.head.position.set(-rz*.6,1.64+y,0);u.head.rotation.set(0,ry*.6,rz)};
  u.hand.visible=false;
  if(id===0)set(S1*.25,-S1*.25,.9+S1*.4,.9-S1*.4,-.3,.3,-h*.08,S1*.35,S1*.12);
  else if(id===1){const q=Math.round(S1*1.4)/1.4,w=Math.round(C*1.4)/1.4;set(0,0,q>0?1.57:0,q>0?0:1.57,w>0?-1.2:0,w>0?0:1.2,0,q*.5,0)}
