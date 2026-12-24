@@ -12,7 +12,9 @@ Você entra em uma fase, limpa casas, abre baús, enfrenta o chefe e decide: sai
 
 - Fases sem fim em quatro cenários: deserto, submarino, selva e neve
 - Câmera em 1ª pessoa, 3ª pessoa e vista de cima, com mira automática nesta última
-- 16 armas em cinco raridades, com melhorias
+- 17 armas em cinco raridades, com melhorias que pedem nível e materiais
+- Objetivos além de matar: pintar paredes, sabotar antenas, achar relíquias, abrir baús
+- Cooperativo: adicione amigos por código, entre no mundo deles e joguem a mesma fase
 - Ilha com arena de ondas, escalada, pesca, cristais, treino e missões
 - Personagem com roupas e chapéus
 - Progresso salvo no aparelho
@@ -23,7 +25,7 @@ O jogo terá dois modos:
 
 | Modo | Situação |
 |---|---|
-| **Aventura** | Jogável, solo contra bots |
+| **Aventura** | Jogável, sozinho ou com até 3 amigos |
 | **Batalha online** | Planejado |
 
 O que está em aberto fica nas [issues](../../issues).
@@ -62,16 +64,27 @@ No celular, os botões aparecem na tela.
 |---|---|
 | `core.js` | Armas, chances de drop, save, missões, som e música |
 | `world.js` | Modelos, personagens e geração dos mapas |
+| `net.js` | Amigos, grupo, votação e sincronização entre aparelhos |
 | `game.js` | Jogador, bots, combate, loot, fases e câmera |
 | `ui.js` | Menus, HUD e controles |
 | `index.html` | Página e estilos |
 | `tests/` | Teste automático no navegador |
 
-A renderização usa [Three.js](https://threejs.org) 0.147 (licença MIT), incluído em `three.min.js`.
+Bibliotecas incluídas, ambas com licença MIT: [Three.js](https://threejs.org) 0.147 e [PeerJS](https://peerjs.com) 1.5.4.
+
+## Como o cooperativo funciona
+
+Os aparelhos se conectam direto um ao outro (WebRTC). O serviço público do PeerJS só apresenta um ao outro; os dados da partida não passam por ele. O dono do mundo controla os bots e cada jogador tem o próprio loot.
+
+Limites conhecidos: algumas redes, como certos 4G e redes de empresa, bloqueiam conexão direta. E, como a conexão é direta, amigos conseguem ver o endereço de rede um do outro.
 
 ## Contribuir
 
 Veja o [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Licença
+
+[MIT](LICENSE).
 
 ## Segurança
 

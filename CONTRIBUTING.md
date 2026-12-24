@@ -12,6 +12,10 @@
 pip install playwright
 playwright install chromium
 python3 tests/smoke.py
+
+# cooperativo: abre dois navegadores e joga uma fase em dupla
+npm install --no-save peer@1.0.2
+python3 tests/coop.py
 ```
 
 ## Regras do projeto
