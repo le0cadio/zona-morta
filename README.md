@@ -42,15 +42,26 @@ O que está em aberto fica nas [issues](../../issues).
 
 ## Rodar no seu computador
 
-Não há build nem dependência para instalar. Só precisa de um servidor de arquivos:
+Só o jogo, sem instalar nada:
 
 ```bash
 git clone https://github.com/le0cadio/zona-morta.git
 cd zona-morta
-python3 -m http.server 8000
+python3 -m http.server 8000 --directory frontend
 ```
 
-Abra http://localhost:8000.
+Abra http://localhost:8000. Para testar o cooperativo com servidor próprio, veja [backend](backend/README.md).
+
+## Organização
+
+| Pasta | O que tem |
+|---|---|
+| [`frontend`](frontend) | O jogo inteiro. É o que vai para o ar |
+| [`backend`](backend) | Servidor que apresenta um jogador ao outro |
+| [`tests`](tests) | Testes no navegador, verificação de mapas e jogador automático |
+| [`docs`](docs/arquitetura.md) | Como o código se divide e as ideias centrais |
+
+Quer ajudar? Leia [como contribuir](CONTRIBUTING.md).
 
 ## Controles no PC
 

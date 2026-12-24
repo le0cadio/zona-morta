@@ -1,0 +1,35 @@
+# Arquitetura
+
+O jogo é JavaScript puro, sem etapa de build. Os arquivos são scripts clássicos carregados em ordem pelo `frontend/index.html` e compartilham o mesmo escopo: uma função de um arquivo pode ser usada em outro sem `import`.
+
+A ordem importa só para o que roda durante a carga (constantes e classes). Arquivo novo precisa entrar no `index.html`.
+
+## Pastas
+
+| Pasta | O que tem |
+|---|---|
+| `frontend/src/nucleo` | Dados das armas e cenários, save, conquistas, missões |
+| `frontend/src/audio` | Efeitos e trilha, gerados na hora |
+| `frontend/src/modelos` | Armas, personagem, criaturas e animações |
+| `frontend/src/mundo` | Geração dos mapas, colisão e caminhos |
+| `frontend/src/jogo` | Regras: combate, inimigos, chefes, fases, câmera |
+| `frontend/src/rede` | Cooperativo |
+| `frontend/src/interface` | HUD, janelas e controles |
+| `frontend/src/estilos` | CSS |
+| `frontend/vendor` | Three.js e PeerJS, sem alteração |
+| `backend` | Servidor de encontro do cooperativo |
+| `tests` | Testes no navegador e jogador automático |
+
+## Ideias centrais
+
+**Laço.** `step(dt)` em `jogo/laco.js` atualiza tudo. Os testes chamam `step` direto, sem esperar o relógio.
+
+**Mapas com semente.** Dois aparelhos geram o mesmo mapa a partir do mesmo número. Na geração use sempre `rnd`, `pick`, `shuffle` e `RND`, nunca `Math.random` nem `sort` aleatório.
+
+**Cooperativo.** Quem abre o mundo manda nos inimigos. Os convidados enviam acertos e recebem posições. Cada jogador calcula o próprio dano e tem o próprio loot. Tudo que chega pela rede é validado em `rede/cooperativo.js`.
+
+**Caminhos.** `navGrid` marca as células bloqueadas e `flow` espalha a distância até o alvo. `spot` só devolve lugares alcançáveis a pé.
+
+**Dificuldade.** `S.hab` vai de 0 a 1 e muda dano recebido, pontaria, reação e vida dos inimigos conforme o desempenho.
+
+**Save.** Fica no `localStorage`. Ao mudar o formato, trate o antigo em `migrate()`.

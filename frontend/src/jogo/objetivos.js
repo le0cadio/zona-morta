@@ -1,0 +1,158 @@
+// ---------- objetivos além de matar ----------
+const OBJ = {
+  pintar: ['Pinte 3 paredes marcadas', 'Pintar parede', 'Paredes'],
+  sabotar: ['Sabote 3 antenas', 'Sabotar antena', 'Antenas'],
+  segredo: ['Descubra 2 segredos', 'Pegar relíquia', 'Segredos'],
+  baus: ['Abra 4 baús', '', 'Baús'],
+  capitao: ['Derrote os capitães', '', 'Capitães'],
+  radio: ['Ligue o rádio e defenda', 'Ligar o rádio', 'Rádio'],
+};
+const ETAPAS = ['Explorar', 'Caçar os capitães', 'Defender o rádio'];
+const etapa = () => {
+    const l = (W.objs || []).filter(o => o.got < o.need).map(o => o.e);
+    return l.length ? Math.min(...l) : 3;
+  },
+  ativos = () => {
+    const e = etapa();
+    return (W.objs || []).filter(o => o.e === e);
+  };
+const objText = () =>
+    ativos()
+      .map(o => OBJ[o.k][0].toLowerCase())
+      .join(' e '),
+  objsDone = () => (W.objs || []).every(o => o.got >= o.need);
+function makeObjs(n, bm) {
+  const K = ['baus', 'pintar', 'sabotar', 'segredo'],
+    a = (n + ((n - 1) >> 2)) % 4,
+    b = (a + 1 + (n % 3)) % 4;
+  W.objs = [a, b].map(i => makeObj(K[i]));
+  W.objs.forEach(o => (o.e = 0));
+  const c = { k: 'capitao', need: n < 3 ? 1 : 2, got: 0, pts: [], e: 1 };
+  W.objs.push(c);
+  const cs = shuffle(W.spawns.slice()).filter(c => Math.hypot(c[0] - W.start[0], c[1] - W.start[1]) > 30);
+  for (let i = 0; i < c.need; i++) {
+    const q = spot(W, cs[i][0], cs[i][1], 3);
+    spawn('capitao', q[0], q[1], n, bm);
+  }
+  const r = makeObj('radio');
+  r.e = 2;
+  W.objs.push(r);
+}
+function makeObj(k) {
+  const o = { k, need: k === 'radio' ? 1 : k === 'segredo' ? 2 : k === 'baus' ? 4 : 3, got: 0, pts: [] };
+  if (k === 'baus') {
+    o.need = Math.min(4, W.chests.filter(c => !c.lock && !c.bom).length);
+    return o;
+  }
+  const sub = W.kind === 'sub',
+    put = (x, y, z, g, ry = 0, hint) => {
+      g.position.set(x, y, z);
+      g.rotation.y = ry;
+      W.g.add(g);
+      o.pts.push({ x, z, y, g, hint, done: false });
+    };
+  if (k === 'pintar') {
+    const at = sub
+      ? [1, 4, 8].map(i => {
+          const s = i % 2 ? 1 : -1;
+          return [-s * 11.92, W.hz - 0.5 - 8.5 - i * 17 - 2.5, (s * Math.PI) / 2];
+        })
+      : shuffle(W.houses.slice())
+          .slice(0, 3)
+          .map(h => [h.x0 + 1.2, h.z1 + 0.17, 0]);
+    for (const [x, z, ry] of at) {
+      const g = new T3.Group();
+      part(g, G.box, glow('#ffffff', 0.55), 0, 0, 0, 1.5, 1.5, 0.03).castShadow = false;
+      for (const [a, b] of [
+        [1.2, 0.22],
+        [0.22, 1.2],
+      ])
+        part(g, G.box, glow('#ff6a3d'), 0, 0, 0.02, a, b, 0.03).castShadow = false;
+      put(x, 1.45, z, g, ry);
+    }
+  } else {
+    const c = shuffle(W.spawns.slice()).filter(
+      c => Math.hypot(c[0] - W.start[0], c[1] - W.start[1]) > 22 && Math.hypot(c[0] - W.boss[0], c[1] - W.boss[1]) > 10,
+    );
+    for (let i = 0; i < o.need; i++) {
+      const a = c[i % c.length],
+        q = spot(W, a[0], a[1], sub ? 2.5 : 3.2),
+        g = new T3.Group();
+      if (k === 'radio') {
+        part(g, G.box, '#39474d', 0, 0.5, 0, 1.5, 1, 0.8);
+        part(g, G.box, glow('#7be35a'), -0.3, 0.75, 0.42, 0.5, 0.2, 0.03);
+        for (let q = 0; q < 3; q++) part(g, G.cyl, '#ffc72e', 0.2 + q * 0.2, 0.72, 0.42, 0.1, 0.05, 0.1, [1.57, 0, 0]);
+        for (let q = 0; q < 4; q++)
+          part(
+            g,
+            G.box,
+            q % 2 ? '#c5372c' : '#e9e1cf',
+            0.4,
+            1.6 + q * 1.1,
+            -0.1,
+            0.14 - 0.02 * q,
+            1.1,
+            0.14 - 0.02 * q,
+          );
+        part(g, G.cone, '#aab4b9', -0.35, 1.5, -0.1, 1, 0.4, 1, [2.4, 0, 0]);
+        bake(g);
+        put(q[0], 0, q[1], g);
+      } else if (k === 'sabotar') {
+        part(g, G.box, '#39474d', 0, 0.45, 0, 0.8, 0.9, 0.6);
+        part(g, G.cyl, '#aab4b9', 0, 2, 0, 0.09, 2.4, 0.09);
+        for (let j = 0; j < 3; j++) part(g, G.box, '#aab4b9', 0, 1.8 + j * 0.5, 0, 1.1 - j * 0.25, 0.05, 0.05);
+        part(g, G.ball, glow('#ff3a3a'), 0, 3.25, 0, 0.2, 0.2, 0.2);
+        bake(g);
+        put(q[0], 0, q[1], g);
+      } else {
+        part(g, G.rock, '#ffc72e', 0, 0.45, 0, 0.32, 0.6, 0.32);
+        part(g, G.cyl, '#5a6468', 0, 0.08, 0, 0.5, 0.16, 0.5);
+        bake(g);
+        put(q[0], 0, q[1], g, 0, [q[0] + rnd(-9, 9), q[1] + rnd(-9, 9)]);
+      }
+    }
+  }
+  return o;
+}
+function objHit(j, i, remote) {
+  const o = W.objs?.[j];
+  if (!o) return;
+  const col = ['#ff6a3d', '#2f9aa0', '#ffc02e'][i % 3];
+  if (o.pts.length) {
+    const p = o.pts[i];
+    if (!p || p.done) return;
+    p.done = true;
+    if (o.k === 'pintar') {
+      free3(p.g);
+      p.g.clear();
+      part(p.g, G.box, glow(col), 0, 0, 0, 1.6, 1.6, 0.04).castShadow = false;
+      for (let q = 0; q < 5; q++)
+        part(p.g, G.ball, glow(col), -0.7 + q * 0.35, -0.85 - ((q * 7) % 3) * 0.12, 0, 0.2, 0.34, 0.05).castShadow =
+          false;
+      if (!remote) ct('parede');
+    } else if (o.k === 'radio') {
+      if (!remote) snd.play('win');
+    } else {
+      W.g.remove(p.g);
+      if (o.k === 'sabotar') {
+        burst(p.x, 1.2, p.z, '#ffb14a', 18, 5, 0.18);
+        snd.play('boom');
+        noise(p.x, p.z, 30);
+      } else burst(p.x, 0.8, p.z, '#ffc72e', 24, 5, 0.15);
+    }
+  }
+  if (o.got >= o.need) return;
+  o.got++;
+  if (!remote) {
+    net.cast({ t: 'o', j, i });
+    snd.play('item');
+    run.silver += 10 + run.n * 2;
+    feed('+' + (10 + run.n * 2) + ' prata pelo objetivo', '#e8f0f2');
+    hud();
+  }
+  if (o.got >= o.need) {
+    feed(OBJ[o.k][2] + ': completo', '#9be36a');
+    snd.play('win');
+  } else feed(OBJ[o.k][2] + ': ' + o.got + ' de ' + o.need, '#ffe2a8');
+  checkBoss();
+}

@@ -1,0 +1,319 @@
+// ---------- ritmo da fase ----------
+// normal: cumpra tudo e o chefe vem. tempo: ele vem na hora marcada. furtivo: noite, sem alarme. caçada: a Máquina persegue
+const modoDe = n => ['furtivo', 'normal', 'tempo', 'normal', 'furtivo', 'tempo', 'cacada', 'normal'][n % 8];
+const isBoss = e => !!e && (e.ty === 'chefe' || e.ty === 'cavaleiro' || e.ty === 'maquina');
+const bossTipo = () => (run.modo === 'cacada' ? 'maquina' : W.kind === 'selva' ? 'cavaleiro' : 'chefe');
+function checkBoss(force) {
+  if (!run || run.arena || run.b || mode !== 'play' || net.guest()) return;
+  if (!force && (run.got < run.need || !objsDone())) return;
+  run.b = 1;
+  run.bt = null;
+  bossIn(hspawn(bossTipo(), W.boss[0], W.boss[1]));
+}
+function bossIn(e) {
+  boss = e;
+  e.st = 'alert';
+  e.alT = 999;
+  if (e.ty === 'cavaleiro') {
+    toast('Cavaleiro de Fogo');
+    tip('A armadura bloqueia tudo. Atraia a investida dele para uma casa, 3 vezes.');
+    W.burn = true;
+  } else if (e.ty === 'maquina') {
+    toast('A Máquina');
+    tip('Ela não pode ser ferida. Fuja até ela superaquecer.');
+  } else toast('O chefe chegou');
+}
+function director(dt) {
+  passosAmigos(dt);
+  const D = run.def;
+  if (D) {
+    const perto = allFoes().some(f => Math.hypot(f.x - D.x, f.z - D.z) < 17);
+    if (perto) D.t -= dt;
+    D.w -= dt;
+    if (D.w <= 0 && D.t > 6) {
+      D.w = 14;
+      const q = E.filter(e => !e.dead).length;
+      if (q < 46)
+        for (let i = 0; i < 1 + run.pc + Math.min(5, (run.n + 1) >> 1); i++) {
+          const a = rnd(6.28),
+            c = spot(
+              W,
+              clamp(D.x + Math.cos(a) * 30, -W.hx + 4, W.hx - 4),
+              clamp(D.z + Math.sin(a) * 30, -W.hz + 4, W.hz - 4),
+              4,
+            ),
+            e = hspawn(pick(refTipos()), c[0], c[1]);
+          e.ref = 1;
+          e.st = 'alert';
+          e.alT = 999;
+        }
+    }
+    if (D.t <= 0) {
+      {
+        const D = run.def;
+        run.def = null;
+        drop('pot', 1, D.x + 1.5, D.z + 1.5);
+        drop('ammo', 0, D.x - 1.5, D.z + 1.5);
+        drop('ammo', 0, D.x - 1.5, D.z);
+      }
+      const j = W.objs.findIndex(o => o.k === 'radio');
+      objHit(j, 0);
+    }
+  }
+  if (run.bt != null && !run.b) {
+    run.bt -= dt;
+    if (run.bt <= 0) {
+      tip('Tempo esgotado');
+      checkBoss(true);
+    }
+  }
+  if (run.alT > 0) run.alT -= dt;
+}
+const refTipos = () => [
+  'soldado',
+  'soldado',
+  'corredor',
+  ...(run.n > 1 ? ['espreitador', 'escudo'] : []),
+  ...(run.n > 2 ? ['granadeiro', 'atirador'] : []),
+];
+function ligaRadio() {
+  if (net.guest()) return net.host({ t: 'ra' });
+  if (run.def || etapa() !== 2) return;
+  const p = W.objs.find(o => o.k === 'radio').pts[0];
+  run.def = { t: Math.min(110, 45 + run.n * 7), x: p.x, z: p.z, w: 0 };
+  toast('Defenda o rádio');
+  tip('Fique perto do rádio até o sinal completar');
+}
+// cada etapa cumprida traz reforços
+function etapas() {
+  if (run.b || run.arena) return;
+  const e = etapa();
+  if (e === run.et) return;
+  run.et = e;
+  if (e > 0) {
+    const q = spot(W, P.x, P.z, 2.5);
+    drop('pot', 1, q[0], q[1]);
+    drop('vest', 0, q[0] + 0.9, q[1]);
+    drop('ammo', 0, q[0], q[1] + 0.9);
+    drop('ammo', 0, q[0] - 0.9, q[1]);
+    feed('Suprimentos da etapa', '#9be36a');
+  }
+  if (e >= 3) return;
+  snd.play('win');
+  toast('Etapa ' + (e + 1) + ' de 3');
+  tip(ETAPAS[e] + '. Reforços na área.');
+  if (net.guest()) return;
+  const L = allFoes(),
+    c = W.spawns.filter(c => L.every(f => Math.hypot(c[0] - f.x, c[1] - f.z) > 32));
+  for (let i = 0; i < 2 + Math.min(5, run.n) && c.length; i++) {
+    const a = pick(c),
+      q = spot(W, a[0], a[1], 4);
+    hspawn(pick(refTipos()), q[0], q[1]);
+  }
+}
+function passosAmigos(dt) {
+  run.pt = (run.pt || 0) - dt;
+  if (run.pt > 0) return;
+  run.pt = 0.5;
+  for (const m of net.mates()) {
+    const v = Math.hypot(m.vx, m.vz);
+    if (v > 1 && !m.cr && !m.down) noise(m.x, m.z, v > 6 ? 14 : 6);
+  }
+}
+function alarme(e) {
+  if (run?.modo !== 'furtivo' || run.alT > 0 || isBoss(e)) return;
+  run.alT = 12;
+  run.al++;
+  soouAlarme(run.al);
+  net.cast({ t: 'al', n: run.al });
+  if (run.al <= 4)
+    for (let i = 0; i < 2; i++) {
+      const c = pick(W.spawns),
+        q = spot(W, c[0], c[1], 3);
+      const s = hspawn('corredor', q[0], q[1]);
+      s.st = 'alert';
+      s.alT = 20;
+    }
+}
+function soouAlarme(n) {
+  run.al = n;
+  toast('Alarme');
+  tip('Reforços a caminho. Alertas: ' + n);
+  snd.tone(700, 1000, 0.35, 0.12);
+  setTimeout(() => snd.tone(700, 1000, 0.35, 0.12), 420);
+}
+function hspawn(ty, x, z) {
+  const e = spawn(ty, x, z, run.n, biomeOf(run.n));
+  net.cast({ t: 'sp', n: run.n, i: e.id, ty, x: +x.toFixed(2), z: +z.toFixed(2) });
+  return e;
+}
+
+function train() {
+  mode = 'treino';
+  setMap(genTrain());
+  dress();
+  loadout();
+  for (const g of P.guns) g.res = Infinity;
+  P.hp = maxHp();
+  tr = { t: 48, hit: 0, shot: 0, score: 0, next: 0, on: false };
+  hud();
+  closeP();
+  toast('Treinamento');
+  tip('45 segundos. Alvo pequeno e distante vale mais.');
+}
+function target() {
+  const small = RND() < 0.35,
+    x = rnd(-11, 11),
+    z = pick([8, 3, -3, -9, -15, -21]) + rnd(-1, 1),
+    g = new T3.Group();
+  part(g, G.box, '#7a5230', 0, 0.6, 0.05, 0.1, 1.2, 0.1);
+  for (const [i, c] of [
+    [0, '#ffffff'],
+    [1, '#ff5a3c'],
+    [2, '#ffffff'],
+    [3, '#ff5a3c'],
+  ]) {
+    const r = 1.15 - i * 0.3;
+    part(g, G.cyl, c, 0, 1.45, -0.0 + i * 0.012 + 0.06, r, 0.05, r, [Math.PI / 2, 0, 0]);
+  }
+  const s = small ? 0.6 : 1;
+  g.scale.setScalar(s);
+  scene.add(g);
+  E.push({
+    ty: 'alvo',
+    g,
+    x,
+    y: 0,
+    z,
+    s,
+    r: 0.45,
+    hp: 1,
+    mh: 1,
+    vx: RND() < 0.5 ? rnd(1.5, 3.5) * pick([-1, 1]) : 0,
+    life: 4.5,
+    dead: 0,
+    pts: Math.round((small ? 2 : 1) * (10 + (20 - z) * 0.6)),
+  });
+}
+function endTrain() {
+  const acc = tr.shot ? Math.min(100, (tr.hit / tr.shot) * 100) : 0,
+    sc = Math.round(tr.score * (1 + acc / 200)),
+    rec = sc > S.rec,
+    sv = Math.min(120, (sc / 8) | 0);
+  if (rec) S.rec = sc;
+  S.silver += sv;
+  store.save();
+  mode = 'end';
+  snd.play('win');
+  panel(
+    'Treino concluído',
+    `<div class="big">${sc} pontos</div><p>${rec ? 'Novo recorde pessoal.' : 'Seu recorde: ' + S.rec + '.'}</p>${rows([
+      ['Alvos', tr.hit],
+      ['Precisão', acc.toFixed(0) + '%'],
+      ['Prata', '+' + sv],
+    ])}<div class="acts"><button class="pri" data-a="treino">Treinar de novo</button><button data-a="lobby">Voltar ao lobby</button></div>`,
+    true,
+  );
+}
+
+const KEEP = 3; // armas novas que ficam com você por incursão
+const bestItems = a =>
+  a
+    .slice()
+    .sort((x, y) => y.r - x.r || WEAP[y.k].dmg - WEAP[x.k].dmg)
+    .slice(0, KEEP);
+function bank(f) {
+  const lose = v => (f === 1 ? 0 : Math.ceil(v / 2)),
+    r = run,
+    l = { silver: lose(r.silver), gold: lose(r.gold) };
+  r.items = r.items.filter(w => LEVA(w.k) || ((r.silver += 20), false));
+  let keep,
+    sold = 0;
+  if (f === 1) {
+    const c = r.keep || new Set(bestItems(r.items.filter(w => LEVA(w.k))).map(w => w.id));
+    keep = r.items.filter(w => c.has(w.id));
+    for (const w of r.items) if (!c.has(w.id)) sold += sellVal(w);
+  } else keep = bestItems(shuffle(r.items.slice()).slice(0, Math.floor(r.items.length / 2)));
+  S.silver += r.silver - l.silver + sold;
+  S.gold += r.gold - l.gold;
+  for (const k in r.mat || {}) S.mat[k] += f === 1 ? r.mat[k] : r.mat[k] >> 1;
+  const own = new Set([...S.inv, ...keep].map(w => w.k));
+  for (const q of [...P.guns, ...Object.values(r.st)])
+    if (!isM(q.w.k) && own.has(q.w.k)) S.am[q.w.k] = f === 1 ? q.am + q.res : (q.am + q.res) >> 1;
+  S.inv.push(...keep);
+  norm(S);
+  store.save();
+  return { l, keep, sold, lost: r.items.length - keep.length, up: 0 };
+}
+const bagRows = r => [
+  ['Prata', r.silver],
+  ['Ouro', r.gold],
+  ['Armas', r.items.length],
+];
+const chips = a =>
+  a.length
+    ? '<div class="chips">' +
+      a.map(w => `<span style="--r:${RAR[w.r].c}">${WEAP[w.k].n} ${RAR[w.r].n.toLowerCase()}</span>`).join('') +
+      '</div>'
+    : '';
+function winPanel() {
+  const r = run,
+    nx = biomeOf(r.n + 1);
+  r.keep = r.keep || new Set(bestItems(r.items.filter(w => LEVA(w.k))).map(w => w.id));
+  const mt = Object.keys(MATS)
+    .filter(k => r.mat?.[k])
+    .map(k => r.mat[k] + ' ' + MATS[k][0].toLowerCase())
+    .join(', ');
+  panel(
+    'Fase ' + r.n + ' vencida',
+    `<p>Se seguir e morrer, você perde metade de tudo o que está na mochila.</p>${rows([...bagRows(r), ...(mt ? [['Materiais', mt]] : [])])}${
+      r.items.length
+        ? `<p>Escolha até ${KEEP} armas para levar. O resto vira prata.</p><div class="chips">${r.items
+            .filter(w => LEVA(w.k))
+            .map(
+              w =>
+                `<button data-a="esc" data-id="${w.id}" aria-pressed="${r.keep.has(w.id)}" style="--r:${RAR[w.r].c}">${WEAP[w.k].n}, ${RAR[w.r].n.toLowerCase()}</button>`,
+            )
+            .join('')}</div>`
+        : ''
+    }<div class="acts"><button class="pri" data-a="extrair">Sair com tudo</button><button data-a="seguir">${r.coop ? 'Propor' : 'Arriscar'} fase ${r.n + 1}: ${nx.n}</button></div>`,
+    true,
+  );
+}
+function win(remote) {
+  if (mode !== 'play') return;
+  if (!remote) net.cast({ t: 'w' });
+  P.venceu = true;
+  ajusta(P.hp > maxHp() * 0.6 ? 0.07 : 0.03);
+  P.down = 0;
+  mode = 'end';
+  music.stop();
+  if (run.n <= S.max) S.max = Math.max(S.max, run.n + 1);
+  store.save();
+  quest('fase');
+  ct('fase');
+  S.bio = [...new Set([...(S.bio || []), W.kind])];
+  ct('cenarios', S.bio.length, 1);
+  if (run.coop && net.party()) ct('junto');
+  if (run.modo === 'furtivo' && !run.al) {
+    ct('fantasma');
+    run.gold += 8;
+    feed('Sem alertas: +8 ouro', '#ffc72e');
+  }
+  snd.play('win');
+  winPanel();
+}
+// com amigos na fase, cair não é o fim: alguém pode te levantar
+function goDown() {
+  ajusta(-0.05);
+  soltar();
+  if (P.ride != null) rideOff();
+  P.down = 30;
+  P.hp = 0;
+  P.dg = null;
+  P.rvT = 0;
+  inp.fire = inp.aim = false;
+  P.vx = P.vz = 0;
+  toast('Você caiu');
+  tip('Um amigo tem 30 segundos para te tirar daqui');
+}

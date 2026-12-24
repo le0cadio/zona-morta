@@ -1,4 +1,4 @@
-"""Abre o jogo, percorre os quatro cenários e falha se houver erro de JavaScript."""
+"""Abre o jogo, percorre os sete cenários e falha se houver erro de JavaScript."""
 import functools
 import http.server
 import pathlib
@@ -14,7 +14,7 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
         pass
 
 
-server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=ROOT))
+server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=ROOT / "frontend"))
 threading.Thread(target=server.serve_forever, daemon=True).start()
 
 with sync_playwright() as pw:
@@ -25,7 +25,7 @@ with sync_playwright() as pw:
     page.goto(f"http://127.0.0.1:{server.server_port}/")
     page.wait_for_function("!document.getElementById('go').disabled", timeout=60000)
     page.evaluate("hold = true; act('jogar')")
-    for n in range(1, 5):
+    for n in range(1, 8):
         bots = page.evaluate(
             """n => {
               phase(n); P.inv = 1e9;

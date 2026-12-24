@@ -1,0 +1,60 @@
+// ---------- início ----------
+function start(d) {
+  try {
+    store.local();
+    if (d && d.t >= S.t) S = migrate(d) || S;
+    boot3d();
+    setMap(seeded(20261224, genLobby));
+    dress();
+    loadout();
+    P.x = 0;
+    P.z = 4;
+    document.body.dataset.cam = S.cam;
+    for (const b of document.querySelectorAll('[data-ic]')) b.insertAdjacentHTML('afterbegin', svg(b.dataset.ic));
+    $('b-cam').innerHTML = svg('cam');
+    $('b-pause').innerHTML = svg('pause');
+    $('b-fs').innerHTML = svg('full');
+    if (solo() || iph) $('b-fs').hidden = true;
+    if (solo()) {
+      $('go2').hidden = true;
+    }
+    $('b-pot').insertAdjacentHTML('afterbegin', svg('pot'));
+    $('b-fish').insertAdjacentHTML('afterbegin', svg('fish'));
+    if (!touch) {
+      $('b-pot').onclick = usePot;
+      $('b-fish').onclick = eat;
+    }
+    if (touch) pad();
+    $('go').disabled = false;
+    $('go').textContent = 'Jogar';
+    $('ld').textContent = S.t ? `Fase ${S.max} aberta` : 'Solo contra bots. Celular e PC.';
+    requestAnimationFrame(loop);
+    notch();
+    if (S.friends.length) net.start();
+    store.connect(() => {
+      if (mode === 'title' || (mode === 'lobby' && !ui)) {
+        store.adopt();
+        if (mode === 'lobby') lobby();
+        else dress();
+        $('ld').textContent = `Fase ${S.max} aberta`;
+      }
+    });
+    document.fonts
+      ?.load('40px "Lilita One"')
+      .then(() => {
+        if (mode === 'title') {
+          setMap(seeded(20261224, genLobby));
+        }
+      })
+      .catch(() => {});
+  } catch (e) {
+    console.error(e);
+    $('go').textContent = 'Não abriu';
+    $('ld').textContent = /WebGL/i.test(e.message)
+      ? 'O 3D (WebGL) está desligado aqui. Abra este link no Brave ou no Chrome, com a aceleração gráfica ligada.'
+      : 'Erro ao iniciar: ' + e.message;
+  }
+}
+window.claude?.hot?.snapshot?.(() => JSON.parse(JSON.stringify(S)));
+if (window.claude?.hot?.ready) window.claude.hot.ready(start);
+else start(window.claude?.hot?.data);

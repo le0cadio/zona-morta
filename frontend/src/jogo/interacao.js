@@ -1,0 +1,146 @@
+// ---------- interação ----------
+let use = null;
+function findUse() {
+  use = null;
+  let b = 9;
+  const c = (d, o) => {
+    if (d < b) {
+      b = d;
+      use = o;
+    }
+  };
+  if (mode === 'lobby')
+    for (const u of W.uses) {
+      const d = Math.hypot(u.x - P.x, u.z - P.z);
+      if (d < u.r)
+        c(d, {
+          t:
+            u.go === 'fish'
+              ? fish
+                ? fish.bite
+                  ? 'PUXE!'
+                  : 'Esperando a boia afundar'
+                : `Pescar (${FISH_MAX - daily('fish').n} hoje)`
+              : u.t,
+          hot: u.go === 'fish' && fish?.bite,
+          f: () =>
+            u.go === 'fish'
+              ? doFish()
+              : u.go === 'arena'
+                ? net.propose(0)
+                : u.go === 'fase'
+                  ? net.propose(u.n)
+                  : u.go
+                    ? act(u.go)
+                    : tip(u.t),
+        });
+    }
+  if (mode === 'play') {
+    for (const h of W.chests)
+      if (!h.open || h.items.length) {
+        const d = Math.hypot(h.x - P.x, h.z - P.z);
+        if (d < 2.1 && Math.abs(h.y - P.y) < 2)
+          c(d, { t: h.open ? 'Ver o que sobrou' : h.lock ? 'Arrombar baú' : 'Abrir baú', f: () => openChest(h) });
+      }
+    for (const o of W.o2s)
+      if (!o.used) {
+        const d = Math.hypot(o.x - P.x, o.z - P.z);
+        if (d < 2)
+          c(d, {
+            t: 'Usar oxigênio',
+            f: () => {
+              o.used = true;
+              o.m.visible = false;
+              W.o2 = 100;
+              snd.play('item');
+              feed('Oxigênio cheio', '#48d6ea');
+            },
+          });
+      }
+    if (extract && Math.hypot(extract.x - P.x, extract.z - P.z) < 2.3)
+      c(0, { t: run.coop ? 'Extrair com o grupo' : 'Extrair', f: () => win() });
+    (W.objs || []).forEach(
+      (o, j) =>
+        o.e <= etapa() &&
+        o.pts.forEach((p, i) => {
+          if (p.done || (o.k === 'radio' && run.def)) return;
+          const d = Math.hypot(p.x - P.x, p.z - P.z);
+          if (d < 2.2 && P.y < 1.6)
+            c(d - 0.5, { t: OBJ[o.k][1], f: () => (o.k === 'radio' ? ligaRadio() : objHit(j, i)) });
+        }),
+    );
+    (W.worms || []).forEach((w, i) => {
+      const d = Math.hypot(w.x - P.x, w.z - P.z);
+      if (P.ride == null && !w.ride && podeMontar(w) && (w.stun > 0 || P.cr) && d < (w.tipo ? 2.9 : 4.5))
+        c(-0.8, { t: 'Montar: ' + nomeW(w).toLowerCase(), hot: 1, f: () => rideOn(i) });
+    });
+    for (const t of W.tuneis || [])
+      for (const s of [0, 1])
+        if (Math.hypot(t[s][0] - P.x, t[s][1] - P.z) < 1.5 && P.y < 1)
+          c(0.2, { t: W.kind === 'sub' ? 'Entrar no duto' : 'Descer pela passagem', f: () => passagem(t[1 - s]) });
+    if (P.ride != null && !(P.rodeo > 0)) c(-2, { t: 'Descer', f: () => rideOff() });
+    for (const m of net.mates())
+      if (m.down && !P.rev) {
+        const d = Math.hypot(m.x - P.x, m.z - P.z);
+        if (d < 2.4) {
+          const ok = seguro(m.x, m.z);
+          c(
+            -3,
+            ok
+              ? {
+                  t: 'Levantar ' + m.name + ' (10 s)',
+                  hot: 1,
+                  f: () => {
+                    soltar();
+                    P.rev = { c: m.code, t: REV };
+                    tip('Fique perto e não atire');
+                  },
+                }
+              : P.drag
+                ? { t: 'Soltar ' + m.name, f: soltar }
+                : {
+                    t: 'Arrastar ' + m.name,
+                    hot: 1,
+                    f: () => {
+                      P.drag = m.code;
+                      tip('Leve ' + m.name + ' para longe dos inimigos');
+                    },
+                  },
+          );
+        }
+      }
+    if (P.down) use = null;
+  }
+  const p = $('use');
+  p.hidden = !use;
+  p.classList.toggle('hot', !!use?.hot);
+  if (use && p.dataset.t !== use.t) {
+    p.dataset.t = use.t;
+    p.innerHTML = (touch ? '' : '<kbd>E</kbd>') + esc(use.t);
+  }
+}
+
+function passagem(b) {
+  soltar();
+  const f = $('fade');
+  f.className = '';
+  void f.offsetWidth;
+  f.className = 'on';
+  snd.noise(0.5, 500, 0.3);
+  setTimeout(() => {
+    if (mode !== 'play') return;
+    P.x = b[0];
+    P.z = b[1];
+    P.y = 0;
+    P.vx = P.vz = 0;
+    P.inv = Math.max(P.inv, 0.8);
+    if (!net.guest())
+      for (const e of E)
+        if (e.T === P) {
+          e.see = false;
+          e.lost = 9;
+          e.inv = null;
+        }
+    ct('segredo');
+  }, 260);
+}

@@ -1,0 +1,21 @@
+name: Problema
+description: Algo não funciona como deveria
+labels: [bug]
+body:
+  - type: textarea
+    id: oque
+    attributes: { label: O que aconteceu, description: "O que você fez, o que esperava e o que viu. Print ou vídeo ajuda." }
+    validations: { required: true }
+  - type: input
+    id: onde
+    attributes: { label: Fase e cenário, placeholder: "Fase 3, selva" }
+  - type: input
+    id: aparelho
+    attributes: { label: Aparelho e navegador, placeholder: "iPhone 15 Pro, Safari" }
+    validations: { required: true }
+  - type: input
+    id: versao
+    attributes: { label: Versão, description: Aparece no fim da tela de pausa }
+  - type: checkboxes
+    id: grupo
+    attributes: { label: Modo, options: [{ label: Eu estava jogando com amigos }] }

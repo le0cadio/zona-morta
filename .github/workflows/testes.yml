@@ -1,0 +1,32 @@
+name: Testes
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Sintaxe
+        run: find frontend/src backend -name '*.js' -not -path '*/node_modules/*' -print0 | xargs -0 -n1 node --check
+      - name: Formatação
+        run: npx --yes prettier@3 --check "frontend/src/**/*.{js,css}" "backend/*.js"
+      - name: Instalar
+        run: |
+          npm install --prefix backend --no-audit --no-fund
+          pip install playwright
+          playwright install --with-deps chromium
+      - name: Jogo
+        run: python3 tests/smoke.py
+      - name: Mapas
+        run: python3 tests/mapas.py
+      - name: Cooperativo
+        run: python3 tests/coop.py

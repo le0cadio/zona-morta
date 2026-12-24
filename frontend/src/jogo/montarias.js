@@ -1,0 +1,445 @@
+// ---------- minhocas do deserto ----------
+function makeWorms(n) {
+  W.worms = [];
+  for (let i = 0; i < n; i++) {
+    const a = RND() * 6.28,
+      g = buildWorm();
+    W.g.add(g);
+    W.worms.push({
+      dorme: run.n < 3 ? 45 : 15,
+      x: -W.start[0] * 0.5 + Math.cos(a) * 30,
+      z: -30 + Math.sin(a) * 20,
+      y: -3,
+      yaw: RND() * 6.28,
+      ph: RND() * 5 + i * 4,
+      g,
+      hist: [],
+      ride: '',
+      go: null,
+      sp: 0,
+      rod: 0,
+      hp: 1,
+      mh: 260 * (1 + 0.14 * (run.n - 1)) * (1 + 0.5 * (run.pc - 1)),
+      stun: 0,
+      cd: 0,
+      n: null,
+    });
+  }
+}
+// 1) ferir até atordoar  2) subir  3) aguentar o rodeio. Só então ela obedece.
+function wormHurt(i, d) {
+  const w = W.worms?.[i];
+  if (!w || w.ride || w.stun > 0 || d <= 0) return;
+  if (w.tipo) w.brava = 14;
+  w.hp -= d / w.mh;
+  if (w.hp <= 0) {
+    w.hp = 0;
+    w.stun = 9;
+  }
+}
+function wormShot(i, d) {
+  const w = W.worms[i];
+  if (w.ride || w.stun > 0) return;
+  num({ ty: '', x: w.x, y: Math.max(0.4, w.y + 1), z: w.z, s: 0.6 }, d, false);
+  marker(false);
+  snd.play('hit');
+  net.guest() ? net.host({ t: 'wh', i, d: R2(d) }) : wormHurt(i, d);
+}
+function rayWorm(ox, oy, oz, v, max) {
+  let b = max,
+    hit = -1;
+  (W.worms || []).forEach((w, i) => {
+    if (w.ride) return;
+    for (const s of w.g.userData.segs.slice(0, 9)) {
+      const p = s.position;
+      if (p.y < -1) continue;
+      const x = p.x - ox,
+        y = p.y - oy,
+        z = p.z - oz,
+        t = x * v.x + y * v.y + z * v.z;
+      if (t <= 0 || t > b + 1.1) continue;
+      const q = x * x + y * y + z * z - t * t;
+      if (q < 1.32) {
+        const k = t - Math.sqrt(1.32 - q);
+        if (k < b) {
+          b = Math.max(0, k);
+          hit = i;
+        }
+      }
+    }
+  });
+  return { t: b, i: hit };
+}
+const NOME = { pantera: 'Pantera', urso: 'Urso' },
+  nomeW = w => (w.tipo ? NOME[w.tipo] : 'Minhoca'),
+  podeMontar = w => w.stun > 0 || (w.tipo === 'pantera' && !w.brava);
+// pantera: chegue agachado, sem ser percebido. urso: canse em combate.
+function makeMonta(tipo, n) {
+  W.worms = W.worms || [];
+  for (let i = 0; i < n; i++) {
+    const c = pick(W.spawns.filter(c => Math.hypot(c[0] - W.start[0], c[1] - W.start[1]) > 24)),
+      q = spot(W, c[0], c[1], 6),
+      g = buildFera(tipo);
+    g.scale.setScalar(tipo === 'urso' ? 1.7 : 1.75);
+    W.g.add(g);
+    const s = [0, 1].map(() => ({ position: new T3.Vector3() }));
+    g.userData.segs = s;
+    W.worms.push({
+      tipo,
+      x: q[0],
+      z: q[1],
+      y: 0,
+      yaw: RND() * 6.28,
+      home: q,
+      ph: 0,
+      g,
+      hist: [],
+      ride: '',
+      go: null,
+      sp: 0,
+      rod: 0,
+      hp: 1,
+      mh: (tipo === 'urso' ? 420 : 300) * (1 + 0.14 * (run.n - 1)) * (1 + 0.5 * (run.pc - 1)),
+      stun: 0,
+      cd: 0,
+      n: null,
+      mv: 0,
+      at: 0,
+    });
+  }
+}
+// montaria: se há parede à frente, contorna pelo lado mais próximo da direção pedida
+function desvia(w, ang, livre) {
+  const L = W.hx - 3.5,
+    ok = a => {
+      for (const k of [2, 4, 6]) {
+        const x = w.x - Math.sin(a) * k,
+          z = w.z - Math.cos(a) * k;
+        if (Math.abs(x) > L || Math.abs(z) > L || !livre(x, z)) return false;
+      }
+      return true;
+    };
+  const s = w.lado || 1;
+  for (const o of [0, 0.35, 0.7, 1.05, 1.4, 1.8, 2.3])
+    for (const q of o ? [s, -s] : [1])
+      if (ok(ang + o * q)) {
+        if (o) w.lado = q;
+        return ang + o * q;
+      }
+  return ang + Math.PI;
+}
+function updMonta(w, i, dt, guest) {
+  const ox = w.x,
+    oz = w.z;
+  if (!guest) {
+    let sp = 0;
+    if (w.stun > 0) {
+      w.stun -= dt;
+      if (w.stun <= 0) {
+        w.hp = 0.6;
+        w.brava = 9;
+      }
+    } else if (w.rod) {
+      sp = 6;
+      w.yaw += Math.sin(time * 2.1 + i) * 3.2 * dt;
+    } else if (w.ride) {
+      w.sp += ((w.go ? 4 + w.go[1] * 9 : 0) - w.sp) * Math.min(1, dt * 4);
+      sp = w.sp;
+      if (w.go) {
+        let a = desvia(w, w.go[0], (x, z) => !hits(W, x, 1.35, z, 0.55, 0.6)) - w.yaw;
+        a = Math.atan2(Math.sin(a), Math.cos(a));
+        w.yaw += clamp(a * 5, -3.6, 3.6) * dt;
+      }
+    } else {
+      const F = allFoes().sort((a, b) => Math.hypot(a.x - w.x, a.z - w.z) - Math.hypot(b.x - w.x, b.z - w.z))[0],
+        dx = F ? F.x - w.x : 0,
+        dz = F ? F.z - w.z : 0,
+        d = F ? Math.hypot(dx, dz) : 99,
+        to = Math.atan2(-dx, -dz);
+      let a = to - w.yaw;
+      a = Math.atan2(Math.sin(a), Math.cos(a));
+      const mv = F ? Math.hypot(F.vx, F.vz) : 0;
+      if (F && !F.hid && ((d < 16 && Math.abs(a) < 1 && (!F.cr || d < 5)) || (d < 9 && !F.cr && mv > 1))) w.brava = 8;
+      w.brava = Math.max(0, (w.brava || 0) - dt);
+      if (w.brava > 0 && F) {
+        w.yaw += clamp(a * 4, -3, 3) * dt;
+        sp = d > 2.3 && w.cd < 1.1 ? 6.6 : 0;
+        if (d < 2.7 && w.cd < 0) {
+          w.cd = 1.9;
+          w.at = 1;
+          hitT(F, w, (w.tipo === 'urso' ? 24 : 18) + run.n);
+        }
+      } else {
+        w.ph -= dt;
+        if (w.ph < 0) {
+          w.ph = rnd(2, 5);
+          w.to = RND() < 0.6 ? spot(W, w.home[0], w.home[1], 10) : null;
+        }
+        if (w.to) {
+          const p = w.to[0] - w.x,
+            q = w.to[1] - w.z;
+          if (Math.hypot(p, q) > 0.8) {
+            let b = Math.atan2(-p, -q) - w.yaw;
+            b = Math.atan2(Math.sin(b), Math.cos(b));
+            w.yaw += clamp(b * 3, -1.8, 1.8) * dt;
+            sp = 1.5;
+          } else w.to = null;
+        }
+      }
+    }
+    const vx = -Math.sin(w.yaw) * sp * dt,
+      vz = -Math.cos(w.yaw) * sp * dt,
+      L = W.hx - 2;
+    if (w.ride)
+      for (const b of W.breaks)
+        if (
+          !b.dead &&
+          b.kind !== 'rachada' &&
+          b.kind !== 'mureta' &&
+          Math.hypot(b.x - w.x - vx * 6, b.z - w.z - vz * 6) < 1.5
+        )
+          hurtB(b, 4e3);
+    let blk = 0;
+    for (const [a, b] of [
+      [vx, 0],
+      [0, vz],
+    ]) {
+      const x = clamp(w.x + a, -L, L),
+        z = clamp(w.z + b, -L, L);
+      const Y = w.ride ? 1.35 : 0.7,
+        H = w.ride ? 0.6 : 1.2;
+      if (!hits(W, x, Y, z, 0.5, H) || hits(W, w.x, Y, w.z, 0.5, H)) {
+        w.x = x;
+        w.z = z;
+      } else blk = 1;
+    }
+    w.pr = blk && w.ride && w.go && !w.rod ? (w.pr || 0) + dt : 0;
+    if (w.pr > 0.7) {
+      w.pr = 0;
+      const q = spot(W, w.x - Math.sin(w.go[0]) * 3.5, w.z - Math.cos(w.go[0]) * 3.5, 2.5);
+      w.x = q[0];
+      w.z = q[1];
+    }
+    if (blk && !w.ride) {
+      w.yaw += dt * 2.5;
+      w.to = null;
+    }
+    if ((w.ride && !w.rod && sp > 5) || w.brava > 0)
+      for (const e of E)
+        if (!e.dead && e.t && !isBoss(e) && !e.fera && Math.hypot(e.x - w.x, e.z - w.z) < 2 && !(e.wc > time)) {
+          e.wc = time + 1;
+          w.at = 1;
+          hitE(e, w.ride ? 130 : 50, false, w.ride === (net.me() || 'eu'), false, w.ride);
+        }
+  }
+  w.cd -= dt;
+  w.at = Math.max(0, (w.at || 0) - dt * 3);
+  w.mv += (Math.hypot(w.x - ox, w.z - oz) / Math.max(dt, 0.001) - w.mv) * 0.3;
+  {
+    const o = w.ride ? hits(W, w.x, 0.05, w.z, 0.5, 1.2) : null,
+      t = o && o.y1 < 1.4 ? o.y1 : 0;
+    w.y += (t - w.y) * Math.min(1, dt * (t > w.y ? 12 : 7));
+  }
+  w.g.position.set(w.x, w.y, w.z);
+  w.g.rotation.set(0, w.yaw, w.stun > 0 ? 1.2 : w.rod ? Math.sin(time * 13) * 0.18 : 0);
+  animFera(w.g, w.stun > 0 ? 0 : w.rod ? 9 : w.mv, dt, w.at);
+  const s = Math.sin(w.yaw) * 0.6,
+    c = Math.cos(w.yaw) * 0.6;
+  w.g.userData.segs[0].position.set(w.x - s, 1.1, w.z - c);
+  w.g.userData.segs[1].position.set(w.x + s, 1.1, w.z + c);
+}
+function rideOn(i) {
+  const w = W.worms[i];
+  if (!w || w.ride || P.ride != null || !podeMontar(w)) return;
+  soltar();
+  P.ride = i;
+  P.rodeo = 8;
+  P.bal = rnd(-0.15, 0.15);
+  P.balS = rnd(6);
+  w.ride = net.me() || 'eu';
+  w.rod = 1;
+  w.stun = 0;
+  if (net.guest()) net.host({ t: 'wr', i, o: 1 });
+  toast('Segure firme');
+  tip(touch ? 'Mova o controle para o lado contrário da queda' : 'Use A e D para não cair');
+  snd.play('boom');
+}
+function domou() {
+  const w = W.worms[P.ride];
+  P.rodeo = 0;
+  P.rideT = 30;
+  w.rod = 0;
+  if (net.guest()) net.host({ t: 'wr', i: P.ride, o: 2 });
+  ct('minhoca');
+  toast(nomeW(w) + (w.tipo === 'pantera' ? ' domada' : w.tipo ? ' domado' : ' domada'));
+  tip('Ela vai para onde você anda. Pule para descer.');
+  snd.play('win');
+}
+function rideOff(caiu) {
+  if (P.ride == null) return;
+  const i = P.ride,
+    w = W.worms[i];
+  P.ride = null;
+  P.rodeo = 0;
+  P.vy = 8;
+  P.inv = caiu === true ? 0 : 1;
+  P.y += 0.3;
+  if (w) {
+    w.ride = '';
+    w.rod = 0;
+    w.hp = 0.55;
+    w.ph = 0;
+  }
+  if (net.guest()) net.host({ t: 'wr', i, o: 0 });
+  if (caiu === true) {
+    hurtP(30 + run.n * 2, P.x, P.z);
+    tip('Você caiu. Agora vai ter que começar de novo.');
+    if (w) w.brava = 8;
+  }
+}
+// equilíbrio: a queda acelera sozinha e os trancos pioram até o fim
+function rodeo(dt, mx) {
+  P.rodeo -= dt;
+  const k = 1 + (8 - P.rodeo) * 0.09,
+    t = time + P.balS;
+  P.bal += (P.bal * 0.6 + (Math.sin(t * 1.9) * 0.75 + Math.sin(t * 3.7 + 1) * 0.6) * k * 0.6) * dt + mx * 2.1 * dt;
+  if (Math.abs(P.bal) >= 1) rideOff(true);
+  else if (P.rodeo <= 0) domou();
+}
+function updWorms(dt) {
+  if (!W.worms) return;
+  const guest = net.guest();
+  W.worms.forEach((w, i) => {
+    if (w.tipo && !(guest && w.n)) return updMonta(w, i, dt, guest);
+    w.cd -= dt;
+    if (guest && w.n) {
+      const k = 1 - Math.exp(-dt * 10);
+      w.rod = w.n[5] === 2 ? 1 : 0;
+      w.stun = w.n[5] === 1 ? 1 : 0;
+      w.brava = w.n[5] === 3 ? 1 : 0;
+      w.hp = w.n[6];
+      w.x += (w.n[0] - w.x) * k;
+      w.y += (w.n[1] - w.y) * k;
+      w.z += (w.n[2] - w.z) * k;
+      w.yaw += Math.atan2(Math.sin(w.n[3] - w.yaw), Math.cos(w.n[3] - w.yaw)) * k;
+      if (w.tipo) return updMonta(w, i, dt, true);
+    } else {
+      const lim = W.hx - 7;
+      let sp = 8.5,
+        ty;
+      w.ph += dt;
+      const casa = (x, z, r) => W.houses.some(h => x > h.x0 - r && x < h.x1 + r && z > h.z0 - r && z < h.z1 + r);
+      if (w.stun > 0) {
+        w.stun -= dt;
+        ty = 0.25;
+        sp = 0;
+        w.yaw += Math.sin(time * 9) * dt * 0.5;
+        if (w.stun <= 0) {
+          w.hp = 0.6;
+          w.ph = 0;
+        }
+      } else if (w.rod) {
+        ty = 0.7 + Math.sin(time * 5) * 0.5;
+        sp = 7;
+        w.yaw += Math.sin(time * 1.7 + i) * 2.6 * dt;
+      } else if (w.ride) {
+        ty = 0.45;
+        w.sp += ((w.go ? 4 + w.go[1] * 8.5 : 3) - w.sp) * Math.min(1, dt * 3);
+        sp = w.sp;
+        if (w.go) {
+          let a = desvia(w, w.go[0], (x, z) => !casa(x, z, 1.5)) - w.yaw;
+          a = Math.atan2(Math.sin(a), Math.cos(a));
+          w.vr = (w.vr || 0) + (clamp(a * 3.2, -2.5, 2.5) - (w.vr || 0)) * Math.min(1, dt * 7);
+        } else w.vr = (w.vr || 0) * Math.max(0, 1 - dt * 6);
+        w.yaw += w.vr * dt;
+      } else if (w.dorme > 0) {
+        w.dorme -= dt;
+        ty = -4;
+        sp = 0;
+        w.ph = 0;
+      } else {
+        const c = w.ph % 10.5,
+          F = allFoes().sort((a, b) => Math.hypot(a.x - w.x, a.z - w.z) - Math.hypot(b.x - w.x, b.z - w.z))[0];
+        const out = Math.abs(w.x) > lim || Math.abs(w.z) > lim,
+          tx = out || !F ? 0 : F.x,
+          tz = out || !F ? 0 : F.z;
+        let a = Math.atan2(-(tx - w.x), -(tz - w.z)) - w.yaw;
+        a = Math.atan2(Math.sin(a), Math.cos(a));
+        w.yaw += clamp(a, -1, 1) * dt * (c < 6 ? 1.5 : 0.55);
+        ty = c < 6 ? -2.6 : Math.sin(((c - 6) / 4.5) * Math.PI) * 2.4 - 1.3;
+        sp = c < 6 ? 9.5 : 12;
+        if (casa(w.x, w.z, 2)) ty = -3.2;
+      }
+      w.y += (ty - w.y) * Math.min(1, dt * 3.2);
+      const vx = -Math.sin(w.yaw) * sp * dt,
+        vz = -Math.cos(w.yaw) * sp * dt,
+        L = W.hx - 3,
+        nx = clamp(w.x + vx, -L, L),
+        nz = clamp(w.z + vz, -L, L);
+      // montada: só casas e muralhas param a minhoca, e ela desliza pela parede. Caixas e barris ela atropela.
+      if (w.ride) {
+        if (!casa(nx, w.z, 1.3) || casa(w.x, w.z, 1.3)) w.x = nx;
+        if (!casa(w.x, nz, 1.3) || casa(w.x, w.z, 1.3)) w.z = nz;
+        for (const b of W.breaks) if (!b.dead && Math.hypot(b.x - w.x, b.z - w.z) < 2.1) hurtB(b, 4e3);
+      } else {
+        w.x = nx;
+        w.z = nz;
+      }
+      if (w.y > -0.9)
+        for (const e of E)
+          if (!e.dead && e.t && !isBoss(e) && Math.hypot(e.x - w.x, e.z - w.z) < 2.3 && !(e.wc > time)) {
+            e.wc = time + 1.2;
+            hitE(e, w.ride ? 170 : 60, false, w.ride === (net.me() || 'eu'), false, w.ride);
+          }
+    }
+    const h = w.hist;
+    if (!h.length) h.push([w.x, w.y, w.z, w.yaw]);
+    for (let D; (D = Math.hypot(h[0][0] - w.x, h[0][2] - w.z)) > 0.35;) {
+      const o = h[0],
+        k = 0.34 / D;
+      if (D > 12) {
+        h.length = 0;
+        h.push([w.x, w.y, w.z, w.yaw]);
+        break;
+      }
+      h.unshift([o[0] + (w.x - o[0]) * k, o[1] + (w.y - o[1]) * k, o[2] + (w.z - o[2]) * k, w.yaw]);
+      if (h.length > 60) h.pop();
+    }
+    w.g.userData.segs.forEach((s, j) => {
+      const q = h[Math.min(h.length - 1, j * 4)];
+      if (j === 0) s.position.set(w.x, w.y, w.z);
+      else s.position.set(q[0], q[1], q[2]);
+      const p = h[Math.min(h.length - 1, Math.max(0, j * 4 - 3))];
+      s.rotation.set(j === 0 ? clamp((w.y - (h[4]?.[1] ?? w.y)) * 0.4, -0.7, 0.7) : 0, j === 0 ? w.yaw : q[3], 0);
+      s.visible = s.position.y > -2.2;
+    });
+    if (time > (w.fx || 0) && w.y < 0.8) {
+      w.fx = time + 0.07;
+      const d = Math.hypot(w.x - P.x, w.z - P.z);
+      if (d < 60)
+        burst(w.x + rnd(-1, 1), 0.2, w.z + rnd(-1, 1), '#e9bd72', w.y > -1.4 ? 4 : 1, w.y > -1.4 ? 4 : 1.6, 0.22);
+    }
+    if (
+      mode === 'play' &&
+      P.ride == null &&
+      w.cd < 0 &&
+      w.y > -0.8 &&
+      P.y < 1.9 &&
+      w.g.userData.segs
+        .slice(0, 7)
+        .some(s => s.position.y > -0.9 && Math.hypot(s.position.x - P.x, s.position.z - P.z) < 1.7) &&
+      w.ride === '' &&
+      !(w.stun > 0)
+    ) {
+      w.cd = 1.7;
+      hurtP((Math.hypot(w.x - P.x, w.z - P.z) < 2.3 ? 30 : 18) + run.n * 3, w.x, w.z);
+      P.vy = 6.5;
+      P.gr = false;
+    }
+  });
+  if (P.ride != null) {
+    const w = W.worms[P.ride];
+    P.rideT -= dt;
+    if (!w || P.down || (!(P.rodeo > 0) && P.rideT < 0)) rideOff();
+  }
+}

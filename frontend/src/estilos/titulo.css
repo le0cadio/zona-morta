@@ -1,0 +1,48 @@
+#gl {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  display: block;
+}
+#title {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 24px max(5vw, 20px) calc(6vh + var(--b));
+  pointer-events: none;
+  z-index: 6;
+}
+#title > * {
+  pointer-events: auto;
+}
+#title h1 {
+  font-size: clamp(60px, 13vw, 150px);
+  line-height: 0.86;
+  color: #fff;
+  text-shadow: 0 5px 0 #0d3038;
+}
+#title p {
+  font-weight: 600;
+  color: #0d3038;
+  background: #ffe2a8;
+  padding: 5px 12px;
+  border-radius: 6px;
+}
+#go2 {
+  background: #0d3038;
+}
+#go {
+  font:
+    400 28px 'Lilita One',
+    Impact,
+    sans-serif;
+  min-height: 64px;
+  padding: 8px 52px;
+  box-shadow: 0 5px 0 #a83613;
+}

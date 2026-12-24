@@ -1,0 +1,12 @@
+name: Ideia
+description: Sugestão para deixar o jogo melhor
+labels: [sugestao]
+body:
+  - type: textarea
+    id: ideia
+    attributes: { label: A ideia }
+    validations: { required: true }
+  - type: textarea
+    id: porque
+    attributes: { label: O que melhora para quem joga }
+    validations: { required: true }

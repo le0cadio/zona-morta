@@ -1,0 +1,269 @@
+// ---------- transições ----------
+function lobby() {
+  setTimeout(() => window.upd?.tentar(), 1500);
+  music.stop();
+  climb = fish = null;
+  store.adopt();
+  run = null;
+  tr = null;
+  P.drag = P.rev = null;
+  P.ride = null;
+  P.rodeo = 0;
+  P.down = 0;
+  mode = 'lobby';
+  setMap(seeded(20261224, genLobby));
+  dress();
+  loadout();
+  P.hp = maxHp();
+  P.vest = 0;
+  goal = '';
+  hud();
+  closeP();
+  tip(touch ? 'Ande até um portal ou use os atalhos no topo' : 'Ande até um portal e aperte E');
+  if (S.note) {
+    tip('As armas antigas saíram do jogo e viraram ' + S.note + ' de prata');
+    delete S.note;
+    store.save();
+  }
+}
+function phase(n, keep, o = {}) {
+  const bm = biomeOf(n),
+    seed = o.seed ?? newSeed(),
+    pc = o.pc || 1;
+  keep = keep && !!run;
+  if (!keep) {
+    run = { n, silver: 0, gold: 0, items: [], kills: 0, st: {} };
+    loadout();
+    P.hp = maxHp();
+    P.vest = 0;
+    store.save();
+  } else {
+    run.n = n;
+    P.hp = Math.min(maxHp(), P.hp + maxHp() * 0.4);
+    for (const g of P.guns) {
+      const d = WEAP[g.w.k],
+        n = Math.min(d.mag - g.am, g.res);
+      g.am += n;
+      g.res -= n;
+    }
+  }
+  Object.assign(run, {
+    n,
+    seed,
+    pc,
+    coop: !!o.coop,
+    modo: modoDe(n),
+    al: 0,
+    alT: 0,
+    bt: modoDe(n) === 'tempo' ? 480 : null,
+  });
+  P.ride = null;
+  P.rodeo = 0;
+  P.drag = P.rev = null;
+  P.down = 0;
+  eid = 0;
+  setMap(
+    seeded(seed, () => (bm.id === 'sub' ? genSub(n, bm) : genOutdoor(n, bm))),
+    run.modo === 'furtivo'
+      ? { ...bm, sky: '#0a1730', hor: '#2b4470', fog: '#15253f', far: bm.far * 0.85, sun: '#a9c4ff', night: 1 }
+      : bm,
+  );
+  dress();
+  mode = 'play';
+  P.inv = 2.5;
+  music.start();
+  seeded(seed ^ 0x5bd1e995, () => {
+    alcance(W);
+    const cnt = Math.min(40, 15 + n * 2) + (pc - 1) * 5,
+      sp = shuffle(W.spawns.slice()),
+      papel = () => {
+        const r = RND();
+        return n >= 2 && r < 0.1
+          ? 'espreitador'
+          : n >= 3 && r < 0.18
+            ? 'granadeiro'
+            : n >= 2 && r < 0.27
+              ? 'escudo'
+              : r < 0.55
+                ? 'soldado'
+                : r < 0.74
+                  ? 'corredor'
+                  : r < 0.88
+                    ? 'atirador'
+                    : 'pesado';
+      };
+    for (let i = 0; i < cnt; i++) {
+      const c = sp[i % sp.length];
+      let q = spot(W, c[0], c[1], i < sp.length ? 2.5 : 6);
+      if (Math.hypot(q[0] - P.x, q[1] - P.z) < 15) q = spot(W, sp[0][0], sp[0][1], 6);
+      if (Math.hypot(q[0] - P.x, q[1] - P.z) < (bm.id === 'sub' ? 17 : 20)) q = spot(W, W.boss[0], W.boss[1] + 9, 5);
+      spawn(papel(), q[0], q[1], n, bm);
+    }
+    run.need = Math.ceil(E.length * 0.5);
+    makeObjs(n, bm);
+    if (W.kind === 'deserto') makeWorms(n > 4 ? 2 : 1);
+    else if (W.kind === 'selva') makeMonta('pantera', 2);
+    else if (W.kind === 'neve') makeMonta('urso', 1);
+    // matilhas espalhadas longe do começo
+    for (let m = 0; m < (n < 3 ? 1 : 2); m++) {
+      const c = pick(sp.filter(c => Math.hypot(c[0] - W.start[0], c[1] - W.start[1]) > 26));
+      for (let i = 0; i < 2 + Math.min(2, n >> 2); i++) {
+        const q = spot(W, c[0], c[1], 5);
+        spawn('fera', q[0], q[1], n, bm);
+      }
+    }
+  });
+  for (const p of W.pick0 || []) drop('gold', (2 + n / 3) | 0, p[0], p[2], p[1]);
+  run.got = 0;
+  run.et = 0;
+  run.def = null;
+  run.b = 0;
+  hud();
+  closeP();
+  $('tip').className = '';
+  toast('Fase ' + n + ': ' + bm.n);
+  {
+    const r = run;
+    setTimeout(
+      () =>
+        run === r &&
+        mode === 'play' &&
+        tip(
+          {
+            normal: '',
+            tempo: 'O chefe chega em 8 minutos, pronto ou não. ',
+            furtivo: 'Fase furtiva: agache e ataque pelas costas. ',
+            cacada: 'Prepare a fuga: a Máquina vem no fim. ',
+          }[run.modo] +
+            'Elimine ' +
+            run.need +
+            ', ' +
+            objText() +
+            '.',
+        ),
+      1300,
+    );
+  }
+}
+const ETY = {
+  espreitador: { hp: 60, sp: 5.3, r: 28, want: 1.2, k: 'adaga', rate: 1.1, dmg: 25, sv: 14 },
+  granadeiro: { hp: 80, sp: 2.9, r: 36, want: 15, k: 'dinamite', rate: 4.2, dmg: 13, sv: 14 },
+  escudo: { hp: 130, sp: 2.7, r: 28, want: 6, k: 'uzi', rate: 2.3, burst: 4, dmg: 6, sv: 16 },
+  capitao: { hp: 270, sp: 3.5, r: 44, want: 12, k: 'an94', rate: 1.9, burst: 4, dmg: 11, sv: 40 },
+  fera: { hp: 58, sp: 6.4, r: 19, want: 1.2, k: '', rate: 1.4, dmg: 15, sv: 5 },
+  soldado: { hp: 65, sp: 3.5, r: 32, want: 11, k: 'akm', rate: 2.2, burst: 3, dmg: 9, sv: 8, xp: 20 },
+  corredor: { hp: 55, sp: 5.4, r: 28, want: 1.2, k: 'machado', rate: 1, dmg: 15, sv: 8, xp: 18 },
+  atirador: { hp: 45, sp: 2.6, r: 50, want: 30, k: 'winchester', rate: 4.6, dmg: 34, sv: 12, xp: 30 },
+  pesado: { hp: 170, sp: 2.3, r: 26, want: 7, k: 'doze', rate: 2.6, pel: 5, dmg: 8, sv: 17, xp: 45 },
+  cavaleiro: { hp: 820, sp: 15, r: 90, want: 0, k: '', rate: 1, dmg: 60, sv: 120, xp: 320 },
+  maquina: { hp: 1e7, sp: 5.5, r: 90, want: 0, k: '', rate: 1, dmg: 75, sv: 120, xp: 320 },
+  chefe: { hp: 620, sp: 3.1, r: 70, want: 10, k: 'an94', rate: 2, burst: 6, dmg: 11, sv: 90, xp: 220 },
+};
+// só alguns bots atiram ao mesmo tempo; os outros se posicionam
+const canShoot = e =>
+  e.ty === 'chefe' ||
+  E.filter(o => o.tok > 0 && o !== e && !o.dead).length <
+    Math.min(6, 1 + (run?.pc || 1) + (((run?.n || 1) - 1) >> 2) + (S.hab > 0.55 ? 1 : S.hab < 0.2 ? -1 : 0));
+function spawn(ty, x, z, n, bm) {
+  const t = ETY[ty],
+    m =
+      (1 + 0.09 * (n - 1)) *
+      (1 + 0.5 * ((run?.pc || 1) - 1)) *
+      (isBoss({ ty }) ? 0.8 + S.hab * 0.5 : 0.82 + S.hab * 0.4),
+    big = ty === 'chefe' ? 1.65 : ty === 'capitao' ? 1.28 : ty === 'pesado' ? 1.2 : 1;
+  const sp =
+      ty === 'cavaleiro'
+        ? buildKnight()
+        : ty === 'maquina'
+          ? buildMachine()
+          : ty === 'fera'
+            ? buildFera(FERA_DE[bm.id] || 'lobo')
+            : null,
+    g =
+      sp ||
+      buildChar({
+        skin: pick(SKINS),
+        hair: 'curto',
+        hcol: pick(HCOL),
+        hat:
+          { chefe: 'coroa', espreitador: 'capuz', capitao: 'viking', granadeiro: 'capacete' }[ty] ||
+          (bm.id === 'sub' && ty !== 'corredor' ? 'respirador' : bm.hat),
+        shirt:
+          { pesado: '#3a3f45', espreitador: '#1b1d24', granadeiro: '#6a5a2a', escudo: '#2f4a5a' }[ty] ||
+          (bm.id === 'sub' ? (ty === 'atirador' ? '#c9a24a' : '#1a4a5a') : bm.shirt),
+        pants: ty === 'espreitador' ? '#14161b' : bm.pants,
+        det: ty === 'chefe' || ty === 'capitao' ? '#ffc72e' : bm.c,
+        bag: ty === 'granadeiro' || (bm.id === 'sub' && ty !== 'espreitador') ? 1 : 0,
+      });
+  if (!sp) {
+    setGun(g, t.k, ty === 'chefe' ? 3 : 0);
+    g.scale.setScalar(big);
+  }
+  if (ty === 'pesado' || ty === 'capitao') g.userData.vest.visible = true;
+  if (ty === 'escudo') {
+    const q = new T3.Group();
+    part(q, G.bev, '#4a6472', 0, 0, 0, 0.95, 1.35, 0.1);
+    part(q, G.bev, '#2b3d46', 0, 0.38, -0.04, 0.5, 0.16, 0.08);
+    part(q, G.bev, bm.c || '#ffc72e', 0, -0.1, -0.05, 0.7, 0.12, 0.06);
+    bake(q);
+    q.position.set(-0.1, 1, -0.72);
+    g.add(q);
+  }
+  const bar = new T3.Group(),
+    b1 = new T3.Mesh(new T3.PlaneGeometry(1, 0.12), new T3.MeshBasicMaterial({ color: '#2a1512', depthTest: true })),
+    b2 = new T3.Mesh(new T3.PlaneGeometry(1, 0.12), new T3.MeshBasicMaterial({ color: '#ff5a3c' }));
+  b2.position.z = 0.01;
+  bar.add(b1, b2);
+  bar.visible = false;
+  scene.add(g);
+  scene.add(bar);
+  const e = {
+    id: eid++,
+    ty,
+    t,
+    g,
+    bar,
+    b2,
+    x,
+    y: 0,
+    z,
+    vy: 0,
+    s: big,
+    r: ty === 'chefe' ? 0.42 : 0.38,
+    hp: t.hp * m,
+    mh: t.hp * m,
+    dm: t.dmg * (0.45 + 0.055 * (n - 1)),
+    yaw: rnd(6.28),
+    st: 'idle',
+    aw: 0,
+    see: false,
+    sT: rnd(0.2),
+    cd: rnd(0.5, 1.5),
+    bu: 0,
+    bT: 0,
+    lost: 0,
+    alT: 0,
+    home: [x, z],
+    to: null,
+    wT: rnd(3),
+    str: pick([-1, 1]),
+    stT: 1,
+    mv: 0,
+    sw: 0,
+    dead: 0,
+    rk: 5,
+  };
+  if (ty === 'fera') {
+    e.s = 0.62;
+    e.fera = 1;
+  } else if (sp) {
+    e.s = ty === 'cavaleiro' ? 2.1 : 1.75;
+    e.r = 0.6;
+    e.arm = ty === 'cavaleiro' ? 3 : 0;
+    e.ks = 'anda';
+    e.kt = 1.5;
+    e.life = 80;
+  }
+  E.push(e);
+  return e;
+}

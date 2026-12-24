@@ -1,4 +1,4 @@
-"""Dois navegadores viram amigos, votam e jogam a mesma fase. Precisa de: npm install --no-save peer@1.0.2"""
+"""Dois navegadores viram amigos, votam e jogam a mesma fase. Precisa de: npm install --prefix backend"""
 import functools
 import http.server
 import pathlib
@@ -16,9 +16,9 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
         pass
 
 
-web = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=ROOT))
+web = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=ROOT / "frontend"))
 threading.Thread(target=web.serve_forever, daemon=True).start()
-signal = subprocess.Popen(["node", "-e", "require('peer').PeerServer({port:9100,host:'127.0.0.1',path:'/'})"], cwd=ROOT)
+signal = subprocess.Popen(["node", "-e", "require('peer').PeerServer({port:9100,host:'127.0.0.1',path:'/'})"], cwd=ROOT / "backend")
 time.sleep(2)
 
 
