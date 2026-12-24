@@ -32,6 +32,7 @@ function updR(e, dt) {
   e.sw = Math.max(0, e.sw - dt * 3.5);
   e.g.position.set(e.x, e.y, e.z);
   e.g.rotation.set(0, e.yaw, 0);
+  if (e.g.userData.spec === 5) return colossoRemoto(e, dt);
   if (e.g.userData.spec && e.g.userData.spec !== 3) animSpec(e, dt);
   else if (e.st === 'idle' && dancavel(e) && (evento('festa') || dancarino(e)))
     botDanca(e, dancarino(e)?.i ?? e.id % 8, dt);
@@ -144,6 +145,7 @@ function updE(e, dt) {
   }
   if (e.dead) {
     e.dead += dt;
+    if (e.ty === 'colosso') return morreColosso(e, dt);
     if (e.dead > 0.4 && !e.thud) {
       e.thud = 1;
       snd.play('fall');
@@ -166,6 +168,7 @@ function updE(e, dt) {
   if (e.ty === 'cavaleiro') return updKnight(e, dt, T);
   if (e.ty === 'maquina') return updMachine(e, dt, T);
   if (e.ty === 'yeti') return updYeti(e, dt, T);
+  if (e.ty === 'colosso') return updColosso(e, dt, T);
   if (contagia(e, dt)) return;
   const dx = T.x - e.x,
     dz = T.z - e.z,
@@ -479,7 +482,13 @@ function updE(e, dt) {
         move(e, (l ? a : 0.1) * k, (l ? b : 0.1) * k, e.r, 1.7);
       }
     }
-  move(e, vx * sp * dt, vz * sp * dt, e.r, 1.7);
+  {
+    // peso no corpo: acelera e freia em curva, sem trocar de direção de uma vez
+    const k = 1 - Math.exp(-dt * (e.bote > 0 ? 30 : 7.5));
+    e.ivx = (e.ivx || 0) + (vx * sp - (e.ivx || 0)) * k;
+    e.ivz = (e.ivz || 0) + (vz * sp - (e.ivz || 0)) * k;
+  }
+  move(e, e.ivx * dt, e.ivz * dt, e.r, 1.7);
   fall(e, dt, e.r, 1.7);
   if (e.blk && e.st === 'idle') e.to = null;
   const v = Math.hypot(e.x - ox, e.z - oz) / Math.max(dt, 0.001);

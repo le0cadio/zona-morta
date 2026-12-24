@@ -14,7 +14,7 @@ import threading
 
 from playwright.sync_api import sync_playwright
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
+ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -35,7 +35,7 @@ return{m,passo(dt){m.t+=dt;for(const k of['KeyW','KeyA','KeyS','KeyD','ShiftLeft
  // melhor arma com bala
  if(m.t%1<dt){const g=P.guns.map((q,i)=>[isM(q.w.k)?-1:(q.am+q.res>0?wDmg(q.w)*(WEAP[q.w.k].pel||1)/WEAP[q.w.k].rate:-2),i]).sort((a,b)=>b[0]-a[0])[0];if(g[1]!==P.gi)swap(g[1]);for(const w of run.items)if(!P.guns.some(q=>q.w.id===w.id)&&P.guns.length<4)useW(w.id)}
  // inimigo visível mais perto
- let e=null,b=1e9;for(const o of E){if(o.dead)continue;const d=d2(o.x,o.z);if(d>42||d>b)continue;const y=o.y+1.2*o.s-eye(),l=Math.hypot(o.x-P.x,y,o.z-P.z)||1;if(ray(W,P.x,eye(),P.z,(o.x-P.x)/l,y/l,(o.z-P.z)/l,l-.5).hit)continue;b=d;e=o}
+ let e=null,b=1e9;for(const o of E){if(o.dead||o.oculto)continue;const d=d2(o.x,o.z);if(d>42||d>b)continue;const y=o.y+(o.ty==='colosso'?0:1.2*o.s)-eye(),l=Math.hypot(o.x-P.x,y,o.z-P.z)||1;if(ray(W,P.x,eye(),P.z,(o.x-P.x)/l,y/l,(o.z-P.z)/l,l-.5).hit)continue;b=d;e=o}
  // destino
  if((alT-=dt)<0){alT=.6;al=null;const et=etapa();const L=[];if(extract)L.push(['portal',extract.x,extract.z,0]);else if(boss){if(boss.ty==='cavaleiro'&&boss.arm>0){const h=W.houses.slice().sort((a,c)=>Math.hypot(a.cx-P.x,a.cz-P.z)-Math.hypot(c.cx-P.x,c.cz-P.z))[0];if(h){const a=Math.atan2(boss.x-h.cx,boss.z-h.cz);L.push(['casa',h.cx+Math.sin(a)*(h.w/2+3),h.cz+Math.cos(a)*(h.d/2+3),0])}}else if(boss.ty==='maquina'){const a=Math.atan2(P.x-boss.x,P.z-boss.z);L.push(['fugir',clamp(P.x+Math.sin(a+.5)*14,-W.hx+5,W.hx-5),clamp(P.z+Math.cos(a+.5)*14,-W.hz+5,W.hz-5),0])}else L.push(['chefe',boss.x,boss.z,0])}
   else if(gun().am+gun().res<9&&loot.some(l=>l.k==='ammo'&&d2(l.x,l.z)<28)){for(const l of loot)if(l.k==='ammo')L.push(['municao',l.x,l.z,0])}else{for(const o of ativos()){if(o.got>=o.need)continue;if(o.k==='baus'){for(const c of W.chests)if(!c.open&&!c.lock&&!c.bom&&c.y<1)L.push(['bau',c.x,c.z,0])}else if(o.k==='capitao'){for(const q of E)if(q.ty==='capitao'&&!q.dead)L.push(['capitao',q.x,q.z,0])}else for(const p of o.pts)if(!p.done)L.push([o.k,p.x,p.z,0])}
@@ -44,7 +44,7 @@ return{m,passo(dt){m.t+=dt;for(const k of['KeyW','KeyA','KeyS','KeyD','ShiftLeft
   if(al){m.alvo=al[0];if(!nav)nav=new Int16Array(W.nav.bl.length);if(nav.length!==W.nav.bl.length)nav=new Int16Array(W.nav.bl.length);const s=W.nav.d;W.nav.d=nav;flow(W,al[1],al[2]);W.nav.d=s}}
  let mx=0,mz=0,run_=false;const g=gun(),me_=isM(g.w.k);
  if(al){const d=d2(al[1],al[2]),s=W.nav.d;W.nav.d=nav;let f=d<2.2?[(al[1]-P.x)/(d||1),(al[2]-P.z)/(d||1)]:flowDir(W,P.x,P.z);W.nav.d=s;const pert=al[0]==='defender'?(run.def?.fa?1.2:6):al[0]==='chefe'||al[0]==='capitao'?(me_||!e?1.2:13):al[0]==='casa'?1.5:.9;if(f&&d>pert){mx=f[0];mz=f[1];run_=!e||al[0]==='fugir'||d>18}else if(!f)m.semRota=(m.semRota||0)+dt}
- if(e&&al?.[0]!=='fugir'){const d=b;let yaw=Math.atan2(-(e.x-P.x),-(e.z-P.z)),y=e.y+1.2*e.s-eye();const er=Math.sin(m.t*2.3)*.016;P.yaw+=Math.atan2(Math.sin(yaw+er-P.yaw),Math.cos(yaw+er-P.yaw))*Math.min(1,dt*13);P.pitch+=(Math.atan2(y,d)-P.pitch)*Math.min(1,dt*13);const im=e.arm>0||e.ty==='maquina';if(!im&&(me_?d<3.2:d<WEAP[g.w.k].range*.9)&&Math.abs(Math.atan2(Math.sin(yaw-P.yaw),Math.cos(yaw-P.yaw)))<(me_?.7:.12)){inp.fire=true;inp.fresh=true;m.tiros+=dt}
+ if(e&&al?.[0]!=='fugir'){const d=b;let yaw=Math.atan2(-(e.x-P.x),-(e.z-P.z)),y=e.y+(e.ty==='colosso'?0:1.2*e.s)-eye();const er=Math.sin(m.t*2.3)*.016;P.yaw+=Math.atan2(Math.sin(yaw+er-P.yaw),Math.cos(yaw+er-P.yaw))*Math.min(1,dt*13);P.pitch+=(Math.atan2(y,d)-P.pitch)*Math.min(1,dt*13);const im=e.arm>0||e.ty==='maquina';if(!im&&(me_?d<3.2:d<WEAP[g.w.k].range*.9)&&Math.abs(Math.atan2(Math.sin(yaw-P.yaw),Math.cos(yaw-P.yaw)))<(me_?.7:.12)){inp.fire=true;inp.fresh=true;m.tiros+=dt}
   // anda de lado enquanto luta
   const st=Math.sin(m.t*1.3)>0?1:-1;if(!me_){if(d<16){mx=mx*.15+(e.z-P.z)/d*st*.9;mz=mz*.15-(e.x-P.x)/d*st*.9}else if(d<34){mx=(e.z-P.z)/d*st*.9;mz=-(e.x-P.x)/d*st*.9}if(P.hp<55&&d<30){if(!m.cb||m.t>m.cbT){m.cb=cobertura({x:P.x,z:P.z},e);m.cbT=m.t+4}if(m.cb){const cx=m.cb[0]-P.x,cz=m.cb[1]-P.z,cl=Math.hypot(cx,cz);if(cl>.6){mx=cx/cl;mz=cz/cl}}}if(d<5){mx-=(e.x-P.x)/d;mz-=(e.z-P.z)/d}run_=false}else if(d<12){mx=(e.x-P.x)/d;mz=(e.z-P.z)/d;run_=true}}
  else if(mx||mz){const yaw=Math.atan2(-mx,-mz);P.yaw+=Math.atan2(Math.sin(yaw-P.yaw),Math.cos(yaw-P.yaw))*Math.min(1,dt*7);P.pitch*=1-dt*4}
@@ -53,6 +53,9 @@ return{m,passo(dt){m.t+=dt;for(const k of['KeyW','KeyA','KeyS','KeyD','ShiftLeft
  // preso?
  ut+=dt;if(ut>2.5){const an=Math.hypot(P.x-ux,P.z-uz);if(an<.7&&(mx||mz)&&!e&&al&&al[0]!=='defender'){m.preso++;des=1.1;dl=-dl;m.presos.push({k:al[0],x:al[1],z:al[2],px:+P.x.toFixed(1),pz:+P.z.toFixed(1),t:m.t})}ux=P.x;uz=P.z;ut=0}
  if(des>0){des-=dt;const a=mx;mx=mz*dl;mz=-a*dl;K.Space=des>.6}
+ if(boss?.ty==='colosso'&&/aviso|engole|suga/.test(boss.ks)&&d2(boss.x,boss.z)<(boss.ks==='suga'?15:8)){const k=d2(boss.x,boss.z)||1;mx=(P.x-boss.x)/k;mz=(P.z-boss.z)/k;run_=true}
+ for(const w of W.worms||[])if(w.m==='aviso'&&d2(w.x,w.z)<4){const k=d2(w.x,w.z)||1;mx=(P.x-w.x)/k+.1;mz=(P.z-w.z)/k;run_=true}
+ for(const q of pedras)if(!q.teto&&d2(q.x,q.z)<2.8){const k=d2(q.x,q.z)||1;mx=(P.x-q.x)/k+.1;mz=(P.z-q.z)/k;run_=true}
  for(const q of aneis){const l=Math.hypot(P.x-q.x,P.z-q.z)-q.r;if(l>0&&l<2.2&&P.gr)K.Space=true}
  const l=Math.hypot(mx,mz);if(l>.05){const c=Math.cos(P.yaw),s=Math.sin(P.yaw);J.x=clamp((mx*c-mz*s)/l,-1,1);J.y=clamp((mx*s+mz*c)/l,-1,1)}else J.x=J.y=0;J.run=run_&&l>.1;
  if(use&&!/baú trancado|Arrombar|passagem|duto|Descer|Montar|Soltar/i.test(use.t)&&!(use.t==='Extrair'&&false)){const u=use.t;if(ultE!==u||m.t%1<dt){ultE=u;m.usos[u]=(m.usos[u]||0)+1;use.f()}}

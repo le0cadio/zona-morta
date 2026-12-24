@@ -21,6 +21,8 @@ const ACH = [
   A_('c2', 'Chefes', 'Apaga-fogo', 'Derrote o Cavaleiro de Fogo', 'cavaleiro', 1, 100),
   A_('c3', 'Chefes', 'Sobrevivente', 'Escape da Máquina', 'maquina', 1, 100),
   A_('c5', 'Chefes', 'Quebra-gelo', 'Derrote o Yeti', 'yeti', 1, 120, 'yeti'),
+  A_('c7', 'Chefes', 'Isca de barril', 'Derrote o Verme Colossal', 'colosso', 1, 120, 'verme'),
+  A_('x3', 'Aventura', 'Rolo compressor', 'Atropele 25 inimigos montado', 'atropelo', 25, 150),
   A_('c6', 'Chefes', 'Pula-corda', 'Pule 5 anéis do Yeti', 'desvio', 5, 80),
   A_('w1', 'Aventura', 'Domador', 'Dome um bicho e monte nele', 'minhoca', 1, 60),
   A_('b1', 'Aventura', 'Curioso', 'Abra 30 baús', 'bau', 30, 80),

@@ -121,7 +121,7 @@ function boom(x, y, z, r, dmg, mine = true, fx = false) {
   burst(x, y, z, '#ffb14a', 10, 9, 0.18);
   for (const e of E)
     if (!e.dead) {
-      const d = Math.hypot(e.x - x, e.y + 1 - y, e.z - z);
+      const d = distE(e, x, y, z);
       if (d < r + 0.5) empurra(e, x, z, 2.6, 5.5);
       if (d < r + 0.5 && mine && !fx) hurtX(e, dmg * (1 - (0.6 * d) / (r + 0.5)), false, true);
     }

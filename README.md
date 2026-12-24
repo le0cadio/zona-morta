@@ -18,10 +18,11 @@ Você entra em uma fase, limpa casas, abre baús, enfrenta o chefe e decide: sai
 - 30 armas em cinco raridades; as fortes só aparecem em fases altas
 - Dois objetivos por fase, além de matar: pintar paredes, sabotar antenas, descobrir segredos, abrir baús
 - Fases com ritmos diferentes: normal, contra o tempo, furtiva e caçada
-- Chefes próprios: o Cavaleiro de Fogo incendeia a selva, a Máquina só se vence fugindo e o Yeti rola na sua direção até bater numa coluna de gelo
+- Chefes próprios: o Cavaleiro de Fogo incendeia a selva, a Máquina só se vence fugindo o Yeti rola na sua direção até bater numa coluna de gelo e o Verme Colossal engole casas no deserto
+- O cenário se transforma durante a fase: tempestade, erupção, enchente, terremoto, nevasca e incêndio
 - Bichos para domar e montar: minhoca, pantera e urso, cada um de um jeito
 - Inimigos com papéis: espreitador, granadeiro, escudo, capitão e feras de cada cenário
-- 50 conquistas, que liberam 13 danças e 8 chapéus exclusivos
+- 52 conquistas, que liberam 13 danças e 9 chapéus exclusivos
 - Dançar perto de um inimigo distraído faz ele dançar também
 - Metade das fases a partir da segunda tem um evento: cabeções, gravidade da Lua, dia de festa, ouro em dobro ou miniaturas
 - Cooperativo: adicione amigos por código, entre no mundo deles e joguem a mesma fase
@@ -60,7 +61,7 @@ Abra http://localhost:8000. Para testar o cooperativo com servidor próprio, vej
 |---|---|
 | [`frontend`](frontend) | O jogo inteiro. É o que vai para o ar |
 | [`backend`](backend) | Servidor que apresenta um jogador ao outro |
-| [`tests`](tests) | Testes no navegador, verificação de mapas e jogador automático |
+| [`tests`](tests) | Testes unitários (Node) e automáticos (navegador) |
 | [`docs`](docs/arquitetura.md) | Como o código se divide e as ideias centrais |
 
 Quer ajudar? Leia [como contribuir](CONTRIBUTING.md).
@@ -92,7 +93,7 @@ No celular, os botões aparecem na tela.
 | `game.js` | Jogador, bots, combate, loot, fases e câmera |
 | `ui.js` | Menus, HUD e controles |
 | `index.html` | Página e estilos |
-| `tests/` | Teste automático no navegador |
+| `tests/` | Testes unitários e automáticos |
 
 Bibliotecas incluídas, ambas com licença MIT: [Three.js](https://threejs.org) 0.147 e [PeerJS](https://peerjs.com) 1.5.4.
 

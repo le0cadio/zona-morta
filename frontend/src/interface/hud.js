@@ -56,11 +56,15 @@ function live() {
             ? boss.arm > 0
               ? 'Armadura: ' + boss.arm
               : 'Cavaleiro ferido'
-            : boss.ty === 'yeti'
-              ? boss.ks === 'tonto'
-                ? 'Yeti tonto: ataque!'
-                : 'Yeti'
-              : 'Chefe'
+            : boss.ty === 'colosso'
+              ? { tonto: 'Verme tonto: ataque!', suga: 'Redemoinho: jogue um barril', fundo: 'O Verme está embaixo' }[
+                  boss.ks
+                ] || 'Verme Colossal'
+              : boss.ty === 'yeti'
+                ? boss.ks === 'tonto'
+                  ? 'Yeti tonto: ataque!'
+                  : 'Yeti'
+                : 'Chefe'
         : [
             run.bt != null && !run.b
               ? 'Chefe em ' + ((run.bt / 60) | 0) + ':' + String(Math.floor(run.bt % 60)).padStart(2, '0')

@@ -309,6 +309,7 @@ const HATS = {
   bolo: ['Bolo de festa', 0, 0, 'v2'],
   balde: ['Balde', 0, 0, 'i4'],
   polvo: ['Polvo', 0, 0, 't2'],
+  verme: ['Boca de verme', 0, 0, 'c7'],
 };
 const FITS = {
   recruta: ['Recruta', '#2f7f86', '#3a4a55', '#f1c550', 0, 0],

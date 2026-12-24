@@ -152,14 +152,16 @@ function anel(x, z, d) {
   P.shake = Math.max(P.shake || 0, 0.6 - Math.hypot(P.x - x, P.z - z) * 0.02);
 }
 function pedra(x, z, d) {
-  const m = new T3.Mesh(G.rock, mat('#e6f1f8')),
+  const m = new T3.Mesh(G.rock, W.kind === 'vulcao' ? glow('#ff7a1e') : mat(W.kind === 'neve' ? '#e6f1f8' : '#b87a48')),
     s = new T3.Mesh(G.disc, glow('#ff5a3c', 0.4));
   m.scale.setScalar(2.3);
   m.position.set(x, 24, z);
   s.rotation.x = -Math.PI / 2;
   s.position.set(x, 0.07, z);
   scene.add(m, s);
-  pedras.push({ m, s, x, z, t: 1.3, d });
+  const teto = W.houses.some(h => x > h.x0 && x < h.x1 && z > h.z0 && z < h.z1);
+  s.visible = !teto;
+  pedras.push({ m, s, x, z, t: 1.3, d, teto });
 }
 function updGelo(dt) {
   for (const m of subindo) m.position.y = Math.min(0, m.position.y + dt * 12);
@@ -185,13 +187,21 @@ function updGelo(dt) {
     q.t -= dt;
     q.m.position.y = 0.7 + Math.max(0, q.t) * 18;
     q.m.rotation.x += dt * 5;
+    if (W.kind === 'vulcao') flama(q.x, q.m.position.y + 1, q.z, 1.7);
     q.s.scale.setScalar(2.1 * (1.05 - Math.max(0, q.t) * 0.5));
-    if (q.t <= 0) {
+    if (q.t <= 0 || (q.teto && q.m.position.y < 4.4)) {
+      q.t = 0;
       scene.remove(q.m);
       scene.remove(q.s);
-      burst(q.x, 0.6, q.z, '#ffffff', 16, 5, 0.3);
+      const fogo = W.kind === 'vulcao',
+        y = q.teto ? 4.2 : 0.6;
+      burst(q.x, y, q.z, W.kind === 'neve' ? '#ffffff' : fogo ? '#ff9a3a' : '#c78a55', 16, 5, 0.3);
       snd.noise(0.25, 500, 0.3);
-      if (Math.hypot(P.x - q.x, P.z - q.z) < 2.2 && P.y < 2.4) hurtP(q.d, q.x, q.z);
+      // o telhado segura a pedra
+      if (!q.teto) {
+        if (fogo) addFire(q.x, q.z, 6);
+        if (Math.hypot(P.x - q.x, P.z - q.z) < 2.2 && P.y < 2.4) hurtP(q.d, q.x, q.z);
+      }
     }
   }
   pedras = pedras.filter(q => q.t > 0);

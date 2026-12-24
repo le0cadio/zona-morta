@@ -45,7 +45,8 @@ function derruba(i, remote) {
   for (let i = 0; i < 9; i++)
     B.add(G.box, rnd(x0, x1), rnd(0.4, 1.1), rnd(z0, z1), 0.18, 0.16, rnd(2, 4), '#2e211a', rnd(-0.5, 0.5), rnd(6), 0);
   W.g.add(B.mesh());
-  for (let i = 0; i < 5; i++) addFire(rnd(x0 + 1, x1 - 1), rnd(z0 + 1, z1 - 1), rnd(45, 110), rnd(1, 1.9));
+  for (let i = 0; i < (W.kind === 'deserto' ? 1 : 5); i++)
+    addFire(rnd(x0 + 1, x1 - 1), rnd(z0 + 1, z1 - 1), rnd(45, 110), rnd(1, 1.9));
   for (let i = 0; i < 4; i++) queima(rnd(x0, x1), rnd(z0, z1), rnd(2, 3.4));
   for (let i = 0; i < 34; i++)
     flama(rnd(x0, x1), rnd(0.3, 3), rnd(z0, z1), rnd(1.4, 3), i % 3 ? 1 : 0, rnd(-3, 3), rnd(-3, 3));

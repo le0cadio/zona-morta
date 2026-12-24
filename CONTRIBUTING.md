@@ -13,17 +13,40 @@ A revisão pode pedir ajustes. Um envio novo no branch exige nova aprovação.
 
 ## Testes
 
+São dois tipos, e os dois rodam sozinhos em todo pull request.
+
+**Unitários** (`tests/unidade`): rodam o jogo dentro do Node, sem navegador, em menos de um minuto. Só precisam do Node 22.
+
+```bash
+npm test
+```
+
+Para testar algo novo, abra o jogo com `abre()` e use `roda` para executar um trecho com acesso a todas as funções:
+
+```js
+const { roda } = require('./jogo.js').abre();
+const vida = roda(() => {
+  vazia(1); // fase 1 sem inimigos
+  hurtP(20, 0, 0);
+  return P.hp;
+});
+```
+
+**Automáticos** (`tests/navegador`): abrem o jogo no Chromium e jogam de verdade.
+
 ```bash
 pip install playwright && playwright install chromium
 npm install --prefix backend
 
-python3 tests/smoke.py      # os sete cenários e a arena
-python3 tests/mapas.py      # nada nasce sem caminho
-python3 tests/coop.py       # dois jogadores na mesma fase
-python3 tests/jogador.py 3  # três partidas automáticas, para medir equilíbrio
-
-npx prettier@3 --write "frontend/src/**/*.{js,css}"
+python3 tests/navegador/smoke.py      # os sete cenários e a arena
+python3 tests/navegador/chefes.py     # luta contra cada chefe
+python3 tests/navegador/save.py       # saves danificados
+python3 tests/navegador/mapas.py      # nada nasce sem caminho
+python3 tests/navegador/coop.py       # dois jogadores na mesma fase
+python3 tests/navegador/jogador.py 3  # três partidas automáticas, para medir equilíbrio
 ```
+
+Formatação: `npm run formata`
 
 ## Regras do projeto
 

@@ -47,7 +47,7 @@ function step(dt) {
       mede(dt);
       etapas();
       updWorms(dt);
-      updApoc(dt);
+      updClima(dt);
       updRev(dt);
     }
     if (mode === 'play' && run.arena) updArena(dt);

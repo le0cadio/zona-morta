@@ -1,9 +1,18 @@
 // ---------- ritmo da fase ----------
 // normal: cumpra tudo e o chefe vem. tempo: ele vem na hora marcada. furtivo: noite, sem alarme. caçada: a Máquina persegue
 const modoDe = n => ['furtivo', 'normal', 'tempo', 'normal', 'furtivo', 'tempo', 'cacada', 'normal'][n % 8];
-const isBoss = e => !!e && (e.ty === 'chefe' || e.ty === 'cavaleiro' || e.ty === 'maquina' || e.ty === 'yeti');
+const isBoss = e =>
+  !!e && (e.ty === 'chefe' || e.ty === 'cavaleiro' || e.ty === 'maquina' || e.ty === 'yeti' || e.ty === 'colosso');
 const bossTipo = () =>
-  run.modo === 'cacada' ? 'maquina' : W.kind === 'selva' ? 'cavaleiro' : W.kind === 'neve' ? 'yeti' : 'chefe';
+  run.modo === 'cacada'
+    ? 'maquina'
+    : W.kind === 'selva'
+      ? 'cavaleiro'
+      : W.kind === 'neve'
+        ? 'yeti'
+        : W.kind === 'deserto'
+          ? 'colosso'
+          : 'chefe';
 function checkBoss(force) {
   if (!run || run.arena || run.b || mode !== 'play' || net.guest()) return;
   if (!force && (run.got < run.need || !objsDone())) return;
@@ -19,6 +28,10 @@ function bossIn(e) {
     toast('Cavaleiro de Fogo');
     tip('A armadura bloqueia tudo. Atraia a investida dele para uma casa, 3 vezes.');
     W.burn = true;
+  } else if (e.ty === 'colosso') {
+    toast('Verme Colossal');
+    tip('Saia dos círculos e atire na cabeça. No redemoinho, ele engole barris.');
+    estouraAreia(P.x, P.z);
   } else if (e.ty === 'maquina') {
     toast('A Máquina');
     tip('Ela não pode ser ferida. Fuja até ela superaquecer.');
@@ -140,6 +153,7 @@ function etapas() {
   }
   if (e >= 3) return;
   snd.play('win');
+  pressagio();
   toast('Etapa ' + (e + 1) + ' de 3');
   tip(ETAPAS[e] + '. Reforços na área.');
   if (net.guest()) return;

@@ -176,6 +176,8 @@ function setMap(w, bm) {
   loot = [];
   shots = [];
   limpaGelo();
+  some5();
+  voando = [];
   if (P.camV != null) {
     S.cam = P.camV;
     document.body.dataset.cam = S.cam;

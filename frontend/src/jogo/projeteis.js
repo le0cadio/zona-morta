@@ -14,7 +14,9 @@ function updShots(dt) {
       let hit = s.y < 0 || !!hits(W, s.x, s.y - 0.05, s.z, 0.05, 0.1);
       if (s.mine) {
         for (const e of E)
-          if (!e.dead && Math.hypot(e.x - s.x, e.z - s.z) < 0.6 * e.s && s.y < e.y + 2 * e.s && s.y > e.y) hit = true;
+          if (e.ty === 'colosso') hit = hit || (!e.dead && (gomoPerto(e, s.x, s.y, s.z)?.d ?? 9) < 0.2);
+          else if (!e.dead && Math.hypot(e.x - s.x, e.z - s.z) < 0.6 * e.s && s.y < e.y + 2 * e.s && s.y > e.y)
+            hit = true;
       } else if (Math.hypot(P.x - s.x, P.z - s.z) < 0.42 && s.y > P.y && s.y < P.y + (P.cr ? 1.1 : 1.85)) {
         if (!s.aoe) hurtP(s.dmg, s.x - s.vx, s.z - s.vz);
         hit = true;
@@ -36,6 +38,7 @@ function updFx(dt) {
   updCacos(dt);
   updAvisos(dt);
   updGelo(dt);
+  updVoando(dt);
   for (let i = 0; i < 160; i++) {
     const p = parts.L[i];
     if (p.t <= 0) continue;
@@ -123,8 +126,8 @@ function updFx(dt) {
     dust.position.set(P.x, 0, P.z);
     const a = dust.geometry.attributes.position,
       sn = W.kind === 'neve',
-      n = W.st ? 14 : sn ? 0.8 : 1.2;
-    dust.material.size = W.st ? 0.14 : 0.08;
+      n = W.vento || (W.st ? 14 : sn ? 0.8 : 1.2);
+    dust.material.size = W.st || W.vento ? 0.14 : 0.08;
     for (let i = 0; i < a.count; i++) {
       let x = a.getX(i) + dt * n,
         y = a.getY(i) - dt * (sn ? 2 : 0.15);

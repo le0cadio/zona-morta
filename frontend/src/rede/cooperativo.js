@@ -582,6 +582,9 @@ const net = (() => {
         case 'ra':
           if (run?.coop) ligaRadio();
           return;
+        case 'bo':
+          if (run?.coop && boss?.ty === 'colosso' && boss.ks === 'suga') colossoTonto(boss);
+          return;
         case 'gi':
           if (run?.coop) giraAntena();
           return;
@@ -780,7 +783,7 @@ const net = (() => {
               pos(q[2]),
               num(q[3], -1e4, 1e4),
               null,
-              num(q[5], 0, 3) | 0,
+              num(q[5], 0, 4) | 0,
               num(q[6], 0, 1),
             ];
             w.ride = okCode(q[4]) ? q[4] : '';
@@ -789,7 +792,7 @@ const net = (() => {
         for (const a of d.a.slice(0, 90)) {
           const e = E.find(e => e.id === a[0]);
           if (!e || e.dead) continue;
-          e.n = { x: pos(a[1]), y: num(a[2], -2, 30), z: pos(a[3]), w: num(a[4], -1e4, 1e4) };
+          e.n = { x: pos(a[1]), y: num(a[2], -12, 30), z: pos(a[3]), w: num(a[4], -1e4, 1e4) };
           e.hp = num(a[5], 0, 1e6);
           e.st = ['idle', 'alert', 'fight'][a[6]] || 'idle';
           if (a[7]) e.sw = 1;
@@ -819,6 +822,24 @@ const net = (() => {
         return;
       case 'pd':
         if (pedras.length < 20) pedra(pos(d.x), pos(d.z), num(d.d, 0, 400));
+        return;
+      case 'cr':
+        cratera(pos(d.x), pos(d.z), 3.4);
+        return;
+      case 'ba':
+        if (W.breaks.length < 600) barrilNovo(pos(d.x), pos(d.z));
+        return;
+      case 'en':
+        engoleBarril(num(d.i, 0, 999) | 0);
+        return;
+      case 'rd':
+        toast('Redemoinho');
+        return;
+      case 'ct':
+        avisoTonto();
+        return;
+      case 'tq':
+        tremor(num(d.i, 0, 60) | 0);
         return;
       case 'yt':
         yetiTonto();
@@ -863,7 +884,23 @@ const net = (() => {
         return;
     }
   }
-  const KS = ['anda', 'mira', 'carga', 'tonto', 'salto', 'lanca', 'gelo', 'soco', 'bola', 'rola'];
+  const KS = [
+    'anda',
+    'mira',
+    'carga',
+    'tonto',
+    'salto',
+    'lanca',
+    'gelo',
+    'soco',
+    'bola',
+    'rola',
+    'fundo',
+    'aviso',
+    'engole',
+    'cospe',
+    'suga',
+  ];
   const vec = a =>
     Array.isArray(a) && a.length === 3 && a.every(v => Number.isFinite(v) && Math.abs(v) < 1e3) ? a : null;
 
@@ -951,7 +988,7 @@ const net = (() => {
           R2(w.z),
           R2(w.yaw),
           w.ride || 0,
-          w.rod ? 2 : w.stun > 0 ? 1 : w.brava > 0 ? 3 : 0,
+          w.rod ? 2 : w.stun > 0 ? 1 : w.brava > 0 ? 3 : w.m === 'aviso' ? 4 : 0,
           R2(w.hp),
         ]),
         aw: run.arena ? run.wave : undefined,

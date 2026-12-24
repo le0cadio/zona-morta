@@ -18,17 +18,21 @@ jobs:
       - name: Sintaxe
         run: find frontend/src backend -name '*.js' -not -path '*/node_modules/*' -print0 | xargs -0 -n1 node --check
       - name: Formatação
-        run: npx --yes prettier@3 --check "frontend/src/**/*.{js,css}" "backend/*.js"
+        run: npx --yes prettier@3 --check "frontend/src/**/*.{js,css}" "backend/*.js" "tests/unidade/*.js"
+      - name: Unitários
+        run: npm test
       - name: Instalar
         run: |
           npm install --prefix backend --no-audit --no-fund
           pip install playwright
           playwright install --with-deps chromium
       - name: Jogo
-        run: python3 tests/smoke.py
+        run: python3 tests/navegador/smoke.py
       - name: Mapas
-        run: python3 tests/mapas.py
+        run: python3 tests/navegador/mapas.py
       - name: Cooperativo
-        run: python3 tests/coop.py
+        run: python3 tests/navegador/coop.py
       - name: Save
-        run: python3 tests/save.py
+        run: python3 tests/navegador/save.py
+      - name: Chefes
+        run: python3 tests/navegador/chefes.py

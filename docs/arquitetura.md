@@ -18,7 +18,7 @@ A ordem importa só para o que roda durante a carga (constantes e classes). Arqu
 | `frontend/src/estilos` | CSS |
 | `frontend/vendor` | Three.js e PeerJS, sem alteração |
 | `backend` | Servidor de encontro do cooperativo |
-| `tests` | Testes no navegador e jogador automático |
+| `tests` | Unitários em `unidade`, automáticos em `navegador` |
 
 ## Ideias centrais
 
@@ -37,3 +37,5 @@ A ordem importa só para o que roda durante a carga (constantes e classes). Arqu
 **Animação.** O boneco tem um giro por membro e o tronco leva cabeça, braços e arma. As poses ficam em `modelos/animacao.js`; dança nova entra em `PASSOS` e em `DANCES`.
 
 **Eventos.** `sorteiaEvento` escolhe pela semente, então o grupo recebe o mesmo. Cada evento é consultado com `evento('nome')`.
+
+**Cenário mutável.** `jogo/clima.js` guarda as cores finais de cada lugar em `CLIMA` e o que acontece nele em `CENA`. O quanto mudou vai de 0 a 1 em `W.cl`.

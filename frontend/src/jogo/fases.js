@@ -164,6 +164,7 @@ const ETY = {
   pesado: { hp: 170, sp: 2.3, r: 26, want: 7, k: 'doze', rate: 2.6, pel: 5, dmg: 8, sv: 17, xp: 45 },
   cavaleiro: { hp: 820, sp: 15, r: 90, want: 0, k: '', rate: 1, dmg: 60, sv: 120, xp: 320 },
   yeti: { hp: 900, sp: 4.3, r: 90, want: 0, k: '', rate: 1, dmg: 52, sv: 120 },
+  colosso: { hp: 760, sp: 10, r: 200, want: 0, k: '', rate: 1, dmg: 52, sv: 120 },
   maquina: { hp: 1e7, sp: 5.5, r: 90, want: 0, k: '', rate: 1, dmg: 75, sv: 120, xp: 320 },
   chefe: { hp: 620, sp: 3.1, r: 70, want: 10, k: 'an94', rate: 2, burst: 6, dmg: 11, sv: 90, xp: 220 },
 };
@@ -191,7 +192,9 @@ function spawn(ty, x, z, n, bm) {
             ? buildFera(FERA_DE[bm.id] || 'lobo')
             : ty === 'yeti'
               ? buildYeti()
-              : null,
+              : ty === 'colosso'
+                ? buildColosso()
+                : null,
     g =
       sp ||
       buildChar({
@@ -243,7 +246,8 @@ function spawn(ty, x, z, n, bm) {
     z,
     vy: 0,
     s: big * mini,
-    vel: mini < 1 ? 1.2 : 1,
+    // cada um tem o seu passo
+    vel: (mini < 1 ? 1.2 : 1) * (sp ? 1 : rnd(0.9, 1.1)),
     cab: !sp && evento('cabecao') ? 1.7 : 0,
     r: ty === 'chefe' ? 0.42 : 0.38,
     hp: t.hp * m,
@@ -273,12 +277,18 @@ function spawn(ty, x, z, n, bm) {
     e.s = 0.62;
     e.fera = 1;
   } else if (sp) {
-    e.s = ty === 'cavaleiro' ? 2.1 : ty === 'yeti' ? 1.85 : 1.75;
+    e.s = ty === 'cavaleiro' ? 2.1 : ty === 'yeti' ? 1.85 : ty === 'colosso' ? 2.4 : 1.75;
     e.r = 0.6;
     e.arm = ty === 'cavaleiro' ? 3 : 0;
     e.ks = 'anda';
     e.kt = 1.5;
     e.life = 80;
+  }
+  if (ty === 'colosso') {
+    e.y = -8;
+    e.ks = 'fundo';
+    e.kt = 2.4;
+    e.oculto = true;
   }
   E.push(e);
   return e;

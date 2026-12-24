@@ -96,10 +96,14 @@ function updP(dt) {
     for (let i = 0; i < 5; i++) flama(P.x + rnd(-0.4, 0.4), 0.3, P.z + rnd(-0.4, 0.4), 1);
   }
   const wet =
-      (W.water.some(w => P.z > w[0] && P.z < w[1]) ||
+      (W.fundo > 0.12 && P.y < W.fundo) ||
+      ((W.water.some(w => P.z > w[0] && P.z < w[1]) ||
         (W.poca || []).some(l => Math.hypot(l[0] - P.x, l[1] - P.z) < l[2])) &&
-      P.y < 0.5,
-    sp = (P.drag ? 2.7 : P.cr ? 2.3 : P.run ? 7.8 : inp.aim ? 3 : 4.9) * (isM(gun().w.k) ? 1.1 : 1) * (wet ? 0.65 : 1),
+        P.y < 0.5),
+    sp =
+      (P.drag ? 2.7 : P.cr ? 2.3 : P.run ? 7.8 : inp.aim ? 3 : 4.9) *
+      (isM(gun().w.k) ? 1.1 : 1) *
+      (wet ? (W.fundo > 0.12 ? 0.8 : 0.65) : 1),
     c = Math.cos(P.yaw),
     s = Math.sin(P.yaw),
     tx = (mx * c + mz * s) * sp,
@@ -212,7 +216,7 @@ function updP(dt) {
       }
       if (W.o2 > 50) W.w = 0;
     }
-    if (W.kind === 'deserto') {
+    if (W.kind === 'deserto' && !(W.cl > 0.5)) {
       P.storm += dt;
       const q = P.storm % 50,
         on = q > 34;

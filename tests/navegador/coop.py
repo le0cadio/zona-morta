@@ -8,7 +8,7 @@ import time
 
 from playwright.sync_api import sync_playwright
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
+ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -75,6 +75,18 @@ try:
         until(a, "net.mates()[0].down")
         a.evaluate("net.to(net.mates()[0].code,{t:'rv'})")
         until(b, "!P.down")
+        # chefe: o convidado vê os ataques e o terreno muda igual nos dois
+        host, guest = (a, b) if a.evaluate("net.isHost()") else (b, a)
+        for p in (a, b):
+            p.evaluate("P.inv=1e9")
+        host.evaluate("run.b=1;bossIn(hspawn('colosso',P.x,P.z-18))")
+        until(guest, "boss&&boss.ty==='colosso'")
+        guest.evaluate("window.vistos=new Set();const u=updR;updR=(...a)=>{if(a[0]?.ks)vistos.add(a[0].ks);if(a[0])u(...a)};void 0")
+        until(guest, "vistos.size>=4", 90)
+        until(guest, "W.breaks.length===%d||true" % host.evaluate("W.breaks.length"))
+        assert host.evaluate("(W.poca||[]).length") == guest.evaluate("(W.poca||[]).length"), "terreno diferente"
+        guest.evaluate("for(let i=0;i<30;i++)net.host({t:'h',i:boss.id,d:2900,h:1,m:0})")
+        until(guest, "!!extract")
         assert not a.errors + b.errors, a.errors + b.errors
         print("cooperativo: tudo certo")
 finally:

@@ -71,6 +71,11 @@ function hurtE(e, d, head, boomed) {
     }
     return;
   }
+  if (e.ty === 'colosso') {
+    if (e.oculto) return;
+    if (expl && e.ks === 'suga') net.guest() ? net.host({ t: 'bo' }) : colossoTonto(e);
+    d = danoColosso(e, d, head);
+  }
   if (e.ty === 'yeti') d *= e.ks === 'tonto' ? 2 : e.ks === 'rola' ? 0.25 : 0.7;
   if (d < 5000) num(e, d, head);
   if (!expl) empurra(e, P.x, P.z, d > 70 ? 1.8 : 1, head ? 1.2 : 0);
@@ -171,6 +176,7 @@ function killE(e, head, mine, m) {
   drop('mat', 'mol', e.x, e.z);
   toast('Chefe eliminado');
   if (run.arena) return;
+  if (e.ty === 'colosso') toast('Verme abatido');
   drop('gold', 10 + run.n * 2, e.x, e.z);
   burst(e.x, 2, e.z, '#ffc72e', 30, 8, 0.2);
   openExit();
@@ -222,7 +228,16 @@ function rayE(ox, oy, oz, d, max) {
     hit = null,
     head = false;
   for (const e of E) {
-    if (e.dead) continue;
+    if (e.dead || e.oculto) continue;
+    if (e.ty === 'colosso') {
+      const q = raioColosso(e, ox, oy, oz, d, b);
+      if (q.i >= 0) {
+        b = q.t;
+        hit = e;
+        head = q.i === 0;
+      }
+      continue;
+    }
     const rx = e.x - ox,
       rz = e.z - oz;
     if (e.ty === 'alvo') {
@@ -273,7 +288,7 @@ function assist(cone, rng) {
   let best = null,
     ba = cone;
   for (const e of E) {
-    if (e.dead) continue;
+    if (e.dead || e.oculto) continue;
     const dx = e.x - P.x,
       dz = e.z - P.z,
       d = Math.hypot(dx, dz);
@@ -281,7 +296,7 @@ function assist(cone, rng) {
     let a = Math.atan2(-dx, -dz) - P.yaw;
     a = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
     if (a < ba) {
-      const y = e.y + (e.ty === 'alvo' ? 1.45 : 1.15) * e.s - eye(),
+      const y = e.y + (e.ty === 'colosso' ? 0 : e.ty === 'alvo' ? 1.45 : 1.15) * e.s - eye(),
         l = Math.hypot(dx, y, dz);
       if (ray(W, P.x, eye(), P.z, dx / l, y / l, dz / l, l - 0.4).hit) continue;
       ba = a;
@@ -297,7 +312,7 @@ function aimDir(rng) {
     const e = P.tgt;
     if (e && !e.dead) {
       const x = e.x - P.x,
-        y = e.y + (e.ty === 'alvo' ? 1.45 : 1.1) * e.s - eye(),
+        y = e.y + (e.ty === 'colosso' ? 0 : e.ty === 'alvo' ? 1.45 : 1.1) * e.s - eye(),
         z = e.z - P.z,
         l = Math.hypot(x, y, z) || 1;
       return new T3.Vector3(x / l, y / l, z / l);
@@ -326,14 +341,14 @@ function autoT() {
     R0 = d0.melee ? 6 : Math.min(d0.range, 27);
   let b = 1e9;
   for (const e of E) {
-    if (e.dead) continue;
+    if (e.dead || e.oculto) continue;
     const dx = e.x - P.x,
       dz = e.z - P.z,
       d = Math.hypot(dx, dz);
     if (d > R0) continue;
     const sc = d - (e === P.lt ? 2.5 : 0) - (e.st === 'fight' ? 2 : 0);
     if (sc >= b) continue;
-    const y = e.y + 1.2 * e.s - eye(),
+    const y = e.y + (e.ty === 'colosso' ? 0 : 1.2 * e.s) - eye(),
       l = Math.hypot(dx, y, dz) || 1;
     if (ray(W, P.x, eye(), P.z, dx / l, y / l, dz / l, l - 0.4).hit) continue;
     b = sc;
@@ -369,7 +384,17 @@ function fire(fresh) {
       P.vz += v.z * 13;
     }
     for (const e of E) {
-      if (e.dead) continue;
+      if (e.dead || e.oculto) continue;
+      if (e.ty === 'colosso') {
+        const q = gomoPerto(e, P.x, P.y + 1.1, P.z);
+        if (q && q.d < d.melee) {
+          byM = true;
+          hurtE(e, wDmg(g.w), q.i === 0);
+          byM = false;
+          any = true;
+        }
+        continue;
+      }
       const dx = e.x - P.x,
         dz = e.z - P.z,
         l = Math.hypot(dx, dz);

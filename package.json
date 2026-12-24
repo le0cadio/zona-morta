@@ -1,0 +1,9 @@
+{
+  "name": "zona-morta",
+  "private": true,
+  "scripts": {
+    "test": "node --test \"tests/unidade/*.test.js\"",
+    "test:navegador": "python3 tests/navegador/smoke.py && python3 tests/navegador/save.py && python3 tests/navegador/chefes.py && python3 tests/navegador/mapas.py && python3 tests/navegador/coop.py",
+    "formata": "npx prettier@3 --write \"frontend/src/**/*.{js,css}\" \"tests/**/*.js\" \"backend/*.js\""
+  }
+}
