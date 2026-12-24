@@ -57,7 +57,7 @@ const net = (() => {
     if (!c) return;
     if (!out && links.size + pending.size > 12) return c.close();
     const L = { c, code: null, nonce: random(12), ok: false, seen: Date.now(), out, target };
-    const hello = () => raw(L, { t: 'hi', c: me(), n: S.name, x: L.nonce });
+    const hello = () => raw(L, { t: 'hi', c: me(), n: S.name, x: L.nonce, v: VERSAO });
     c.on('open', hello);
     c.on('data', d => { if (!d || typeof d !== 'object' || typeof d.t !== 'string') return; L.seen = Date.now(); Promise.resolve(L.ok ? game(L, d) : greet(L, d)).catch(() => {}); });
     c.on('close', () => drop(L));
@@ -69,7 +69,7 @@ const net = (() => {
   async function greet(L, d) {
     if (d.t === 'hi') {
       if (L.code || !okCode(d.c) || d.c === me() || (L.out && L.target !== d.c)) return L.c.close();
-      L.code = d.c; L.name = cleanName(d.n); L.their = String(d.x).slice(0, 24);
+      L.code = d.c; L.name = cleanName(d.n); L.ver = String(d.v || '').slice(0, 20); L.their = String(d.x).slice(0, 24);
       const f = friend(d.c);
       if (f) raw(L, { t: 'au', h: await proof(f.k, L.their, me()) });
       else if (waiting.has(d.c)) raw(L, { t: 'add' });
@@ -95,6 +95,7 @@ const net = (() => {
     const old = links.get(L.code); if (old && old !== L) old.c.close();
     L.ok = true; links.set(L.code, L);
     if (L.name && f.n !== L.name) { f.n = L.name; store.save(); }
+    if (L.ver !== VERSAO) { tip(L.name + ' está com outra versão. Fechem e abram o jogo os dois.'); window.upd?.checar(); }
     refresh();
   }
   function drop(L) {
@@ -156,7 +157,7 @@ const net = (() => {
   function late() {
     if (mode !== 'play' || !run || run.arena) return null;
     run.coop = true;
-    return { n: run.n, s: run.seed, p: run.pc, e: E.filter(e => !e.dead).map(e => [e.id, e.ty, R2(e.x), R2(e.z), Math.round(e.hp)]), b: W.breaks.map((b, i) => b.dead ? i : -1).filter(i => i >= 0), o: (W.objs || []).map(o => [o.got, ...o.pts.map(p => p.done ? 1 : 0)]), g: run.got, x: extract ? 1 : 0, f: run.b, z: run.pz ? 1 : 0 };
+    return { n: run.n, s: run.seed, p: run.pc, e: E.filter(e => !e.dead).map(e => [e.id, e.ty, R2(e.x), R2(e.z), Math.round(e.hp)]), b: W.breaks.map((b, i) => b.dead ? i : -1).filter(i => i >= 0), o: (W.objs || []).map(o => [o.got, ...o.pts.map(p => p.done ? 1 : 0)]), g: run.got, x: extract ? 1 : 0, f: run.b, z: run.pz ? 1 : 0, c: (W.casas || []).map((h, i) => h.fim ? i : -1).filter(i => i >= 0) };
   }
   function enter(w) {
     begin({ n: w.n, s: w.s, p: w.p, k: 0 });
@@ -164,8 +165,9 @@ const net = (() => {
     for (const e of E) if (!alive.has(e.id)) e.gone = true; else { e.hp = num(alive.get(e.id)[4], 0, 1e6); alive.delete(e.id); }
     for (const a of alive.values()) born({ i: a[0], ty: a[1], x: a[2], z: a[3] });
     for (const i of (w.b || []).slice(0, 200)) { const b = W.breaks[i]; if (b && !b.dead) { b.dead = true; W.g.remove(b.mesh); } }
+    for (const i of (w.c || []).slice(0, 60)) derruba(num(i, 0, 60) | 0, true);
     navGrid(W);
-    (Array.isArray(w.o) ? w.o : []).slice(0, 2).forEach((l, j) => { if (!Array.isArray(l) || !W.objs[j]) return; l.slice(1, 8).forEach((v, i) => { if (v) objHit(j, i, true); }); W.objs[j].got = num(l[0], 0, W.objs[j].need); });
+    (Array.isArray(w.o) ? w.o : []).slice(0, 6).forEach((l, j) => { if (!Array.isArray(l) || !W.objs[j]) return; l.slice(1, 8).forEach((v, i) => { if (v) objHit(j, i, true); }); W.objs[j].got = num(l[0], 0, W.objs[j].need); });
     run.got = num(w.g, 0, 999); run.b = w.f ? 1 : 0; if (w.x) openExit(); if (w.z) pausaDe('O grupo');
   }
   function born(d) { if (!own(ETY, d.ty) || E.length > 90) return; if (run.arena) run.n = num(d.n, 1, 9999) | 0; const e = spawn(d.ty, pos(d.x), pos(d.z), run.n, biomeOf(run.n)); e.id = num(d.i, 0, 9999); e.st = 'fight'; if (isBoss(e)) { run.b = 1; bossIn(e); } }
@@ -202,7 +204,8 @@ const net = (() => {
     if (mine) switch (d.t) {
       case 'prop': if (mode === 'lobby' || mode === 'end') open(d.n, d.k, from); return;
       case 'v': if (vote && d.id === vote.id) { if (d.y) { vote.yes.add(from); tally(); } else cancel(others.get(from).name); } return;
-      case 'wr': { const w = W.worms?.[num(d.i, 0, 2) | 0]; if (w && run?.coop) { if (d.o === 1 && !w.ride && w.stun > 0) { w.ride = from; w.rod = 1; w.stun = 0; w.go = null; } else if (w.ride === from) { w.rod = 0; if (!d.o) { w.ride = ''; w.hp = .55; w.ph = 0; } } } return; }
+      case 'wr': { const w = W.worms?.[num(d.i, 0, 2) | 0]; if (w && run?.coop) { if (d.o === 1 && !w.ride && podeMontar(w)) { w.ride = from; w.rod = 1; w.stun = 0; w.go = null; } else if (w.ride === from) { w.rod = 0; if (!d.o) { w.ride = ''; w.hp = .55; w.ph = 0; } } } return; }
+      case 'ra': if (run?.coop) ligaRadio(); return;
       case 'wh': if (run?.coop) wormHurt(num(d.i, 0, 2) | 0, num(d.d, 0, 3000)); return;
       case 'ws': { const w = W.worms?.[num(d.i, 0, 2) | 0]; if (w && w.ride === from) w.go = Array.isArray(d.g) ? [num(d.g[0], -7, 7), num(d.g[1], 0, 1)] : null; return; }
       case 'h': { if (!run?.coop) return; const e = E.find(e => e.id === d.i); if (e) hitE(e, num(d.d, 0, 3000), !!d.h, false, !!d.m, from); return; }
@@ -225,7 +228,7 @@ const net = (() => {
     switch (d.t) {
       case 'f': { const a = vec(d.a), b = vec(d.b); if (a && b) { trace(...a, ...b); if (own(WEAP, d.k)) { snd.quiet = .35; snd.play(d.k); snd.quiet = 1; if (isHost()) noise(a[0], a[2], WEAP[d.k].noise); } } return; }
       case 'q': { const a = vec(d.a), v = vec(d.v); if (!a || !v) return; const m = buildGun(d.g ? 'dinamite' : 'missil', 2); if (!d.g) m.scale.setScalar(.4); scene.add(m); shots.push({ m, x: a[0], y: a[1], z: a[2], vx: v[0], vy: v[1], vz: v[2], g: d.g ? 16 : 0, l: 4, mine: true, dmg: 0, aoe: num(d.r, 1, 9), fx: 'amigo' }); return; }
-      case 'o': objHit(num(d.j, 0, 1) | 0, num(d.i, 0, 9) | 0, true); return;
+      case 'o': objHit(num(d.j, 0, 5) | 0, num(d.i, 0, 9) | 0, true); return;
       case 'b': { const b = W.breaks[num(d.i, 0, 999) | 0]; if (b && !b.dead) hurtB(b, 1e6, 'remoto'); return; }
       case 'w': if (extract) win(true); return;
       case 'dg': if (P.down) P.dg = d.s ? null : { x: pos(d.x), y: num(d.y, -5, 40), z: pos(d.z) }; return;
@@ -237,10 +240,12 @@ const net = (() => {
     switch (d.t) {
       case 'al': soouAlarme(num(d.n, 0, 99) | 0); return;
       case 'ar': if (boss) { boss.arm = num(d.v, 0, 3) | 0; armaduraFoi(boss); } return;
-      case 'e': if (!Array.isArray(d.a)) return; run.got = num(d.g, 0, 999) | 0; run.bt = d.bt == null ? null : num(d.bt, 0, 999); run.fuga = num(d.fu, 0, 999); if (run.arena && d.at !== undefined) { const wt = d.at < 0 ? null : num(d.at, 0, 60), wave = num(d.aw, 0, 9999) | 0; if (run.wt === null && wt !== null) ondaVencida(run.wave); if (wave > run.wave) toast(wave % 5 === 0 ? 'Onda ' + wave + ': chefe' : 'Onda ' + wave); run.wave = wave; if (run.wt === null || wt === null || Math.abs(run.wt - wt) > .5) run.wt = wt; } if (boss) { boss.arm = num(d.ar, 0, 3) | 0; boss.ks = ['anda', 'mira', 'carga', 'tonto'][d.ks] || 'anda'; } if (Array.isArray(d.w)) d.w.slice(0, 3).forEach((q, i) => { const w = W.worms?.[i]; if (!w || !Array.isArray(q)) return; w.n = [pos(q[0]), num(q[1], -6, 6), pos(q[2]), num(q[3], -1e4, 1e4), null, num(q[5], 0, 2) | 0, num(q[6], 0, 1)]; w.ride = okCode(q[4]) ? q[4] : ''; if (P.ride === i && w.ride && w.ride !== me()) P.ride = null; }); for (const a of d.a.slice(0, 90)) { const e = E.find(e => e.id === a[0]); if (!e || e.dead) continue; e.n = { x: pos(a[1]), y: num(a[2], -2, 30), z: pos(a[3]), w: num(a[4], -1e4, 1e4) }; e.hp = num(a[5], 0, 1e6); e.st = ['idle', 'alert', 'fight'][a[6]] || 'idle'; if (a[7]) e.sw = 1; e.see = a[8] === me(); e.T = e.see ? P : null; } return;
+      case 'e': if (!Array.isArray(d.a)) return; run.got = num(d.g, 0, 999) | 0; run.bt = d.bt == null ? null : num(d.bt, 0, 999); run.fuga = num(d.fu, 0, 999); if (!run.arena) { const p = W.objs?.find(o => o.k === 'radio')?.pts[0]; const v = num(d.df, -1, 999); if (v >= 0 && p) { if (!run.def) toast('Defenda o rádio'); run.def = { t: v, x: p.x, z: p.z }; } else run.def = null; } if (run.arena && d.at !== undefined) { const wt = d.at < 0 ? null : num(d.at, 0, 60), wave = num(d.aw, 0, 9999) | 0; if (run.wt === null && wt !== null) ondaVencida(run.wave); if (wave > run.wave) toast(wave % 5 === 0 ? 'Onda ' + wave + ': chefe' : 'Onda ' + wave); run.wave = wave; if (run.wt === null || wt === null || Math.abs(run.wt - wt) > .5) run.wt = wt; } if (boss) { boss.arm = num(d.ar, 0, 3) | 0; boss.ks = ['anda', 'mira', 'carga', 'tonto', 'salto', 'lanca'][d.ks] || 'anda'; } if (Array.isArray(d.w)) d.w.slice(0, 3).forEach((q, i) => { const w = W.worms?.[i]; if (!w || !Array.isArray(q)) return; w.n = [pos(q[0]), num(q[1], -6, 6), pos(q[2]), num(q[3], -1e4, 1e4), null, num(q[5], 0, 3) | 0, num(q[6], 0, 1)]; w.ride = okCode(q[4]) ? q[4] : ''; if (P.ride === i && w.ride && w.ride !== me()) P.ride = null; }); for (const a of d.a.slice(0, 90)) { const e = E.find(e => e.id === a[0]); if (!e || e.dead) continue; e.n = { x: pos(a[1]), y: num(a[2], -2, 30), z: pos(a[3]), w: num(a[4], -1e4, 1e4) }; e.hp = num(a[5], 0, 1e6); e.st = ['idle', 'alert', 'fight'][a[6]] || 'idle'; if (a[7]) e.sw = 1; e.see = a[8] === me(); e.T = e.see ? P : null; } return;
       case 'k': { const e = E.find(e => e.id === d.i); if (e) killE(e, !!d.h, d.by === me(), !!d.m); return; }
       case 'sp': born(d); return;
-      case 'es': { const a = vec(d.a), v = vec(d.v); if (!a || !v || shots.length > 150) return; const aoe = num(d.r, 0, 9), m = new T3.Mesh(G.ball, glow(aoe ? '#ff5a2e' : '#ff9a4a')); m.scale.setScalar(aoe ? .42 : .16); m.position.set(...a); scene.add(m); shots.push({ m, x: a[0], y: a[1], z: a[2], vx: v[0], vy: v[1], vz: v[2], l: 4, dmg: num(d.d, 0, 400), aoe }); snd.play('enemy'); return; }
+      case 'ch': derruba(num(d.i, 0, 60) | 0, true); return;
+      case 'sl': { const x = pos(d.x), z = pos(d.z); for (let i = 0; i < 14; i++) { const a = i * .449; addFire(x + Math.cos(a) * 4, z + Math.sin(a) * 4, 7, 1.2); } snd.play('boom'); return; }
+      case 'es': { const a = vec(d.a), v = vec(d.v); if (!a || !v || shots.length > 150) return; const aoe = num(d.r, 0, 9), m = new T3.Mesh(G.ball, glow(aoe ? '#ff5a2e' : '#ff9a4a')); m.scale.setScalar(aoe ? .42 : .16); m.position.set(...a); scene.add(m); shots.push({ m, x: a[0], y: a[1], z: a[2], vx: v[0], vy: v[1], vz: v[2], l: 4, dmg: num(d.d, 0, 400), aoe, g: num(d.g, 0, 30) }); snd.play('enemy'); return; }
       case 'm': hurtP(num(d.d, 0, 400), pos(d.x), pos(d.z)); return;
     }
   }
@@ -263,7 +268,7 @@ const net = (() => {
     }
     if (!inParty()) return;
     if ((sendT -= dt) < 0) { sendT = 1 / 12; cast({ t: 'p', l: place(), x: R2(P.x), y: R2(P.y), z: R2(P.z), w: R2(S.cam === 2 ? P.face || 0 : P.yaw), p: R2(P.pitch), r: P.cr ? 1 : 0, i: P.hid ? 1 : 0, d: P.down ? 1 : 0, h: Math.round(P.hp / maxHp() * 100), k: mode === 'lobby' ? '' : gun().w.k, q: gun().w.r, s: P.swing > .8 ? 1 : 0, a: P.gr ? 0 : 1, g: P.drag ? 1 : 0 }); }
-    if (isHost() && run?.coop && mode === 'play' && (snapT -= dt) < 0) { snapT = 1 / 12; const all = snapN++ % 10 === 0; cast({ t: 'e', g: run.got, bt: run.bt == null ? null : Math.ceil(run.bt), fu: Math.ceil(run.fuga || 0), ar: boss?.arm || 0, ks: Math.max(0, ['anda', 'mira', 'carga', 'tonto'].indexOf(boss?.ks)), w: W.worms?.map(w => [R2(w.x), R2(w.y), R2(w.z), R2(w.yaw), w.ride || 0, w.rod ? 2 : w.stun > 0 ? 1 : 0, R2(w.hp)]), aw: run.arena ? run.wave : undefined, at: run.arena ? (run.wt === null ? -1 : R2(run.wt)) : undefined, a: E.filter(e => !e.dead && (all || e.st !== 'idle')).map(e => [e.id, R2(e.x), R2(e.y), R2(e.z), R2(e.yaw), Math.round(e.hp), e.st === 'fight' ? 2 : e.st === 'alert' ? 1 : 0, e.sw > .8 ? 1 : 0, e.see && e.T ? (e.T === P ? me() : e.T.code) : 0]) }); }
+    if (isHost() && run?.coop && mode === 'play' && (snapT -= dt) < 0) { snapT = 1 / 12; const all = snapN++ % 10 === 0; cast({ t: 'e', g: run.got, df: run.def ? Math.ceil(run.def.t) : -1, bt: run.bt == null ? null : Math.ceil(run.bt), fu: Math.ceil(run.fuga || 0), ar: boss?.arm || 0, ks: Math.max(0, ['anda', 'mira', 'carga', 'tonto', 'salto', 'lanca'].indexOf(boss?.ks)), w: W.worms?.map(w => [R2(w.x), R2(w.y), R2(w.z), R2(w.yaw), w.ride || 0, w.rod ? 2 : w.stun > 0 ? 1 : w.brava > 0 ? 3 : 0, R2(w.hp)]), aw: run.arena ? run.wave : undefined, at: run.arena ? (run.wt === null ? -1 : R2(run.wt)) : undefined, a: E.filter(e => !e.dead && (all || e.st !== 'idle')).map(e => [e.id, R2(e.x), R2(e.y), R2(e.z), R2(e.yaw), Math.round(e.hp), e.st === 'fight' ? 2 : e.st === 'alert' ? 1 : 0, e.sw > .8 ? 1 : 0, e.see && e.T ? (e.T === P ? me() : e.T.code) : 0]) }); }
     for (const p of others.values()) {
       if (!here(p) || !p.n) { if (p.ch) p.ch.visible = false; continue; }
       if (!p.ch) { p.ch = buildChar(lookOpts(p.look)); p.tag = label(p.name, '#2f7d3a'); p.tag.scale.multiplyScalar(.42); p.tag.userData.fix = 1; p.tag.position.y = 2.35; p.ch.add(p.tag); scene.add(p.ch); p.x = p.n.x; p.y = p.n.y; p.z = p.n.z; }

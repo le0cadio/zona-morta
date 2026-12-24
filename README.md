@@ -10,14 +10,18 @@ Você entra em uma fase, limpa casas, abre baús, enfrenta o chefe e decide: sai
 
 ## O que já tem
 
-- Fases sem fim em quatro cenários: deserto, submarino, selva e neve
+- Fases sem fim em sete cenários: deserto, submarino, selva, neve, vulcão, pântano e cidade morta
+- Cada fase tem três etapas (explorar, caçar capitães, defender o rádio) antes do chefe
+- Passagens secretas, cofres escondidos e casas que desmoronam
+- A dificuldade se ajusta ao jogador
 - Câmera em 1ª pessoa, 3ª pessoa e vista de cima, com mira automática nesta última
-- 17 armas em cinco raridades, com melhorias que pedem nível e materiais
+- 30 armas em cinco raridades; as fortes só aparecem em fases altas
 - Dois objetivos por fase, além de matar: pintar paredes, sabotar antenas, descobrir segredos, abrir baús
 - Fases com ritmos diferentes: normal, contra o tempo, furtiva e caçada
 - Chefes próprios: o Cavaleiro de Fogo incendeia a selva, a Máquina só se vence fugindo
-- Minhocas gigantes no deserto: canse, suba, aguente o rodeio e monte
-- 17 conquistas, que liberam danças
+- Bichos para domar e montar: minhoca, pantera e urso, cada um de um jeito
+- Inimigos com papéis: espreitador, granadeiro, escudo, capitão e feras de cada cenário
+- 18 conquistas, que liberam danças
 - Cooperativo: adicione amigos por código, entre no mundo deles e joguem a mesma fase
 - Arena em grupo, pausa que vale para todos e resgate de amigos caídos
 - Atualiza sozinho: o jogo procura versão nova a cada 10 minutos e recarrega quando você está na ilha
