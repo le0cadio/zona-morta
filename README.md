@@ -16,9 +16,11 @@ Você entra em uma fase, limpa casas, abre baús, enfrenta o chefe e decide: sai
 - Dois objetivos por fase, além de matar: pintar paredes, sabotar antenas, descobrir segredos, abrir baús
 - Fases com ritmos diferentes: normal, contra o tempo, furtiva e caçada
 - Chefes próprios: o Cavaleiro de Fogo incendeia a selva, a Máquina só se vence fugindo
-- Minhocas gigantes no deserto, que dá para domar e montar
+- Minhocas gigantes no deserto: canse, suba, aguente o rodeio e monte
 - 17 conquistas, que liberam danças
 - Cooperativo: adicione amigos por código, entre no mundo deles e joguem a mesma fase
+- Arena em grupo, pausa que vale para todos e resgate de amigos caídos
+- Atualiza sozinho: o jogo procura versão nova a cada 10 minutos e recarrega quando você está na ilha
 - Ilha com arena de ondas, escalada, pesca, cristais, treino e missões
 - Personagem com roupas e chapéus
 - Progresso salvo no aparelho

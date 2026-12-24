@@ -60,7 +60,7 @@ const shade=(c,f)=>'#'+new T3.Color(c).multiplyScalar(f).getHexString();
 function buildChar(o){ // o: skin, hair, hcol, hat, shirt, pants, det, bag
  const g=new T3.Group,b=G.bev,leg=[],arm=[],sh=shade(o.shirt,.7),pt=shade(o.pants,.65),sk=shade(o.skin,.8);
  for(const s of[-1,1]){const l=new T3.Group;l.position.set(s*.15,.72,0);part(l,b,o.pants,0,-.17,0,.25,.4,.27);bake(l);const k=new T3.Group;k.position.y=-.36;part(k,b,pt,0,.02,-.02,.235,.14,.26);part(k,b,o.pants,0,-.1,0,.22,.24,.24);part(k,b,'#2b2523',0,-.24,-.04,.25,.18,.36);part(k,b,'#151212',0,-.33,-.05,.27,.06,.4);l.add(bake(k));l.userData.k=k;g.add(l);leg.push(l);
-  const a=new T3.Group;a.position.set(s*.39,1.28,0);part(a,b,o.shirt,0,-.08,0,.22,.28,.25);part(a,b,sh,0,-.23,0,.2,.08,.23);part(a,b,o.skin,0,-.33,0,.15,.2,.16);part(a,b,'#33302e',0,-.47,0,.17,.15,.18);g.add(bake(a));arm.push(a)}
+  const a=new T3.Group;a.position.set(s*.39,1.28,0);part(a,b,o.shirt,0,-.08,0,.22,.28,.25);part(a,b,sh,0,-.21,0,.2,.08,.23);bake(a);const f=new T3.Group;f.position.y=-.24;part(f,b,o.skin,0,-.08,0,.15,.22,.16);part(f,b,'#33302e',0,-.23,0,.17,.15,.18);a.add(bake(f));a.userData.k=f;g.add(a);arm.push(a)}
  const body=new T3.Group;g.add(body);part(body,b,o.shirt,0,1.12,0,.6,.5,.36);part(body,b,sh,0,.88,0,.54,.2,.33);part(body,b,'#2b2523',0,.77,0,.57,.09,.36);part(body,b,o.det,0,.77,-.18,.13,.1,.04);part(body,b,o.det,0,1.18,-.18,.26,.16,.03);part(body,b,sh,0,1.37,0,.3,.08,.3);
  for(const s of[-1,1])part(body,b,o.det,s*.2,1.12,-.17,.07,.5,.05);
  if(o.bag){part(body,b,shade(o.det,.85),0,1.1,.28,.44,.5,.22);part(body,b,o.det,0,1.26,.29,.46,.2,.25);part(body,b,'#5b4632',0,1.0,.4,.26,.18,.06);part(body,G.cyl,'#7b6a4a',0,1.42,.28,.13,.46,.13,[0,0,Math.PI/2])}
@@ -73,21 +73,33 @@ function buildChar(o){ // o: skin, hair, hcol, hat, shirt, pants, det, bag
 const lookOpts=L=>{const f=FITS[L.fit]||FITS.recruta;return{skin:SKINS[L.skin],hair:L.hair,hcol:HCOL[L.hc],hat:L.hat,shirt:f[1],pants:f[2],det:f[3],bag:L.bag}};
 function setGun(ch,k,r){const h=ch.userData.hand;free3(h);h.clear();if(k){const q=buildGun(k,r);q.scale.setScalar(1.12);h.add(q)};ch.userData.k=k}
 const mix=(a,b,k)=>a+(b-a)*k;
-// u.ph só avança no chão: no ar a passada para e a perna que estava na frente vira a do salto
-function animChar(ch,sp,dt,cr,pitch=0,air=false,swing=0,vy=0){const u=ch.userData;if(air&&!u.wasAir){u.lead=Math.sin(u.ph)>=0?0:1;u.jr=Math.min(1,sp/5);u.vy=vy}if(u.wasAir&&!air){u.land=1;u.ph=u.lead?Math.PI:0}u.wasAir=air;if(!air)u.ph+=sp*dt*2.25;
- u.air=mix(u.air||0,air?1:0,Math.min(1,dt*(air?16:12)));u.land=Math.max(0,(u.land||0)-dt*4.2);u.vy=mix(u.vy||0,vy,Math.min(1,dt*12));
- const A=u.air,run=Math.min(1,sp/6),a=Math.min(1,sp*.17),t=clamp((6-u.vy)/12,0,1),e=t*t*(3-2*t),J=u.jr||0,L=Math.sin(Math.min(1,u.land)*Math.PI)*.17;
- const d=(cr?-.3:0)*(1-A*.5)-L*(1-A),fold=Math.acos(clamp(1+d/.72,.2,1)),th=[],kn=[];
- for(const i of[0,1]){const f=u.ph+i*Math.PI,g0=Math.sin(f)*a*.85+a*.12+fold,k0=-(a*(.18+1.25*Math.max(0,Math.cos(f)))+fold*2),front=u.lead===i;
-  // subida: joelho da frente alto, perna de trás recolhida. descida: as duas descem e se abrem para pousar
+// O passo segue a direção real do movimento (de lado e de costas também), o quadril desce até o pé tocar o chão
+// e, no ar, a passada para e a perna que estava na frente vira a do salto.
+function animChar(ch,sp0,dt,cr,pitch=0,air=false,swing=0,vy=0){const u=ch.userData,K=v=>Math.min(1,dt*v);u.sp=mix(u.sp||0,sp0,K(11));const sp=u.sp,px=ch.position.x,pz=ch.position.z,ry=ch.rotation.y,dx=px-(u.px??px),dz=pz-(u.pz??pz);u.px=px;u.pz=pz;
+ // direção do movimento em relação ao corpo; de costas, o passo roda ao contrário
+ let rel=u.rel||0;const st=Math.hypot(dx,dz);if(sp>.5&&st>.002&&st<2){let r=Math.atan2(-dx,-dz)-ry;r=Math.atan2(Math.sin(r),Math.cos(r));const back=Math.abs(r)>(u.back>0?1.5:1.95);u.back=back?1:-1;if(back)r-=Math.sign(r)*Math.PI;rel=mix(rel,clamp(r,-1.1,1.1),K(10))}else rel=mix(rel,0,K(8));u.rel=rel;
+ let ty=ry-(u.ry??ry);u.ry=ry;ty=Math.atan2(Math.sin(ty),Math.cos(ty));u.roll=mix(u.roll||0,clamp(ty/Math.max(dt,.004)*.03,-.16,.16)*Math.min(1,sp/5),K(6));
+ if(air&&!u.wasAir){u.lead=Math.sin(u.ph)>=0?0:1;u.jr=Math.min(1,sp/5);u.vy=vy}if(u.wasAir&&!air){u.land=1;u.ph=u.lead?Math.PI:0}u.wasAir=air;if(!air&&sp>.25)u.ph+=dt*(3.6+sp*1.12)*(u.back>0?-1:1);
+ u.air=mix(u.air||0,air?1:0,K(air?16:12));u.land=Math.max(0,(u.land||0)-dt*4.2);u.vy=mix(u.vy||0,vy,K(12));
+ const A=u.air,G1=1-A,a=Math.min(1,sp/3.2),run=clamp((sp-4.2)/3,0,1),t=clamp((6-u.vy)/12,0,1),e=t*t*(3-2*t),up=1-2*e,J=u.jr||0,L=Math.sin(Math.min(1,u.land)*Math.PI)*.17;
+ const fold=Math.acos(clamp(1-(cr?.3:0)/.72-L/.72,.25,1)),amp=a*mix(.5,.88,run),th=[],kn=[];let reach=0;
+ for(const i of[0,1]){const f=u.ph+i*Math.PI,sw=Math.max(0,Math.cos(f)),q=Math.sin(f),front=u.lead===i;
+  const g0=q*amp+a*mix(.06,.2,run)+fold,k0=-(a*(.12+mix(.75,1.55,run)*sw*sw+.16*Math.max(0,q))+fold*2);reach=Math.max(reach,.36*Math.cos(g0)+.36*Math.cos(g0+k0));
   const g1=front?mix(mix(.75,1.3,J),mix(.3,.55,J),e):mix(mix(.5,-.45,J),mix(.12,-.2,J),e),k1=front?mix(-1.35,-.3,e):mix(mix(-1.25,-1.15,J),-.35,e);th[i]=mix(g0,g1,A);kn[i]=mix(k0,k1,A)}
- u.leg.forEach((q,i)=>{q.rotation.set(th[i],0,(i?1:-1)*A*.07);q.userData.k.rotation.x=kn[i];q.position.y=.72+d});
- const s=Math.sin(u.ph)*a,ml=WEAP[u.k]?.melee||u.k==='dinamite',aim=u.k&&!ml,up=1-2*e,fr=aim?1.35+pitch*.8:u.k?.9-swing*1.8+swing*3:-s,fl=aim?1.25+pitch*.8:s;
- u.arm[1].rotation.x=aim?fr:mix(fr,u.k?1.4:-.7+up*.7,A);u.arm[0].rotation.x=aim?fl:mix(fl,.7+up*.7,A);u.arm[0].rotation.z=aim?.45:mix(0,-.5-e*.5,A);u.arm[1].rotation.z=aim||u.k?0:mix(0,.5+e*.5,A);
- const bob=Math.abs(Math.cos(u.ph))*a*.06*(1-A),lean=(cr?-.15:0)-run*.15*(1-A)-A*J*mix(.3,.06,e)-L*.9;
- u.body.position.y=d+bob;u.body.rotation.set(lean,0,0);u.body.scale.y=1+A*Math.abs(up)*.05-L*.25;u.head.position.set(0,1.64+d+bob-L*.2,lean*.75);u.head.rotation.set(pitch*.6+A*up*.1,0,0);for(const q of u.arm){q.position.y=1.28+d+bob;q.position.z=lean*.55}u.hand.position.set(.24,1.12+d+bob+pitch*.3,-.42+lean*.4);u.hand.rotation.x=pitch+(ml?-swing*2+.2:0)}
+ const s=Math.sin(u.ph)*a,hop=run*.07*Math.abs(Math.cos(u.ph)),d=(reach-.72+hop)*G1;
+ u.leg.forEach((q,i)=>{q.rotation.set(th[i],rel*.9*G1,(i?1:-1)*A*.07,'YXZ');q.userData.k.rotation.x=kn[i];q.position.set((i?.15:-.15),.72+d,0)});
+ // correndo sem atirar, a arma desce para a frente do corpo
+ const ml=WEAP[u.k]?.melee||u.k==='dinamite',gun=u.k&&!ml,cy=u.carry=mix(u.carry||0,gun&&sp>6.1&&!u.hot?1:0,K(9)),tw=s*mix(.1,.2,run)*(gun?mix(.45,1,cy):1)*G1;
+ const lean=-(run*.2+a*.05)*G1*(u.back>0?-.4:1)*Math.cos(rel)-(cr?.16:0)-A*J*mix(.3,.06,e)-L*.9,side=(u.roll-rel*.07*a)*G1;
+ const aR=1.35+pitch*.8,aL=1.25+pitch*.8,set=(q,x,z,k)=>{q.rotation.x=x;q.rotation.z=z;q.userData.k.rotation.x=k};
+ if(gun){set(u.arm[1],mix(aR,.62-s*.2,cy),0,mix(0,.75,cy));set(u.arm[0],mix(aL,.8+s*.2,cy),mix(.45,.5,cy),mix(0,.7,cy))}
+ else{const b=mix(.25,1.45,Math.max(run,a*.35)),sw=mix(.65,1,run);set(u.arm[1],mix(u.k?.75-swing*1.8+swing*3-s*.25:-s*sw,u.k?1.3:-.6+up*.7,A),mix(0,u.k?0:.5+e*.5,A),u.k?.35*(1-swing):mix(b,.4,A));set(u.arm[0],mix(s*sw,.7+up*.7,A),mix(0,-.5-e*.5,A),mix(b,.4,A))}
+ const y=d-L*.1*A;u.body.position.y=y;u.body.rotation.set(lean,-tw+rel*.28*G1,side);u.body.scale.y=1+A*Math.abs(up)*.05-L*.2;const sL=Math.sin(lean),sS=Math.sin(side);
+ u.head.position.set(-sS*.9,1.64+y-L*.16-Math.abs(sL)*.1,sL*.95);u.head.rotation.set(pitch*.6+A*up*.1-lean*.35,0,side*.4);
+ u.arm.forEach((q,i)=>{const c=i?.39:-.39;q.position.set(c*Math.cos(tw)-sS*.7,1.28+y+c*sS,sL*.7+c*Math.sin(tw))});
+ u.hand.position.set(mix(.24,.1,cy)-sS*.6,mix(1.12+pitch*.3,.95+Math.abs(s)*.03,cy)+y,mix(-.42,-.4,cy)+sL*.65);u.hand.rotation.set(mix(pitch+(ml?-swing*2+.2:0),-.42,cy),mix(0,.95+s*.08,cy),mix(0,.25,cy),'YXZ')}
 function danceChar(ch,t,id){const u=ch.userData,b=t*7.2,S1=Math.sin(b),C=Math.cos(b),h=Math.abs(S1);const set=(l0,l1,a0,a1,z0,z1,y,ry,rz)=>{u.leg[0].rotation.set(l0,0,0);u.leg[1].rotation.set(l1,0,0);u.arm[0].rotation.set(a0,0,z0);u.arm[1].rotation.set(a1,0,z1);u.body.scale.y=1;for(const q of u.leg){q.position.y=.72;q.userData.k.rotation.x=0;if(y<0){const f=Math.acos(1+Math.max(-.5,y)/.72);q.rotation.x+=f;q.userData.k.rotation.x=-f*2;q.position.y=.72+y}}for(const q of u.arm){q.position.y=1.28+y;q.position.z=0}u.body.position.y=y;u.body.rotation.set(0,ry,rz);u.head.position.set(-rz*.6,1.64+y,0);u.head.rotation.set(0,ry*.6,rz)};
- u.hand.visible=false;
+ u.hand.visible=false;for(const q of u.arm)q.userData.k.rotation.x=.25;for(const q of u.leg)q.position.x=q===u.leg[0]?-.15:.15;
  if(id===0)set(S1*.25,-S1*.25,.9+S1*.4,.9-S1*.4,-.3,.3,-h*.08,S1*.35,S1*.12);
  else if(id===1){const q=Math.round(S1*1.4)/1.4,w=Math.round(C*1.4)/1.4;set(0,0,q>0?1.57:0,q>0?0:1.57,w>0?-1.2:0,w>0?0:1.2,0,q*.5,0)}
  else if(id===2){set(S1*.5,-S1*.5,.2,.2,-1.5,1.5,h*.12,0,0);ch.rotation.y+=.11}
