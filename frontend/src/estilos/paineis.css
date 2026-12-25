@@ -1107,3 +1107,155 @@ input[type='range'] {
 #tr-f p {
   margin: 0 0 6px;
 }
+
+/* celular deitado: todas as janelas com a mesma medida, cartões iguais e linhas centralizadas */
+@media (max-height: 520px) {
+  #panel {
+    width: min(500px, 100%);
+    font-size: 11px;
+    border-radius: 12px;
+  }
+  #panel.small {
+    width: min(280px, 100%);
+  }
+  #panel.vest {
+    width: min(250px, 100%);
+  }
+  #panel.bau {
+    width: min(260px, 100%);
+  }
+  #panel header,
+  #panel.small header {
+    padding: 6px 10px;
+  }
+  #panel h2 {
+    font-size: 15px;
+  }
+  #panel header .x,
+  #panel.small header .x {
+    width: 24px;
+    height: 24px;
+    min-height: 24px;
+    border-radius: 7px;
+  }
+  #panel header .x svg {
+    width: 11px;
+    height: 11px;
+  }
+  #panel .body {
+    padding: 10px;
+    gap: 8px !important;
+  }
+  #panel button {
+    min-height: 26px;
+    padding: 3px 8px;
+    font-size: 11px;
+    border-radius: 7px;
+  }
+  /* a área de toque passa do desenho, para continuar fácil de acertar */
+  #panel .acts button,
+  #panel .duo button {
+    position: relative;
+  }
+  #panel .acts button::after,
+  #panel .duo button::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+  }
+  .cards,
+  .cards.mid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
+  .cards article {
+    flex: 0 0 calc((100% - 32px) / 5);
+    padding: 7px;
+    gap: 2px;
+    border-radius: 8px;
+  }
+  .cards.mid article {
+    flex-basis: 120px;
+  }
+  .cards article img {
+    height: 30px;
+  }
+  .cards article > svg {
+    width: 24px;
+    height: 24px;
+  }
+  #panel h3,
+  .sec,
+  .two h3 {
+    font-size: 12px;
+  }
+  .st {
+    grid-template-columns: 1fr auto;
+    font-size: 9px;
+    line-height: 1.25;
+  }
+  .st i {
+    display: none;
+  }
+  #panel .cards .acts {
+    gap: 5px;
+  }
+  .achs {
+    gap: 8px;
+  }
+  .sws,
+  .opts {
+    justify-content: center;
+    gap: 6px;
+  }
+  .sw {
+    width: 26px;
+  }
+  .tro {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .ti {
+    padding: 5px 7px;
+    gap: 7px;
+    margin-bottom: 5px;
+  }
+  .ti img {
+    width: 44px;
+    height: 24px;
+  }
+  .tq {
+    min-height: 26px;
+    gap: 6px;
+  }
+  .tq input {
+    min-width: 40px;
+  }
+  #tr-f {
+    margin: 0 -10px -10px;
+    padding: 6px 10px 10px;
+  }
+}
+@media (max-height: 520px) and (max-width: 620px) {
+  .cards article {
+    flex-basis: calc((100% - 16px) / 3);
+  }
+}
+
+#panel .body,
+#panel .body * {
+  touch-action: pan-y;
+}
+#panel input[type='range'] {
+  touch-action: none;
+}
+
+@media (max-height: 520px) {
+  #panel .purse {
+    font-size: 11px;
+    white-space: nowrap;
+    flex-wrap: nowrap;
+  }
+}

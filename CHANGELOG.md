@@ -2,6 +2,10 @@
 
 A versão tem quatro números: `lançamento.mundo.feature.fix`. Cada um sobe quando sai aquele tipo de mudança e zera os que vêm depois. A versão aparece no menu de pausa.
 
+## 0.2.0.2 (24/12/2026)
+
+- Tela presa: toques rápidos e arrastos não movem nem ampliam a página. Menus e botões menores, com a mesma medida e centralizados
+
 ## 0.2.0.1 (24/12/2026)
 
 - Defeitos achados pelo testador: arma sumia na troca dentro da fase, cena da queda ficava presa em grupo, apagar duas vezes perdia o progresso, cantos sem alcance dos inimigos, amigo na ilha aparecia como ocupado

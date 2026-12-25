@@ -1155,8 +1155,8 @@ body:not(.touch) #tc {
     --y: max(12px, var(--sat));
     --yb: max(12px, min(20px, var(--sab)));
     --n: max(var(--m), calc(var(--sal) - 8px));
-    --g: 8px;
-    --i: 30px;
+    --g: 6px;
+    --i: 26px;
   }
   .touch #tl {
     left: var(--m);

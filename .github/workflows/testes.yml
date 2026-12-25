@@ -36,3 +36,5 @@ jobs:
         run: python3 tests/navegador/save.py
       - name: Chefes
         run: python3 tests/navegador/chefes.py
+      - name: Toque
+        run: python3 tests/navegador/toque.py
