@@ -8,6 +8,8 @@ Closes #
 
 ## Antes de pedir revisão
 
+- [ ] Escrevi teste para a mudança e `npm test` passou
+- [ ] O agente testador deu OK. Nota: 
 - [ ] Joguei pelo menos uma fase inteira com a mudança
 - [ ] Testei no celular deitado, ou expliquei por que não se aplica
 - [ ] Rodei `python3 tests/navegador/smoke.py`

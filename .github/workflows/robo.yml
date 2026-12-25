@@ -1,0 +1,41 @@
+# O robô joga a cada mudança no jogo e publica a nota no resumo da execução.
+# O parecer completo, com fotos e julgamento, é do agente testador (.claude/agents/testador.md).
+name: Robô
+on:
+  pull_request:
+    paths: ['frontend/**', 'tests/navegador/**']
+  push:
+    branches: [main]
+    paths: ['frontend/**', 'tests/navegador/**']
+  workflow_dispatch:
+    inputs:
+      fases:
+        description: 'Fases, por exemplo 1-3,9'
+        default: '1,5,9,14'
+permissions:
+  contents: read
+jobs:
+  joga:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      FASES: ${{ inputs.fases || '1,5,9,14' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: |
+          pip install playwright
+          playwright install --with-deps chromium
+      - name: Joga e dá nota
+        run: |
+          mkdir -p tests/saida
+          python3 tests/navegador/avalia.py --fases "$FASES" --estilos equilibrado,corredor,agressivo --tentativas 1 --paralelo 4 --minimo 5 --saida tests/saida/robo.md
+      - name: Resumo
+        if: always()
+        run: cat tests/saida/robo.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: robo
+          path: tests/saida
