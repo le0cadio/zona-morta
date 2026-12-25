@@ -77,7 +77,7 @@ function animChar(ch, sp0, dt, cr, pitch = 0, air = false, swing = 0, vy = 0) {
   LE.position.set(-0.135, 0.72 + dq, zq);
   LD.position.set(0.135, 0.72 + dq, zq);
   // correndo sem atirar, a arma desce para a frente do corpo
-  const leva = (u.leva = mix(u.leva || 0, arma && sp > 6.1 && !u.hot ? 1 : 0, K(12))),
+  const leva = (u.leva = mix(u.leva || 0, arma && sp > 6.1 && !u.hot && !u.dz ? 1 : 0, K(12))),
     curta = CURTAS.has(u.k),
     giro = curta
       ? mix(0.25, -s * 0.13 * amp, leva)
@@ -157,9 +157,9 @@ function animChar(ch, sp0, dt, cr, pitch = 0, air = false, swing = 0, vy = 0) {
   if (D > 0.01) {
     const y = mix(LE.position.y, 0.26, D);
     membro(LE, mix(LE.rotation.x, 1.42, D), 0, -0.06 * D);
-    membro(LD, mix(LD.rotation.x, 0.95, D), 0, 0.22 * D);
+    membro(LD, mix(LD.rotation.x, 1.22, D), 0, 0.24 * D);
     LE.position.y = LD.position.y = y;
-    LD.position.y += 0.1 * D;
+    LD.position.y += 0.05 * D;
     u.tronco.position.y = mix(u.tronco.position.y, 0.24, D);
     const volta = mix(0, 0.42 - u.tronco.rotation.x, D);
     u.tronco.rotation.x += volta;

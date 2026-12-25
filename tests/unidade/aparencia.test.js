@@ -126,3 +126,17 @@ test('escolher o corpo dá um visual próprio a quem nunca mexeu e respeita quem
   assert.deepEqual([volta.body, volta.hair, volta.hat], ['m', 'curto', 'bone']);
   assert.deepEqual([meu.body, meu.hat, meu.hair, meu.fit], ['f', 'coroa', 'moicano', 'lava']);
 });
+
+test('a placa da conta de dono é diferente da placa dos amigos', () => {
+  const { roda } = abre();
+  const r = roda(() => {
+    const usa = [];
+    const antigo = letraDeOuro;
+    letraDeOuro = (...a) => (usa.push(a[1]), antigo(...a));
+    const a = placaNome('Ana', false),
+      d = placaNome('Leo', true);
+    letraDeOuro = antigo;
+    return [usa, d.scale.x > a.scale.x, d.position.y > a.position.y];
+  });
+  assert.deepEqual(r, [['Leo'], true, true]);
+});

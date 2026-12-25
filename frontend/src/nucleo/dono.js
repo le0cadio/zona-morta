@@ -16,14 +16,14 @@ const jwkDono = d => ({ kty: 'EC', crv: 'P-256', x: DONO.x, y: DONO.y, ...(d ? {
   emB64 = b => btoa(String.fromCharCode(...new Uint8Array(b))),
   deB64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0)),
   // quem pergunta entra no texto: a resposta dada a um amigo não serve para enganar outro
-  fraseDono = (nonce, para) => new TextEncoder().encode(`zona-morta|${DONO.c}|${para}|${nonce}`);
-async function assinaDono(nonce, para) {
-  return emB64(await crypto.subtle.sign(ASSINA, chaveDono, fraseDono(nonce, para)));
+  fraseDono = (nonce, para, sala = '') => new TextEncoder().encode(`zona-morta|${DONO.c}|${para}|${sala}|${nonce}`);
+async function assinaDono(nonce, para, sala) {
+  return emB64(await crypto.subtle.sign(ASSINA, chaveDono, fraseDono(nonce, para, sala)));
 }
-async function confereDono(s, nonce, para) {
+async function confereDono(s, nonce, para, sala) {
   try {
     const k = await crypto.subtle.importKey('jwk', jwkDono(), CURVA, false, ['verify']);
-    return await crypto.subtle.verify(ASSINA, k, deB64(String(s).slice(0, 200)), fraseDono(nonce, para));
+    return await crypto.subtle.verify(ASSINA, k, deB64(String(s).slice(0, 200)), fraseDono(nonce, para, sala));
   } catch (e) {
     return false;
   }
@@ -66,24 +66,46 @@ async function ativaDono(t) {
 function viraDono() {
   document.body.classList.add('dono');
   encheDono();
-  if (mode !== 'play') recargaDono();
+  if (mode === 'lobby') recargaDono();
   if (me) dress();
 }
-// poções cheias ao entrar na fase e na ilha; no meio da luta elas acabam, como para todos
-function recargaDono() {
-  if (ehDono) S.pots = POTS;
+// Poções cheias na ilha e em cada fase nova; no meio da luta elas acabam, como para todos.
+// Fechar o jogo ou cair e voltar para a mesma fase não enche de novo.
+function recargaDono(fase = '') {
+  if (!ehDono) return;
+  if (!fase || S.cheio !== fase) S.pots = POTS;
+  S.cheio = fase;
 }
+// o que é infinito fica fora do save que se copia: no outro aparelho, a chave devolve tudo
+const semFartura = s => ({
+  ...s,
+  silver: 0,
+  gold: 0,
+  mat: {},
+  am: {},
+  inv: START(),
+  eq: [1],
+  mel: 2,
+  own: [],
+  pots: 0,
+});
 // Só o que se guarda e se gasta fora da luta. Vida, colete, dano, pente e o limite de 10 poções são os de todo mundo.
 const FARTURA = 999999;
 function encheDono() {
   if (!ehDono) return;
+  // o save de outra conta foi aberto neste aparelho: ela não herda nada
+  if (S.code !== DONO.c) {
+    ehDono = false;
+    document.body.classList.remove('dono');
+    return;
+  }
   S.silver = Math.max(S.silver, FARTURA);
   S.gold = Math.max(S.gold, FARTURA);
   for (const k in MATS) S.mat[k] = Math.max(S.mat[k], 9999);
   // cada arma vem na raridade em que ela costuma cair para todos, no nível 1
   for (const k in WEAP)
     if (LEVA(k) && !S.inv.some(w => w.k === k) && !run?.items.some(w => w.k === k)) S.inv.push(newItem(k, raroDe(k)));
-  for (const k in WEAP) if (!WEAP[k].melee && LEVA(k)) S.am[k] = Math.max(S.am[k] || 0, 9999);
+  for (const k in WEAP) if (!WEAP[k].melee && LEVA(k)) S.am[k] = Math.max(S.am[k] || 0, WEAP[k].mag * 3); // o máximo que se leva para a fase
   const tem = new Set(S.own);
   for (const k of [...Object.keys(HATS), ...Object.keys(FITS), ...Object.keys(COSTAS).map(ownC)])
     if (!tem.has(k)) S.own.push(k);

@@ -51,26 +51,34 @@ function fall(e, dt, r, h) {
 // ---------- deslize ----------
 // Correndo, agachar faz deslizar. No ar também vale: o deslize sai na hora em que o pé toca o chão.
 const DESLIZE = 0.8;
-function pedeDeslize(cr) {
-  const novo = cr && !P.crA;
+// l: quanto o analógico está puxado; mx e mz: para onde, já no mundo
+function pedeDeslize(cr, l, mx, mz) {
+  const novo = cr && !P.crA,
+    v = Math.hypot(P.vx, P.vz),
+    // ainda quer correr, e para o mesmo lado em que o corpo vai
+    corre =
+      l > 0.25 &&
+      !!(K.ShiftLeft || K.ShiftRight || inp.runT || J.run) &&
+      v > 4 &&
+      (P.vx * mx + P.vz * mz) / (v * l) > 0.5,
+    livre = P.ride == null && P.leva == null && !P.drag && !P.rev && !inp.aim;
   P.crA = cr;
   if (!cr) P.dzq = 0;
-  else if (
-    novo &&
-    Math.hypot(P.vx, P.vz) > 5.6 &&
-    P.ride == null &&
-    P.leva == null &&
-    !P.drag &&
-    !P.rev &&
-    time > (P.dzE || 0)
-  )
-    P.dzq = 1;
+  else if (novo && corre && livre) {
+    if (time > (P.dzE || 0)) {
+      P.dzq = 1;
+      P.dzx = P.vx / v;
+      P.dzz = P.vz / v;
+    } else inp.crT = false; // acabou de deslizar e continua correndo: não vira agachar parado
+  }
   if (!P.dzq || !P.gr || P.dz > 0) return;
   P.dzq = 0;
-  const v = Math.hypot(P.vx, P.vz) || 1;
+  // no pouso confere de novo: quem soltou ou inverteu o analógico no ar só agacha
+  if (!corre || !livre || P.vx * P.dzx + P.vz * P.dzz < v * 0.5) return;
   P.dz = P.dzT = DESLIZE * (W.slip ? 1.5 : 1);
   P.dzx = P.vx / v;
   P.dzz = P.vz / v;
+  P.dzAr = 0;
   snd.noise(0.5, 1500, 0.16);
   if (mode === 'play') noise(P.x, P.z, 9);
 }
@@ -78,7 +86,9 @@ function pedeDeslize(cr) {
 function deslize(dt, f) {
   if (!(P.dz > 0)) return false;
   P.dz -= dt;
-  if (P.dz <= 0 || !P.gr || P.ride != null) {
+  // um degrau não interrompe; cair de verdade, sim
+  P.dzAr = P.gr ? 0 : P.dzAr + dt;
+  if (P.dz <= 0 || P.dzAr > 0.25 || P.ride != null) {
     fimDeslize();
     return false;
   }
@@ -131,8 +141,13 @@ function updP(dt) {
   if (K.ArrowUp) P.pitch = Math.min(1.4, P.pitch + dt * 1.6);
   if (K.ArrowDown) P.pitch = Math.max(-1.4, P.pitch - dt * 1.6);
   const cr = !!(K.KeyC || inp.crT);
-  pedeDeslize(cr);
-  if (cr) P.cr = true;
+  pedeDeslize(
+    cr,
+    l > 1 ? 1 : l,
+    mx * Math.cos(P.yaw) + mz * Math.sin(P.yaw),
+    -mx * Math.sin(P.yaw) + mz * Math.cos(P.yaw),
+  );
+  if (cr || P.dz > 0) P.cr = true;
   else if (P.cr && !hits(W, P.x, P.y + 0.02, P.z, 0.32, 1.72)) P.cr = false;
   P.run =
     !P.cr &&
@@ -160,7 +175,7 @@ function updP(dt) {
         (W.poca || []).some(l => Math.hypot(l[0] - P.x, l[1] - P.z) < l[2])) &&
         P.y < 0.5),
     sp =
-      (P.drag ? 2.7 : P.cr ? 2.3 : P.run ? 7.8 : inp.aim ? 3 : 4.9) *
+      (P.drag ? 2.7 : P.dzq ? 7.8 : P.cr ? 2.3 : P.run ? 7.8 : inp.aim ? 3 : 4.9) *
       (isM(gun().w.k) ? 1.1 : 1) *
       (wet ? (W.fundo > 0.12 ? 0.8 : 0.65) : 1),
     c = Math.cos(P.yaw),

@@ -29,8 +29,11 @@ function hud() {
   ])
     if ($(i)) $(i).textContent = v;
   $('b-fish').hidden = !S.cesta;
-  $('nb').textContent =
-    run && mode === 'play' ? [...S.inv, ...run.items].filter(w => !P.guns.some(q => q.w.k === w.k)).length || '' : '';
+  $('nb').textContent = ehDono
+    ? ''
+    : run && mode === 'play'
+      ? [...S.inv, ...run.items].filter(w => !P.guns.some(q => q.w.k === w.k)).length || ''
+      : '';
 }
 function live() {
   if (mode === 'title') return;

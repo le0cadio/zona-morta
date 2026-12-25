@@ -103,7 +103,12 @@ function act(a, d = {}) {
         const v = $('fcod').value;
         $('fcod').value = '';
         ativaDono(v);
-      } else net.request($('fcod').value.trim().slice(0, 6));
+      } else
+        net.request(
+          $('fcod')
+            .value.replace(/[^A-Z0-9]/g, '')
+            .slice(0, 6),
+        );
       break;
     case 'fsim':
       net.reply(d.c, true);
@@ -348,6 +353,7 @@ function act(a, d = {}) {
       try {
         loadCode($('cod').value);
         store.cloud = null;
+        ligaDono().then(hud);
         store.save();
         lobby();
         toast('Progresso carregado');
@@ -494,7 +500,9 @@ addEventListener('click', e => {
   if (b && !b.disabled && !b.closest('#pad')) act(b.dataset.a, b.dataset);
 });
 addEventListener('input', e => {
-  if (e.target.id === 'fcod') e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  // código vira maiúsculo; a chave de dono, que também se cola aqui, fica como veio
+  if (e.target.id === 'fcod' && !/^\s*DONO-/.test(e.target.value))
+    e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '');
   if (e.target.id === 'nick') {
     S.name = e.target.value.trim() || 'Recruta';
     if (ehDono) dress();

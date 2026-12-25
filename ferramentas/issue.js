@@ -16,7 +16,7 @@ function parecida(a, b) {
   const x = new Set(limpa(a)),
     y = new Set(limpa(b)),
     comum = [...x].filter(p => y.has(p)).length;
-  return comum >= 2 && comum / Math.min(x.size, y.size) >= 0.6;
+  return comum >= 3 && comum / Math.max(x.size, y.size) >= 0.5;
 }
 module.exports = { parecida };
 

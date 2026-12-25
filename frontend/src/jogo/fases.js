@@ -10,7 +10,7 @@ function lobby(pronto) {
   P.drag = P.rev = null;
   P.ride = null;
   P.rodeo = 0;
-  P.down = 0;
+  P.down = P.dz = P.dzT = P.dzq = 0;
   mode = 'lobby';
   if (!pronto) setMap(seeded(20261224, genLobby));
   recargaDono();
@@ -31,13 +31,14 @@ function lobby(pronto) {
 function phase(n, keep, o = {}) {
   if (mundoDe(n) === 1 || S.max > FASES_M) S.mundo = mundoDe(n);
   P.leva = null;
+  P.dz = P.dzT = P.dzq = 0;
   P.dores = [];
   const bm = biomeOf(n),
     inv = !!bm.inv,
     seed = o.seed ?? newSeed(),
     pc = o.pc || 1;
   keep = keep && !!run;
-  recargaDono();
+  recargaDono(n + '-' + seed);
   if (!keep) {
     guardaVitoria();
     run = { n, silver: 0, gold: 0, items: [], kills: 0, st: {} };

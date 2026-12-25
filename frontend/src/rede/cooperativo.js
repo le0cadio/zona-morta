@@ -1325,6 +1325,8 @@ const net = (() => {
   let provado = false,
     pergunta = null;
   const divino = c => provado && c === DONO.c,
+    // a resposta dada em um grupo não vale em outro
+    salaCom = c => (others.has(c) ? host : ''),
     falaCom = (c, m) => (links.has(c) ? fala(c, m) : to(c, m));
   function vigiaDivino(now) {
     if (me() === DONO.c) return;
@@ -1339,10 +1341,10 @@ const net = (() => {
   async function provaDono(who, d) {
     if (d.t === 'dq') {
       if (!ehDono || typeof d.x !== 'string' || d.x.length > 40) return;
-      return falaCom(who, { t: 'dp', s: await assinaDono(d.x, who) });
+      return falaCom(who, { t: 'dp', s: await assinaDono(d.x, who, salaCom(who)) });
     }
     if (who !== DONO.c || provado || !pergunta) return;
-    if (!(await confereDono(d.s, pergunta.x, me()))) return;
+    if (!(await confereDono(d.s, pergunta.x, me(), salaCom(who)))) return;
     provado = true;
     const p = others.get(who);
     if (p) kill(p); // volta no próximo quadro, já com o nome de ouro

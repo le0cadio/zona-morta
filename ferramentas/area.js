@@ -2,6 +2,7 @@
 //   npm run area                      compara com origin/main e mostra as áreas e os agentes
 //   npm run area -- --roda            também roda os testes
 //   npm run area -- movimento --roda  escolhe a área na mão
+//   npm run area -- online --roda --tudo  inclui a suíte de rede inteira, que leva 9 minutos
 //   npm run area -- --desde <commit>  compara com outro ponto
 const { execFileSync, spawnSync } = require('node:child_process');
 const path = require('node:path');
@@ -62,7 +63,12 @@ if (require.main === module) {
         }
       };
     roda('unidade', 'node', ['--test', ...t.unidade.map(u => `tests/unidade/${u}.test.js`)]);
-    for (const n of ['smoke.py', ...t.navegador]) roda(n, 'python3', ['tests/navegador/' + n]);
+    for (const n of ['smoke.py', ...t.navegador])
+      if (n === 'rede.py' && !a.includes('--tudo'))
+        console.log(
+          'pulei rede.py (9 min): rode só os casos da mudança, python3 tests/navegador/rede.py 1 <parte do nome>',
+        );
+      else roda(n, 'python3', ['tests/navegador/' + n]);
     if (falhou.length) process.exit(1);
   }
 }

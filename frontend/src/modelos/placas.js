@@ -25,9 +25,9 @@ function emojiSprite(e) {
 // nome em cima do jogador; o do dono da conta especial é de ouro
 function placaNome(nome, ouro) {
   const s = label(nome, ouro ? 'ouro' : '#2f7d3a');
-  s.scale.multiplyScalar(ouro ? 0.5 : 0.42);
+  s.scale.multiplyScalar(ouro ? 0.62 : 0.42);
   s.userData.fix = 1;
-  s.position.y = ouro ? 2.45 : 2.35;
+  s.position.y = ouro ? 2.75 : 2.35;
   return s;
 }
 function letraDeOuro(x, txt, y) {
@@ -38,17 +38,40 @@ function letraDeOuro(x, txt, y) {
   g?.addColorStop?.(1, '#fff0a8');
   x.shadowColor = '#ffcf3a';
   x.shadowBlur = 26;
-  x.lineWidth = 9;
+  x.lineJoin = 'round';
+  x.lineWidth = 14;
   x.strokeStyle = '#4a2a00';
   x.strokeText(txt, 256, y, 430);
   x.fillStyle = g;
   x.fillText(txt, 256, y, 430);
+  // coroa em cima do nome
+  x.lineWidth = 8;
+  x.beginPath();
+  for (const [a, b] of [
+    [-52, 66],
+    [-62, 18],
+    [-28, 42],
+    [0, 6],
+    [28, 42],
+    [62, 18],
+    [52, 66],
+  ])
+    x.lineTo(256 + a, b);
+  x.closePath();
+  x.stroke();
+  x.fill();
   x.shadowBlur = 0;
+  x.fillStyle = '#e8432e';
+  for (const a of [-30, 0, 30]) {
+    x.beginPath();
+    x.arc(256 + a, 54, 6, 0, 7);
+    x.fill();
+  }
 }
 function label(txt, bg = '#0d3038', sub = '') {
   const c = document.createElement('canvas');
   c.width = 512;
-  c.height = sub ? 168 : 112;
+  c.height = sub || bg === 'ouro' ? 168 : 112;
   const x = c.getContext('2d');
   const ouro = bg === 'ouro';
   x.fillStyle = bg;
@@ -60,8 +83,8 @@ function label(txt, bg = '#0d3038', sub = '') {
   if (!ouro) x.fill();
   x.fillStyle = '#fff';
   x.textAlign = 'center';
-  x.font = '64px "Lilita One",Impact,sans-serif';
-  if (ouro) letraDeOuro(x, txt, 78);
+  x.font = (ouro ? 84 : 64) + 'px "Lilita One",Impact,sans-serif';
+  if (ouro) letraDeOuro(x, txt, 148);
   else x.fillText(txt, 256, 78, 440);
   if (sub) {
     x.font = '600 36px Rubik,sans-serif';

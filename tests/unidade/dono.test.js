@@ -156,3 +156,56 @@ test('a chave não está no repositório nem vai junto com o save', async () => 
   const src = path.join(__dirname, '../../frontend/src/nucleo/dono.js');
   assert.ok(!/DONO-[\w-]{40}/.test(fs.readFileSync(src, 'utf8')));
 });
+
+test('abrir o save de outra conta no aparelho do dono não enche essa conta', async () => {
+  const { roda } = await comDono();
+  const r = roda(() => {
+    const comum = Object.assign(fresh(), { code: 'ABCDEF', silver: 777, max: 2 });
+    loadCode(btoa(unescape(encodeURIComponent(JSON.stringify(comum)))));
+    store.save();
+    return [ehDono, S.silver, S.inv.length];
+  });
+  assert.deepEqual(r, [false, 777, 2]);
+});
+
+test('o save copiado da conta de dono não leva a riqueza', async () => {
+  const { roda } = await comDono(),
+    codigo = roda(() => ((S.max = 6), saveCode())),
+    outro = abre();
+  const r = outro.roda(c => {
+    loadCode(c);
+    store.save();
+    return [ehDono, S.silver, S.gold, S.mat.nuc, S.inv.length, S.max];
+  }, codigo);
+  assert.deepEqual(r, [false, 0, 0, 0, 2, 6]);
+});
+
+test('arma pegada da mochila na fase vem com a munição que todos podem levar', async () => {
+  const { roda } = await comDono();
+  const r = roda(() => {
+    phase(1, false, { seed: 3 });
+    return S.inv
+      .filter(w => !WEAP[w.k].melee)
+      .filter(w => {
+        const g = stored(w);
+        return g.am + g.res > Math.max(WEAP[w.k].mag * 3, WEAP[w.k].mag + (WEAP[w.k].res || 0));
+      })
+      .map(w => w.k);
+  });
+  assert.deepEqual(r, []);
+});
+
+test('voltar para a mesma fase não enche as poções de novo', async () => {
+  const { roda } = await comDono();
+  const r = roda(() => {
+    phase(1, false, { seed: 3 });
+    S.pots = 2;
+    viraDono();
+    const a = S.pots;
+    phase(1, false, { seed: 3 });
+    const b = S.pots;
+    phase(1, false, { seed: 4 });
+    return [a, b, S.pots];
+  });
+  assert.deepEqual(r, [2, 2, 10]);
+});

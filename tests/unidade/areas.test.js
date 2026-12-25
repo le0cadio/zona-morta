@@ -41,5 +41,6 @@ test('todo arquivo do jogo tem uma área responsável, ou está na lista dos que
 
 test('issue repetida é reconhecida pelo título', () => {
   assert.ok(parecida('Aviso do cofre encosta no texto da missão no celular', 'Aviso do cofre encosta no texto'));
+  assert.ok(!parecida('Convidado que reabre a fase não volta ao grupo', 'Placar do grupo no fim da fase'));
   assert.ok(!parecida('Aviso do cofre encosta no texto da missão', 'Carrinho da escolta passa por dentro de casa'));
 });

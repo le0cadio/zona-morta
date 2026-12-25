@@ -78,6 +78,7 @@ function start(d) {
     document.fonts
       ?.load('40px "Lilita One"')
       .then(() => {
+        if (ehDono) dress();
         if (mode === 'title') {
           setMap(seeded(20261224, genLobby));
         }

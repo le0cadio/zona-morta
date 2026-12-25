@@ -86,6 +86,26 @@ with sync_playwright() as pw:
                 page.wait_for_timeout(200)
                 assert not page.evaluate("$('tr-f').classList.contains('tem')"), (nome, armas, "aviso ficou no fim da lista")
             page.evaluate("saiTroca(); closeP()")
+        # conta de dono: o que ela vê, e o que uma conta comum não vê
+        for dono in (False, True):
+            page.evaluate("d => {act('lobby'); S.code = DONO.c; ehDono = d; if (d) viraDono(); else document.body.classList.remove('dono'); hud(); act('amigos')}", dono)
+            page.wait_for_timeout(200)
+            v = page.evaluate("[$('sv').textContent, $('gd').textContent, !!document.querySelector('#panel i.divino'), !!me.userData.placa]")
+            assert (v == ["∞", "∞", True, True]) if dono else ("∞" not in v[0] and v[2:] == [False, False]), (nome, dono, v)
+            page.evaluate("closeP(); aba = 'mel'; loja()")
+            assert ("∞" in page.evaluate("document.querySelector('#panel .purse').textContent + document.querySelector('#panel .mats').textContent")) == dono, (nome, dono)
+            page.evaluate("closeP(); T = null; abreTroca({code: 'AAAAAA', name: 'Ana'}, 'dono')")
+            n = page.evaluate("document.querySelectorAll('#tr-m input, #tr-m button').length")
+            assert (n == 0) == dono, (nome, dono, "itens na troca", n)
+            page.evaluate("saiTroca(); closeP()")
+        # a chave passa inteira pelo campo do código de amigo, e um código comum continua virando maiúsculo
+        page.evaluate("ehDono = false; window.veio = ''; ativaDono = t => (veio = t); act('amigos')")
+        page.fill("#fcod", "DONO-" + "aB-_9" * 8 + "xYz")
+        page.evaluate("act('addamigo')")
+        assert page.evaluate("veio") == "DONO-" + "aB-_9" * 8 + "xYz", nome
+        page.fill("#fcod", "ab2-cd3")
+        assert page.input_value("#fcod") == "AB2-CD3", nome
+        page.evaluate("closeP()")
         assert not erros, erros
         print(nome + ": textos legíveis, nada tampado")
         page.close()

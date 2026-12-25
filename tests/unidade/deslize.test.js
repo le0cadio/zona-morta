@@ -110,3 +110,71 @@ test('deslizar não atravessa parede', () => {
   });
   assert.equal(r, 0);
 });
+
+test('quem solta ou inverte o analógico no ar pousa sem deslizar', () => {
+  for (const y of [0, 1]) {
+    const r = cena(`() => {
+      inp.jump = true;
+      passa(0.15);
+      inp.crT = true;
+      step(0.05);
+      J.y = ${y};
+      J.run = ${!!y};
+      let n = 0, d = 0;
+      while (!P.gr && n++ < 60) step(0.05);
+      for (let i = 0; i < 10; i++) { step(0.05); if (P.dz > 0) d++; }
+      return d;
+    }`);
+    assert.equal(r, 0);
+  }
+});
+
+test('toque curto no agachar mantém o corpo baixo até o fim do deslize', () => {
+  const r = cena(() => {
+    inp.crT = true;
+    step(0.05);
+    inp.crT = false;
+    let baixo = true;
+    while (P.dz > 0.05) {
+      step(0.05);
+      if (P.dz > 0) baixo = baixo && P.cr;
+    }
+    passa(0.3);
+    return [baixo, P.cr];
+  });
+  assert.deepEqual(r, [true, false]);
+});
+
+test('dá para deslizar na lama, e mudar de fase para o deslize', () => {
+  const r = cena(() => {
+    W.poca = [[P.x, P.z, 60]];
+    passa(0.6);
+    inp.crT = true;
+    step(0.05);
+    const lama = P.dz > 0;
+    act('lobby');
+    return [lama, P.dz > 0];
+  });
+  assert.deepEqual(r, [true, false]);
+});
+
+test('a pose do deslize desce o corpo e volta ao normal', () => {
+  const { roda } = abre();
+  const r = roda(() => {
+    const g = buildChar(lookOpts(S.look)),
+      u = g.userData,
+      y = () => u.tronco.position.y,
+      anda = n => {
+        for (let i = 0; i < n; i++) animChar(g, 8, 0.03, u.dz);
+      };
+    anda(20);
+    const antes = y();
+    u.dz = true;
+    anda(20);
+    const baixo = y();
+    u.dz = false;
+    anda(40);
+    return [antes > 0.45, baixo < 0.32, y() > 0.45];
+  });
+  assert.deepEqual(r, [true, true, true]);
+});

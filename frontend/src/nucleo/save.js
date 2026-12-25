@@ -48,6 +48,7 @@ const fresh = () => ({
   park: 0,
   fish: null,
   cr: null,
+  cheio: '', // última fase em que a conta de dono encheu as poções
   sess: null, // fase e grupo em andamento, para voltar se o celular encerrar o jogo
 });
 // saves da versão 1: armas antigas viram prata, o resto fica
