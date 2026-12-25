@@ -2,6 +2,10 @@
 
 A versão tem quatro números: `lançamento.mundo.feature.fix`. Cada um sobe quando sai aquele tipo de mudança e zera os que vêm depois. A versão aparece no menu de pausa.
 
+## 0.2.7.2 (25/12/2026)
+
+- O grito dos inimigos não tira mais ninguém do grupo, danças voltam a aparecer, válvulas e Máquina seguem certas na troca de dono, feixe das missões mais visível
+
 ## 0.2.7.1 (25/12/2026)
 
 - Quem volta ao grupo pede o estado do mundo até receber, e nunca fica parado na tela de vitória

@@ -868,7 +868,7 @@ function updTita(e, dt, T) {
     case 'grita':
       if (e.kt < 0) {
         vai('anda', rnd(1, 1.6));
-        net.cast({ t: 'gr', x: R2(e.x), z: R2(e.z) });
+        net.cast({ t: 'gri', x: R2(e.x), z: R2(e.z) });
         grito(e.x, e.z);
         cria(D.cria, 2 + (fur ? 1 : 0));
       }

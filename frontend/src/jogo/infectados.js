@@ -181,7 +181,7 @@ function poder2(e, dt, T, d) {
       if (e.see && e.pT < 0) {
         e.pT = 9;
         e.sw = 1;
-        net.cast({ t: 'gr', x: R2(e.x), z: R2(e.z) });
+        net.cast({ t: 'gri', x: R2(e.x), z: R2(e.z) });
         grito(e.x, e.z);
         noise(e.x, e.z, 38);
         for (const o of E) if (!o.dead && o.t && Math.hypot(o.x - e.x, o.z - e.z) < 24) o.furia = time + 6;

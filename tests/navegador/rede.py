@@ -683,8 +683,8 @@ def descongela(x):
 JUNTOS = "net.mates().length===1&&!net.mates()[0].queda"
 
 
-def preparado(br):
-    a, b = dupla(br)
+def preparado(br, n=1):
+    a, b = dupla(br, n)
     for x in (a, b):
         x.ev("P.inv=1e9;run.silver=321;run.items.push({id:S.nid++,k:'akm',r:2,l:3});run.kills=7;void 0")
     dono, conv = (a, b) if a.ev("net.isHost()") else (b, a)
@@ -984,6 +984,71 @@ def dono_dorme_e_o_convidado_assume_o_mundo(br):
     descongela(conv)
     ate(conv, "!net.isHost()&&" + JUNTOS, 40)
     intacto(conv, semente)
+
+
+@caso
+def grito_e_danca_nao_mexem_no_grupo(br):
+    dono, conv, semente = preparado(br, 9)
+    for tipo in ("infectado", "tita"):
+        dono.ev("P.inv=1e9;net.cast({t:'gri',x:P.x,z:P.z})")
+        for _ in range(20):
+            ate(conv, "true")
+        assert conv.ev("net.party()&&run.coop") and dono.ev("net.party()"), "o grito desfez o grupo"
+    # um Gritador de verdade, perto dos dois
+    dono.ev("(()=>{const e=hspawn('gritador',P.x+6,P.z);e.st='fight';e.alT=999;window.gri=0;const c=net.cast;net.cast=m=>{if(m.t==='gri')gri++;return c(m)}})()")
+    ate(dono, "gri>0", 40)
+    for _ in range(20):
+        ate(conv, "true")
+    for x in (dono, conv):
+        ate(x, JUNTOS, 10)
+        intacto(x, semente)
+    for x, o in ((dono, conv), (conv, dono)):
+        x.ev("net.cast({t:'dn',i:1})")
+        ate(o, "[...net.all().values()][0].dance===1", 10)
+
+
+@caso
+def valvulas_com_o_tempo_acabando_e_trocando_de_dono(br):
+    dono, conv, semente = preparado(br, 13)
+    j = "W.objs.findIndex(o=>o.k==='valvula')"
+    antes = "for(const o of W.objs)if(o.k!=='valvula'&&o.e<=W.objs.find(q=>q.k==='valvula').e)o.got=o.need"
+    for x in (dono, conv):
+        x.ev("P.inv=1e9;" + antes)
+    dono.ev(f"ligaValvula({j},0)")
+    ate(conv, f"W.objs[{j}].pts[0].lig", 10)
+    dono.ev(f"W.objs[{j}].jt=.5")
+    for x in (dono, conv):
+        ate(x, f"!W.objs[{j}].pts[0].lig", 15)
+    # duas abertas, o dono dorme, e a terceira abre antes de alguém assumir
+    dono.ev(f"ligaValvula({j},0);ligaValvula({j},1)")
+    ate(conv, f"W.objs[{j}].pts.filter(p=>p.lig).length===2", 10)
+    congela(dono)
+    conv.ev(f"ligaValvula({j},2)")
+    ate(conv, "net.isHost()&&!ui", 40)
+    ate(conv, f"W.objs[{j}].got===3", 10)
+    descongela(dono)
+    ate(dono, f"!net.isHost()&&net.party()&&W.objs[{j}].got===3", 60)
+
+
+@caso
+def maquina_e_ultima_missao_na_troca_de_dono(br):
+    dono, conv, semente = preparado(br)
+    for x in (dono, conv):
+        x.ev("P.inv=1e9")
+    # tudo feito, mas o dono sumiu antes de chamar o chefe
+    congela(dono)
+    conv.ev("run.got=run.need;for(const o of W.objs){o.got=o.need;for(const p of o.pts)p.done=true}")
+    ate(conv, "net.isHost()&&!ui", 40)
+    ate(conv, "run.b===1&&!!boss", 5)
+    descongela(dono)
+    ate(dono, "!net.isHost()&&!!boss&&" + JUNTOS, 60)
+    # a perseguição continua do segundo em que estava
+    conv.ev("boss.dead=true;boss.gone=true;boss=null;run.b=1;bossIn(hspawn('maquina',W.boss[0],W.boss[1]));boss.life=28")
+    ate(dono, "boss&&boss.ty==='maquina'&&run.fuga>0&&run.fuga<=28", 15)
+    congela(conv)
+    ate(dono, "net.isHost()&&!ui", 40)
+    v = dono.ev("boss.life")
+    assert 0 < v <= 28, f"a perseguição voltou para {v}"
 
 
 @caso

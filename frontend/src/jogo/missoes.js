@@ -232,7 +232,7 @@ function novaMissao(k, e, lugar, n, bm) {
     const p = { x, z, y: 0, g, done: false, sel: 0, nT: 5 + i * 3 };
     // feixe de luz por cima dos telhados: dá para achar de longe, mesmo dentro de casa
     if (W.kind !== 'sub')
-      part(g, G.cyl, glow(M.extra ? '#ffc72e' : '#d9b3ff', 0.22), 0, 9, 0, 0.35, 13, 0.35).castShadow = false;
+      part(g, G.cyl, glow(M.extra ? '#ffc72e' : '#d9b3ff', 0.5), 0, 9, 0, 0.8, 13, 0.8).castShadow = false;
     if (M.v === 'circulo') {
       p.a = new T3.Mesh(G.torus, glow(M.extra ? '#ffc72e' : '#7dffcf', 0.9));
       p.p = new T3.Mesh(G.disc, glow(M.extra ? '#ffc72e' : '#7dffcf', 0.35));
@@ -448,13 +448,16 @@ function ligaValvula(j, i, remoto) {
   const f = o.pts.filter(p => !p.lig).length;
   feed(f ? 'Válvula aberta. Faltam ' + f : 'Pressão liberada', '#9be36a');
   // quem conta é sempre o dono do mundo: se dois abrem juntos, cada um acha que ainda falta uma
-  if (!f && !net.guest()) o.pts.forEach((_, q) => objHit(j, q));
+  if (!f) soltaPressao(o);
 }
+const soltaPressao = o => net.guest() || o.pts.forEach((_, q) => objHit(W.objs.indexOf(o), q));
 function updJanela(o, dt) {
   for (const p of o.pts) if (p.lig) p.g.userData.roda.rotation.z += dt * 2;
+  // três abertas sem conclusão: o dono sumiu no meio, e quem assumiu conclui
+  if (o.pts.every(p => p.lig)) return soltaPressao(o);
   if (!(o.jt > 0)) return;
   o.jt -= dt;
-  if (o.jt > 0 || o.pts.every(p => p.lig) || net.guest()) return;
+  if (o.jt > 0 || net.guest()) return;
   net.cast({ t: 'vr', j: W.objs.indexOf(o) });
   fechaValvulas(o);
 }

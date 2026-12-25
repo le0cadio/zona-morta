@@ -852,7 +852,7 @@ const net = (() => {
     const gente = [...others.values()].filter(p => p.code !== host),
       ligados = gente.filter(p => links.has(p.code));
     // dá tempo de os convidados se acharem entre si, e pergunta se alguém ainda fala com o dono
-    for (const p of ligados) raw(links.get(p.code), { t: 'dn', g: gid, h: host });
+    for (const p of ligados) raw(links.get(p.code), { t: 'sd', g: gid, h: host });
     if (ligados.length < gente.length && t < 9000) return;
     if (ligados.length && t < 1500) return;
     const eleito = [me(), ...ligados.map(p => p.code)].sort()[0];
@@ -865,8 +865,7 @@ const net = (() => {
     ep++;
     dormi = foraT = falta = 0;
     abriu = Date.now();
-    vote = null;
-    hideAsk('voto');
+    votoCaiu();
     for (const p of others.values()) if (!links.has(p.code) || p.longe) p.queda ||= Date.now();
     if (run?.coop && mode === 'play') assumeMundo();
     fimReconecta();
@@ -894,13 +893,20 @@ const net = (() => {
       if (!m.fim && m.ride && m.ride !== me() && !links.has(m.ride)) solta3(m);
     }
     run.oc = 0;
+    // a última missão pode ter terminado enquanto ninguém era dono
+    checkBoss();
+  }
+  // a pergunta morre com o dono antigo: avisa, em vez de só sumir
+  function votoCaiu() {
+    if (vote) tip('A votação foi cancelada na troca de dono. Proponha de novo.');
+    vote = null;
+    hideAsk('voto');
   }
   function aceitaDono(L, d) {
     host = d.h;
     ep = num(d.e, 0, 999) | 0;
     dormi = foraT = 0;
-    vote = null;
-    hideAsk('voto');
+    votoCaiu();
     const h = others.get(host);
     if (h && links.has(host)) h.queda = h.longe = 0;
     if (host === L.code) {
@@ -1012,6 +1018,7 @@ const net = (() => {
       ar: boss?.arm,
       ca: carrinho()?.s,
       vl: fotoJanela(),
+      lf: boss?.ty === 'maquina' ? Math.ceil(run.fuga || 0) : undefined,
       c: (W.casas || []).map((h, i) => (h.fim ? i : -1)).filter(i => i >= 0),
     };
   }
@@ -1039,6 +1046,8 @@ const net = (() => {
     if (run.arena) run.wave = num(w.wv, 0, 9999) | 0;
     for (const a of alive.values()) born({ i: a[0], ty: a[1], x: a[2], z: a[3], n: w.n, h: a[4] });
     if (boss && w.ar != null) boss.arm = num(w.ar, 0, 3) | 0;
+    // a Máquina não tem vida: o que conta é o tempo que falta
+    if (boss?.ty === 'maquina' && w.lf > 0) boss.life = run.fuga = num(w.lf, 0, 80);
     for (const i of (w.b || []).slice(0, 200)) {
       const b = W.breaks[i];
       if (b && !b.dead) {
@@ -1137,7 +1146,7 @@ const net = (() => {
       }
       case 'gr':
         return confereGrupo(L, d);
-      case 'dn':
+      case 'sd':
         // um convidado perdeu o dono. Se eu ainda falo com ele, não é hora de trocar
         if (d.g === gid && others.has(from) && d.h === host && !donoFora()) raw(L, { t: 'dk', g: gid });
         else if (d.g === gid && others.has(from) && d.h !== host) raw(L, meuGr());
@@ -1209,7 +1218,10 @@ const net = (() => {
         case 'fq':
           if (Array.isArray(d.l))
             for (const p of others.values())
-              if (p.code !== host) p.queda = d.l.includes(p.code) ? p.queda || Date.now() : 0;
+              if (p.code !== host) {
+                if (d.l.includes(p.code)) p.queda ||= Date.now();
+                else p.queda = p.longe = 0;
+              }
           return;
         case 'end':
           d.x ? sai1(from) : gone(from, 'fechou o mundo');
@@ -1395,7 +1407,7 @@ const net = (() => {
         objHit(num(d.j, 0, 5) | 0, num(d.i, 0, 9) | 0, true);
         return;
       case 'vr':
-        if (from === host) fechaValvulas(W.objs?.[num(d.j, 0, 9) | 0]);
+        if (boss1) fechaValvulas(W.objs?.[num(d.j, 0, 9) | 0]);
         return;
       case 'vv':
         ligaValvula(num(d.j, 0, 9) | 0, num(d.i, 0, 9) | 0, true);
@@ -1561,7 +1573,7 @@ const net = (() => {
       case 'pl':
         pocaLava(pos(d.x), pos(d.z), num(d.d, 1, 4));
         return;
-      case 'gr':
+      case 'gri':
         grito(pos(d.x), pos(d.z));
         return;
       case 'tt':
