@@ -8,7 +8,7 @@ const MISSAO = {
   cargas: { v: 'usar', n: 3, guarda: 2 },
   escolta: { v: 'carrinho', n: 1 },
   cristal: { v: 'tiro', n: 3, hp: 170, guarda: 1 },
-  vazamento: { v: 'circulo', n: 4, t: 4.5, r: 3, st: 'Fechando', guarda: 1 },
+  vazamento: { v: 'circulo', n: 4, t: 4.5, r: 3, st: 'Fechando' },
   ninho: { v: 'tiro', n: 4, hp: 150, solta: 1 },
   sobrev: { v: 'levar', n: 3, guarda: 2 },
   valvula: { v: 'janela', n: 3, t: 75, guarda: 1 },
@@ -170,8 +170,10 @@ const MODELO = {
     part(g, G.box, '#2b464e', 0, 0.15, 0, 0.9, 0.3, 0.9);
     part(g, G.box, '#4a565c', 0, 3.5, 0, 0.9, 0.6, 0.5);
     bake(g);
-    part(g, G.box, glow('#fff2b0'), 0, 3.5, 0.27, 0.75, 0.45, 0.06);
-    part(g, G.cone, glow('#fff2b0', 0.16), 0, 1.9, 2.3, 3.2, 4.4, 3.2, [-0.95, 0, 0]);
+    part(g, G.box, glow('#fff2b0'), 0, 3.5, 0.3, 1.1, 0.75, 0.08);
+    part(g, G.box, glow('#fff2b0'), 0, 3.5, -0.3, 1.1, 0.75, 0.08);
+    part(g, G.cone, glow('#fff2b0', 0.3), 0, 1.9, 2.3, 3.2, 4.4, 3.2, [-0.95, 0, 0]);
+    part(g, G.disc, glow('#fff2b0', 0.35), 0, 0.08, 0, 2.2, 2.2, 1, [-Math.PI / 2, 0, 0]);
   },
   cofre(g) {
     part(g, G.box, '#4a565c', 0, 0.75, 0, 1.5, 1.5, 1.2);
@@ -196,13 +198,13 @@ const emCasa = (x, z) =>
   (W.houses || []).some(h => x > h.x0 - 1.5 && x < h.x1 + 1.5 && z > h.z0 - 1.5 && z < h.z1 + 1.5);
 // duas missões no mesmo lugar confundem: procura outro ponto quando já tem uma colada.
 // `fora` evita o interior das casas, para o que é grande demais
-function longeDasOutras(lugar, i, fora) {
+function longeDasOutras(lugar, i, fora, dist = 4.5) {
   let q = lugar(i);
   for (
     let t = 1;
     t < 18 &&
     ((fora && t < 12 && emCasa(q[0], q[1])) ||
-      W.objs.some(o => o.pts.some(p => Math.hypot(p.x - q[0], p.z - q[1]) < 4.5)));
+      W.objs.some(o => o.pts.some(p => Math.hypot(p.x - q[0], p.z - q[1]) < dist)));
     t++
   )
     q = lugar(i + (t > 5 ? t - 5 : 0));
@@ -216,13 +218,21 @@ function novaMissao(k, e, lugar, n, bm) {
   W.objs.push(o);
   if (M.v === 'carrinho') return criaCarrinho(o, lugar);
   for (let i = 0; i < M.n; i++) {
-    const [x, z] = longeDasOutras(lugar, i, k === 'luz' || k === 'cristal' || k === 'refem' || k === 'preso'),
+    const [x, z] = longeDasOutras(
+        lugar,
+        i,
+        ['luz', 'cristal', 'refem', 'preso'].includes(k),
+        M.r ? M.r * 2 + 2 : 4.5, // os círculos de duas jaulas não podem se encostar
+      ),
       g = new T3.Group();
     MODELO[k](g);
     g.position.set(x, 0, z);
     g.rotation.y = Math.atan2(W.start[0] - x, W.start[1] - z);
     W.g.add(g);
     const p = { x, z, y: 0, g, done: false, sel: 0, nT: 5 + i * 3 };
+    // feixe de luz por cima dos telhados: dá para achar de longe, mesmo dentro de casa
+    if (W.kind !== 'sub')
+      part(g, G.cyl, glow(M.extra ? '#ffc72e' : '#d9b3ff', 0.22), 0, 9, 0, 0.35, 13, 0.35).castShadow = false;
     if (M.v === 'circulo') {
       p.a = new T3.Mesh(G.torus, glow(M.extra ? '#ffc72e' : '#7dffcf', 0.9));
       p.p = new T3.Mesh(G.disc, glow(M.extra ? '#ffc72e' : '#7dffcf', 0.35));
@@ -437,20 +447,38 @@ function ligaValvula(j, i, remoto) {
   if (!remoto) net.cast({ t: 'vv', j, i });
   const f = o.pts.filter(p => !p.lig).length;
   feed(f ? 'Válvula aberta. Faltam ' + f : 'Pressão liberada', '#9be36a');
-  // quem abriu a última conta as três para o grupo
-  if (!f && !remoto) o.pts.forEach((_, q) => objHit(j, q));
+  // quem conta é sempre o dono do mundo: se dois abrem juntos, cada um acha que ainda falta uma
+  if (!f && !net.guest()) o.pts.forEach((_, q) => objHit(j, q));
 }
 function updJanela(o, dt) {
   for (const p of o.pts) if (p.lig) p.g.userData.roda.rotation.z += dt * 2;
   if (!(o.jt > 0)) return;
   o.jt -= dt;
-  if (o.jt > 0 || o.pts.every(p => p.lig)) return;
+  if (o.jt > 0 || o.pts.every(p => p.lig) || net.guest()) return;
+  net.cast({ t: 'vr', j: W.objs.indexOf(o) });
+  fechaValvulas(o);
+}
+function fechaValvulas(o) {
+  if (!o || verbo(o) !== 'janela' || o.got) return;
+  o.jt = 0;
   for (const p of o.pts) {
     p.lig = 0;
     p.g.userData.roda.material = glow('#ff5a3c');
   }
   snd.tone(500, 200, 0.4, 0.12);
   tip('A pressão voltou. Abra as três de novo, mais rápido.');
+}
+// estado das válvulas para quem entra no meio e para o save
+const janela = () => (W?.objs || []).find(o => verbo(o) === 'janela'),
+  fotoJanela = () => (janela() ? [Math.ceil(janela().jt || 0), ...janela().pts.map(p => (p.lig ? 1 : 0))] : undefined);
+function poeJanela(v) {
+  const o = janela();
+  if (!o || !Array.isArray(v) || o.got) return;
+  o.jt = clamp(+v[0] || 0, 0, MISSAO[o.k].t);
+  o.pts.forEach((p, i) => {
+    p.lig = v[i + 1] ? 1 : 0;
+    p.g.userData.roda.material = glow(p.lig ? '#5dff9a' : '#ff5a3c');
+  });
 }
 // ---------- o que acontece ao completar ----------
 function fimMissao(o, p, i, remoto) {

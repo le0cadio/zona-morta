@@ -2,6 +2,10 @@
 
 A versão tem quatro números: `lançamento.mundo.feature.fix`. Cada um sobe quando sai aquele tipo de mudança e zera os que vêm depois. A versão aparece no menu de pausa.
 
+## 0.2.6.1 (25/12/2026)
+
+- Válvulas em grupo: dois abrindo ao mesmo tempo fecham a missão. Cada etapa explica o que fazer, um feixe de luz mostra a missão de longe, holofotes mais visíveis, jaulas separadas e o botão da missão vem antes de baú e passagem
+
 ## 0.2.6.0 (25/12/2026)
 
 - Missões novas: soltar reféns, plantar cargas e escoltar um carrinho no mundo 1, e uma missão própria em cada cenário do mundo 2. A ordem das etapas muda, há um cofre opcional em cada fase, patrulhas acabam com o tempo morto e cada setor do submarino tem a sua cor. A minhoca não ataca quem está escoltando

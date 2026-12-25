@@ -157,7 +157,11 @@ function etapas() {
   snd.play('win');
   pressagio();
   toast('Etapa ' + (e + 1) + ' de 3');
-  tip(nomeEtapa(W.objs.find(o => o.e === e && !o.extra)) + '. Reforços na área.');
+  {
+    // uma missão só na etapa: explica como se faz
+    const L = W.objs.filter(o => o.e === e && !o.extra);
+    tip(L.length === 1 ? OBJ[L[0].k][0] : nomeEtapa(L[0]) + '. Reforços na área.');
+  }
   if (e === 1 && W.objs.some(o => o.extra)) feed('Um cofre apareceu num lugar por onde você já passou', '#ffc72e');
   if (net.guest()) return;
   const L = allFoes(),

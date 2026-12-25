@@ -72,7 +72,7 @@ function findUse() {
           const d = Math.hypot(p.x - P.x, p.z - P.z);
           if (d < 2.2 && P.y < 1.6)
             c(
-              d - 0.5,
+              d - 1.5, // a missão vem antes de baú e passagem
               run.def && o.k === 'radio'
                 ? { t: 'Girar a antena', hot: 1, f: giraAntena }
                 : {

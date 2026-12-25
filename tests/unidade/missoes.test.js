@@ -208,6 +208,8 @@ test('fase guardada no meio das missões volta com carrinho e missões no mesmo 
       const ve = () =>
         JSON.stringify([W.objs.map(o => [o.k, o.got, o.pts.map(p => p.done)]), carrinho() && Math.round(carrinho().s)]);
       const a = ve();
+      const v = janela();
+      if (v && !v.got) ligaValvula(W.objs.indexOf(v), 1);
       store.save();
       const d = JSON.stringify(S);
       lobby();
@@ -220,4 +222,49 @@ test('fase guardada no meio das missões volta com carrinho e missões no mesmo 
     return L;
   });
   assert.deepEqual(r, []);
+});
+
+test('válvulas em grupo: os dois abrem ao mesmo tempo e a missão fecha', () => {
+  const casa = abre(),
+    visita = abre();
+  const prepara = g => {
+    phase(13, false, { seed: 5 });
+    run.coop = true;
+    net.guest = () => g;
+    window.fila = [];
+    net.cast = m => fila.push(m);
+    const j = W.objs.findIndex(o => o.k === 'valvula');
+    for (const q of W.objs) if (q.e < W.objs[j].e) q.got = q.need;
+    ligaValvula(j, 0, g);
+    fila.length = 0;
+    return j;
+  };
+  const j = casa.roda(prepara, false);
+  visita.roda(prepara, true);
+  const abreUma = a => (ligaValvula(a[0], a[1]), JSON.stringify(fila.filter(m => m.t === 'vv')));
+  const x = JSON.parse(casa.roda(abreUma, [j, 1])),
+    y = JSON.parse(visita.roda(abreUma, [j, 2]));
+  const recebe = L => {
+    for (const m of L) ligaValvula(m.j, m.i, true);
+    return W.objs.find(o => o.k === 'valvula').got;
+  };
+  assert.equal(casa.roda(recebe, y), 3);
+  visita.roda(recebe, x);
+  // o convidado recebe a contagem do dono
+  const conta = casa.roda(() => fila.filter(m => m.t === 'o'));
+  assert.equal(conta.length, 3);
+});
+
+test('missão sozinha na etapa explica como se faz', () => {
+  const r = roda(() => {
+    phase(13, false, { seed: 5 });
+    let t = '';
+    const T = tip;
+    tip = s => (t = s);
+    for (const q of W.objs) if (q.e === 0) q.got = q.need;
+    etapas();
+    tip = T;
+    return t;
+  });
+  assert.match(r, /75 segundos/);
 });
