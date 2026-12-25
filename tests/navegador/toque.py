@@ -76,6 +76,26 @@ with sync_playwright() as pw:
     page.wait_for_timeout(500)
     assert page.evaluate("S.pots") == 4, page.evaluate("S.pots")
     confere("três toques rápidos em Comprar")
+    # três dedos: anda, solta o tiro e toca na poção logo em seguida
+    page.evaluate("closeP();phase(1,false,{seed:3});P.inv=1e9;S.pots=9;for(let i=0;i<5;i++)step(.05);hud()")
+    meio = "s=>{const r=document.querySelector(s).getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2]}"
+    fogo, pocao, anda = page.evaluate(meio, "#b-fire"), page.evaluate(meio, "#b-pot"), (120, 300)
+
+    def dedo(tipo, *pontos):
+        cdp.send("Input.dispatchTouchEvent", {"type": tipo, "touchPoints": [{"x": p[0], "y": p[1], "id": i} for i, p in pontos]})
+
+    dedo("touchStart", (0, (120, 330)))
+    dedo("touchMove", (0, anda))
+    for i in range(5):
+        page.evaluate("P.hp=30")
+        dedo("touchStart", (0, anda), (1, fogo))
+        dedo("touchEnd", (1, fogo))
+        dedo("touchStart", (0, anda), (2, pocao))
+        dedo("touchEnd", (2, pocao))
+        page.wait_for_timeout(30)
+    assert page.evaluate("S.pots") == 4, ("poção depois do tiro", page.evaluate("S.pots"))
+    assert page.evaluate("Math.hypot(J.x,J.y)") > 0.3, "o analógico soltou"
+    print("poção logo depois do tiro, andando: ok")
     browser.close()
 
 assert not errors, errors

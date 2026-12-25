@@ -46,6 +46,8 @@ const presa = (() => {
   addEventListener(
     'touchend',
     e => {
+      // com outro dedo na tela não existe zoom por dois toques
+      if (e.touches.length) return;
       const t = Date.now(),
         rapido = t - ult < 350;
       ult = t;

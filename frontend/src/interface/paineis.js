@@ -53,7 +53,7 @@ function panel(t, html, small, k = 'panel') {
   ui = k;
   const p = $('panel');
   p.className = (small ? 'small ' : '') + k;
-  p.innerHTML = `<header><h2>${t}</h2>${['inv', 'loja', 'vest'].includes(k) ? purse() : ''}${small && !['pausa', 'bau', 'quest'].includes(k) ? '' : '<button class="x" data-a="fechar" aria-label="Fechar">' + svg('x') + '</button>'}</header><div class="body">${html}</div>`;
+  p.innerHTML = `<header><h2>${t}</h2>${['inv', 'loja'].includes(k) ? purse() : ''}${small && !['pausa', 'bau', 'quest'].includes(k) ? '' : '<button class="x" data-a="fechar" aria-label="Fechar">' + svg('x') + '</button>'}</header><div class="body">${k === 'vest' ? purse() : ''}${html}</div>`;
   const mesma = !$('wrap').hidden && $('wrap').dataset.k === k;
   $('wrap').dataset.k = k;
   $('wrap').hidden = false;
@@ -79,7 +79,10 @@ function closeP() {
   document.body.classList.remove('menu');
   document.body.dataset.mode = mode;
 }
-const purse = () => `<div class="purse"><span class="sv">${S.silver}</span><span class="gd">${S.gold}</span></div>`;
+// 12345 vira 12,3 mil, para caber em janela estreita
+const curto = v => (v < 1e4 ? v : (v / 1e3).toFixed(v < 1e5 ? 1 : 0).replace('.', ',') + ' mil');
+const purse = () =>
+  `<div class="purse"><span class="sv">${curto(S.silver)}</span><span class="gd">${curto(S.gold)}</span></div>`;
 
 let tR, tS, tC;
 const th = {};

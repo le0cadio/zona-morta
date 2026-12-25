@@ -68,7 +68,9 @@ function ct(k, n = 1, set) {
     if (a.k === k && S.ct[k] >= a.g && !S.ach.includes(a.id)) {
       S.ach.push(a.id);
       S.silver += a.s;
-      toast('Conquista: ' + a.n);
+      // na luta com o chefe o aviso vai para o canto, sem tampar a tela
+      if (mode === 'play' && boss) feed('Conquista: ' + a.n, '#ffd34a');
+      else toast('Conquista: ' + a.n);
       feed('+' + a.s + ' prata', '#ffc72e');
       snd.play('win');
       const d = DANCES.find(d => d.need === S.ach.length);

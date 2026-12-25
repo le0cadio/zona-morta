@@ -2,6 +2,10 @@
 
 A versão tem quatro números: `lançamento.mundo.feature.fix`. Cada um sobe quando sai aquele tipo de mudança e zera os que vêm depois. A versão aparece no menu de pausa.
 
+## 0.2.0.4 (24/12/2026)
+
+- Na queda ninguém fica escondido atrás de ninguém, dinheiro não encosta no título do vestiário, área de toque maior nos botões pequenos
+
 ## 0.2.0.3 (24/12/2026)
 
 - Fases 2, 6 e 7 do mundo 2 um pouco menos duras

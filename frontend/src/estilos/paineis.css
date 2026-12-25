@@ -1244,6 +1244,10 @@ input[type='range'] {
   }
 }
 
+#panel.vest .body > .purse {
+  position: static;
+  justify-self: center;
+}
 #panel .body,
 #panel .body * {
   touch-action: pan-y;
@@ -1257,5 +1261,25 @@ input[type='range'] {
     font-size: 11px;
     white-space: nowrap;
     flex-wrap: nowrap;
+  }
+}
+
+@media (max-height: 520px) {
+  /* desenho pequeno, área de toque grande */
+  #panel header .x,
+  #panel .sw,
+  #panel .ti button {
+    position: relative;
+  }
+  #panel header .x::after,
+  #panel .sw::after,
+  #panel .ti button::after {
+    content: '';
+    position: absolute;
+    inset: -9px;
+  }
+  #panel .sw::after,
+  #panel .ti button::after {
+    inset: -3px;
   }
 }

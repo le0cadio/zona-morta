@@ -89,8 +89,11 @@ function queda(outros = []) {
   const g = new T3.Group(),
     gente = [{ look: S.look, x: 0, z: 0 }];
   for (const look of outros) gente.push({ look, x: 0, z: 0 });
+  // roda o círculo para ninguém ficar atrás de ninguém quando o buraco abre
+  const lado = anguloLivre(P.x, P.z),
+    n = gente.length;
   gente.forEach((q, i) => {
-    const a = (i / gente.length) * 6.283;
+    const a = (i / n) * 6.283 + lado + 1.5 + (n === 2 ? 1.57 : n > 3 ? Math.PI / 2 / n : 0);
     q.x = gente.length > 1 ? Math.sin(a) * 1.35 : 0;
     q.z = gente.length > 1 ? Math.cos(a) * 1.35 : 0;
     q.g = buildChar(lookOpts(q.look));
@@ -204,7 +207,7 @@ function queda(outros = []) {
     fundo,
     x: P.x,
     z: P.z,
-    y: anguloLivre(P.x, P.z),
+    y: lado,
     D: 1 + (gente.length - 1) * 0.12,
     cl: {
       f: scene.fog.clone(),

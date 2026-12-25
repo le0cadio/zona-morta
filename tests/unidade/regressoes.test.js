@@ -26,14 +26,18 @@ for (const n of [1, 2, 3, 4])
       passa(5);
       const antes = cena.gente.length;
       while (cena.t < 11.9) step(0.05);
+      // visto da câmera, ninguém tampa ninguém em cima do buraco
+      const A = cena.y + 1.5,
+        lado = cena.gente.map(q => q.x * Math.cos(A) - q.z * Math.sin(A)).sort((a, b) => a - b),
+        folga = lado.slice(1).every((v, i) => v - lado[i] > 0.6);
       const caindo = cena.gente.filter(q => q.g.position.y < 1.5).length;
       while (cena.t < 15) step(0.05);
       const tunel = cena.gente.filter(q => q.g.visible && q.g.parent).length;
       while (cena.t < 24) step(0.05);
       const lugares = new Set(cena.gente.map(q => q.g.position.x.toFixed(1) + q.g.position.z.toFixed(1))).size;
-      return [antes, caindo, tunel, lugares];
+      return [antes, caindo, tunel, lugares, folga];
     }, n);
-    assert.deepEqual(r, [n, n, n, n]);
+    assert.deepEqual(r, [n, n, n, n, true]);
   });
 
 test('entrar em outra fase durante a cena encerra a cena', () => {
