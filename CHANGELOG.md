@@ -2,6 +2,10 @@
 
 A versão tem quatro números: `lançamento.mundo.feature.fix`. Cada um sobe quando sai aquele tipo de mudança e zera os que vêm depois. A versão aparece no menu de pausa.
 
+## 0.2.0.5 (24/12/2026)
+
+- Nome e roupa mudam na hora para todo o grupo; antes só valiam para quem entrasse depois
+
 ## 0.2.0.4 (24/12/2026)
 
 - Na queda ninguém fica escondido atrás de ninguém, dinheiro não encosta no título do vestiário, área de toque maior nos botões pequenos

@@ -209,6 +209,7 @@ const net = (() => {
       f.n = L.name;
       store.save();
     }
+    raw(L, quemSou()); // pode ter mudado de roupa enquanto conectava
     if (L.ver !== VERSAO) {
       tip(L.name + ' está com outra versão. Fechem e abram o jogo os dois.');
       window.upd?.checar();
@@ -252,6 +253,36 @@ const net = (() => {
     };
     others.set(code, p);
     return p;
+  }
+  // nome e roupa: quem muda avisa na hora, e o boneco é refeito em todos os aparelhos
+  let visu = '',
+    visuT = 0;
+  const quemSou = () => ({ t: 'lk', n: S.name, l: S.look });
+  function anuncia(dt) {
+    if ((visuT -= dt) > 0) return;
+    visuT = 0.3;
+    const v = JSON.stringify(quemSou());
+    if (v === visu) return;
+    visu = v;
+    // amigos conectados recebem direto; quem só está no mesmo grupo recebe pelo dono do mundo
+    for (const L of links.values()) raw(L, quemSou());
+  }
+  function vesteOutro(code, n, l) {
+    const f = friend(code),
+      nome = cleanName(n),
+      p = others.get(code);
+    if (f && f.n !== nome) {
+      f.n = nome;
+      store.save();
+      refresh();
+    }
+    if (!p) return;
+    const look = cleanLook(l);
+    if (p.name === nome && JSON.stringify(p.look) === JSON.stringify(look)) return;
+    p.name = nome;
+    p.look = look;
+    kill(p); // volta no próximo quadro, já com a roupa nova
+    refresh();
   }
   function kill(p) {
     if (p.ch) {
@@ -477,6 +508,12 @@ const net = (() => {
             25,
           );
         return;
+      case 'lk':
+        L.name = cleanName(d.n);
+        vesteOutro(from, d.n, d.l);
+        if (isHost() && others.has(from))
+          for (const c of others.keys()) if (c !== from) raw(links.get(c), { t: 'lkd', c: from, n: d.n, l: d.l });
+        return;
       case 'join':
         if (L.inv && Date.now() - L.inv < 40000) {
           L.inv = 0;
@@ -524,6 +561,9 @@ const net = (() => {
             add(d.c, d.n, d.l);
             feed(others.get(d.c).name + ' entrou', '#9be36a');
           }
+          return;
+        case 'lkd':
+          if (okCode(d.c) && d.c !== me() && others.has(d.c)) vesteOutro(d.c, d.n, d.l);
           return;
         case 'bye':
           if (d.c !== me()) gone(d.c, 'saiu do grupo');
@@ -985,6 +1025,7 @@ const net = (() => {
         for (const f of S.friends) if (!links.has(f.c) && me() < f.c) dial(f.c);
       }
     }
+    if (peer) anuncia(dt);
     if (!inParty()) return;
     if ((sendT -= dt) < 0) {
       sendT = 1 / 12;
