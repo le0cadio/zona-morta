@@ -31,21 +31,28 @@ function placaNome(nome, ouro) {
   return s;
 }
 function letraDeOuro(x, txt, y) {
-  const g = x.createLinearGradient(0, y - 56, 0, y + 12);
-  g?.addColorStop?.(0, '#fffbe0');
-  g?.addColorStop?.(0.45, '#ffd34d');
-  g?.addColorStop?.(0.55, '#e79a12');
-  g?.addColorStop?.(1, '#fff0a8');
+  const ouro = (a, b) => {
+    const g = x.createLinearGradient(0, a, 0, b);
+    for (const [k, c] of [
+      [0, '#ffe98a'],
+      [0.45, '#ffc928'],
+      [0.6, '#e08c00'],
+      [1, '#ffdf6b'],
+    ])
+      g?.addColorStop?.(k, c);
+    return g;
+  };
   x.shadowColor = '#ffcf3a';
   x.shadowBlur = 26;
   x.lineJoin = 'round';
   x.lineWidth = 14;
   x.strokeStyle = '#4a2a00';
   x.strokeText(txt, 256, y, 430);
-  x.fillStyle = g;
+  x.fillStyle = ouro(y - 60, y + 10);
   x.fillText(txt, 256, y, 430);
   // coroa em cima do nome
   x.lineWidth = 8;
+  x.fillStyle = ouro(4, 68);
   x.beginPath();
   for (const [a, b] of [
     [-52, 66],
@@ -84,7 +91,7 @@ function label(txt, bg = '#0d3038', sub = '') {
   x.fillStyle = '#fff';
   x.textAlign = 'center';
   x.font = (ouro ? 84 : 64) + 'px "Lilita One",Impact,sans-serif';
-  if (ouro) letraDeOuro(x, txt, 148);
+  if (ouro) letraDeOuro(x, txt, 142);
   else x.fillText(txt, 256, 78, 440);
   if (sub) {
     x.font = '600 36px Rubik,sans-serif';
