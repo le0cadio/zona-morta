@@ -33,6 +33,8 @@ const legenda = (a, b = '') => {
 // o chefe final do mundo 1 caiu: dá um respiro e começa
 function fimMundo1() {
   run.cena = 4;
+  // anota o grupo agora: daqui a pouco cada aparelho entra na própria cena
+  run.gente = run.coop ? [...net.all().values()].filter(p => net.aqui(p)).map(p => p.look) : [];
   P.inv = 1e9;
   tip('Espere. Tem alguma coisa errada.');
 }
@@ -43,13 +45,40 @@ function comecaQueda() {
   if (P.ride != null) rideOff();
   P.down = 0;
   vence();
+  const gente = run.gente;
   bank(1);
-  S.viu = 1;
-  S.mundo = 2;
+  // quem veio de carona só vê; a queda dele de verdade vem quando chegar à fase 8
+  if (S.max > FASES_M) {
+    S.viu = 1;
+    S.mundo = 2;
+  }
   store.save();
-  queda();
+  queda(gente);
 }
-function queda() {
+// escolhe de que lado filmar: o que tiver menos coisa entre a câmera e o grupo durante todo o giro
+function anguloLivre(x, z) {
+  let m = 1e9,
+    r = P.yaw;
+  for (let i = 0; i < 16; i++) {
+    const y = P.yaw + (i * Math.PI) / 8;
+    let n = i * 0.01;
+    for (let t = 0; t <= 12; t += 2)
+      for (const h of [0.6, 1.6]) {
+        const a = y + 0.5 + t * 0.09;
+        for (const l of [-0.18, 0, 0.18]) {
+          const q = ray(W, x, h, z, -Math.sin(a + l), 0, -Math.cos(a + l), 9);
+          if (q.hit) n += 9 - q.t;
+        }
+      }
+    if (n < m) {
+      m = n;
+      r = y;
+    }
+  }
+  return r;
+}
+// um boneco para cada pessoa que estava na fase
+function queda(outros = []) {
   if (ui) closeP();
   mode = 'cena';
   document.body.dataset.mode = 'cena';
@@ -59,11 +88,11 @@ function queda() {
   P.dance = null;
   const g = new T3.Group(),
     gente = [{ look: S.look, x: 0, z: 0 }];
-  for (const p of net.all().values()) gente.push({ look: p.look, x: 0, z: 0 });
+  for (const look of outros) gente.push({ look, x: 0, z: 0 });
   gente.forEach((q, i) => {
     const a = (i / gente.length) * 6.283;
-    q.x = gente.length > 1 ? Math.sin(a) * 1.5 : 0;
-    q.z = gente.length > 1 ? Math.cos(a) * 1.5 : 0;
+    q.x = gente.length > 1 ? Math.sin(a) * 1.35 : 0;
+    q.z = gente.length > 1 ? Math.cos(a) * 1.35 : 0;
     q.g = buildChar(lookOpts(q.look));
     q.g.rotation.y = P.yaw + i * 0.8;
     g.add(q.g);
@@ -175,7 +204,8 @@ function queda() {
     fundo,
     x: P.x,
     z: P.z,
-    y: P.yaw,
+    y: anguloLivre(P.x, P.z),
+    D: 1 + (gente.length - 1) * 0.12,
     cl: {
       f: scene.fog.clone(),
       h: hemi.intensity,
@@ -215,7 +245,12 @@ function clarao2() {
 }
 // troca a ilha enquanto a tela está branca
 function trocaMundo() {
+  cena.troca = 1;
+  const era = S.mundo;
+  S.mundo = 2;
   setMap(seeded(20261224, genLobby));
+  cena.troca = 0;
+  S.mundo = era;
   dress();
   loadout();
   P.x = 0;
@@ -267,7 +302,7 @@ function updCena(dt) {
       if (f) debate(q.g, t + i);
     });
     const a = c.y + 0.5 + t * 0.09,
-      D = mix(4.2, 6.6, sm(k(7, 11)));
+      D = mix(4.2, 6.6, sm(k(7, 11))) * c.D;
     cam.fov = 52;
     cam.position.set(c.x - Math.sin(a) * D, mix(1.7, 4.4, sm(k(8, 11.6))), c.z - Math.cos(a) * D);
     cam.lookAt(c.x, mix(1.3, 0.6, k(9, 12)) + sobe * 0.5 - cai_ * 0.35, c.z);
@@ -347,9 +382,9 @@ function debate(ch, t) {
   membro(u.arm[0], 1.6 + Math.sin(t * 9) * 0.9, 0, -0.9);
   membro(u.arm[1], 1.6 + Math.cos(t * 9) * 0.9, 0, 0.9);
 }
-function fimCena() {
+// desmonta a cena sem decidir para onde ir
+function tiraCena() {
   const c = cena;
-  if (!c) return;
   cena = null;
   for (const g of [c.g, c.T]) {
     scene.remove(g);
@@ -361,13 +396,13 @@ function fimCena() {
   legenda('');
   P.inv = 1;
   P.shake = 0;
+}
+function fimCena() {
+  if (!cena) return;
+  tiraCena();
   lobby();
   // quem veio de carona no grupo, sem ter chegado à fase 8, volta para o mundo 1
   if (S.max <= FASES_M) {
-    S.mundo = 1;
-    S.viu = 0;
-    store.save();
-    lobby();
     tip('Você viu o que vem depois da fase 8. Chegue até lá para ficar.');
     return;
   }

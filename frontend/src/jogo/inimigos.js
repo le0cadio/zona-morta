@@ -207,7 +207,9 @@ function updE(e, dt) {
         (e.st === 'idle'
           ? a < (T.cr ? 0.8 : 1.05) || (d < 2.4 && !T.cr && Math.hypot(T.vx, T.vz) > 1)
           : a < 1.8 || d < 4) &&
-        !ray(W, e.x, y0, e.z, dx / l, (y1 - y0) / l, dz / l, l - 0.3).hit
+        (!ray(W, e.x, y0, e.z, dx / l, (y1 - y0) / l, dz / l, l - 0.3).hit ||
+          // de perto, um móvel no meio não esconde ninguém
+          (d < 2.7 && Math.abs(T.y - e.y) < 1 && !paredeEntre(W, e.x, e.z, T.x, T.z)))
       )
         s = true;
     }

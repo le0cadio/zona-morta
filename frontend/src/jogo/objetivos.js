@@ -11,7 +11,7 @@ const OBJ = {
   radio: ['Ligue o rádio e defenda', 'Ligar o rádio', 'Rádio'],
 };
 const ETAPAS = ['Explorar', 'Caçar os capitães', 'Defender o rádio'];
-const ETAPAS2 = ['Fechar as fendas', 'Caçar os guardiões', 'Acender o farol'];
+const ETAPAS2 = { fenda: 'Fechar as fendas', guardiao: 'Caçar os guardiões', nucleo: 'Acender o farol' };
 const etapa = () => {
     const l = (W.objs || []).filter(o => o.got < o.need).map(o => o.e);
     return l.length ? Math.min(...l) : 3;

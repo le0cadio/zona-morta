@@ -32,7 +32,7 @@ function amigos() {
       erro: 'Sem conexão com o serviço de amigos',
       duplicado: 'Seu código já está aberto em outra aba ou aparelho',
     }[I.state];
-  const where = l => (l === 'ilha' ? 'na ilha' : l[0] === 'f' ? 'em uma fase' : 'ocupado'),
+  const where = l => (l.startsWith('ilha') ? 'na ilha' : l[0] === 'f' ? 'em uma fase' : 'ocupado'),
     b = (a, c, t, p = '') => `<button ${p} data-a="${a}" data-c="${c}">${t}</button>`;
   panel(
     'Amigos',

@@ -224,10 +224,19 @@ function executa() {
   for (const q of dele.w) {
     const w = { id: S.nid++, k: q.k, r: q.r, l: q.l };
     if (run) {
-      const tem = [...run.items, ...S.inv, ...P.guns.map(g => g.w)].some(o => o.k === w.k);
-      take({ k: 'weapon', v: w });
-      if (!tem && !WEAP[w.k].melee) run.st[w.id] = mk(w, q.a);
-      else if (q.a) balasPara(w.k, q.a);
+      const tem = [...run.items, ...S.inv, ...P.guns.map(g => g.w)].find(o => o.k === w.k);
+      if (!tem) {
+        run.items.push(w);
+        run.st[w.id] = WEAP[w.k].melee ? { w, am: 0, res: 0 } : mk(w, q.a);
+        feed(WEAP[w.k].n + ' na mochila', RAR[w.r].c);
+      } else {
+        // já tem essa arma: fica com o melhor das duas e ganha o valor da pior em prata, como na ilha
+        run.silver += sellVal(w.r > tem.r ? { ...tem } : w);
+        tem.r = Math.max(tem.r, w.r);
+        tem.l = Math.max(tem.l, w.l);
+        feed(WEAP[w.k].n + ' melhorada: ' + RAR[tem.r].n.toLowerCase() + ', nível ' + tem.l, RAR[tem.r].c);
+        if (q.a) balasPara(w.k, q.a);
+      }
     } else {
       S.inv.push(w);
       if (q.a) S.am[w.k] = (S.am[w.k] || 0) + q.a;

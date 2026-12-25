@@ -168,7 +168,7 @@ function phase(n, keep, o = {}) {
   }
 }
 // correção fina de fases que as partidas de teste mostraram fora da curva
-const AJUSTE = { 3: 0.8, 5: 1.1, 8: 0.82 };
+const AJUSTE = { 3: 0.8, 8: 0.82, 14: 0.84, 16: 0.86 };
 const ETY = {
   // mundo 2
   zumbi: { hp: 88, sp: 4.1, r: 30, want: 1.2, k: '', rate: 1.2, dmg: 19, sv: 9 },
@@ -181,7 +181,7 @@ const ETY = {
   reflexo: { hp: 60, sp: 4.4, r: 60, want: 9, k: 'akm', rate: 2, burst: 3, dmg: 6, sv: 4 },
   guardiao: { hp: 330, sp: 4, r: 44, want: 1.6, k: '', rate: 1.5, dmg: 26, sv: 45 },
   cachorro: { hp: 58, sp: 6.8, r: 24, want: 1.2, k: '', rate: 1.2, dmg: 15, sv: 6 },
-  golem: { hp: 720, sp: 4, r: 200, want: 0, k: '', rate: 1, dmg: 42, sv: 120 },
+  golem: { hp: 720, sp: 4, r: 200, want: 0, k: '', rate: 1, dmg: 30, sv: 120 },
   escorpia: { hp: 860, sp: 5, r: 200, want: 0, k: '', rate: 1, dmg: 46, sv: 150 },
   afogado: { hp: 840, sp: 4, r: 200, want: 0, k: '', rate: 1, dmg: 46, sv: 150 },
   viuva: { hp: 820, sp: 6, r: 200, want: 0, k: '', rate: 1, dmg: 44, sv: 150 },

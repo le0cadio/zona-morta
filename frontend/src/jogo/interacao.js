@@ -65,6 +65,7 @@ function findUse() {
       (o, j) =>
         o.e <= etapa() &&
         o.k !== 'fenda' &&
+        !(o.k === 'nucleo' && P.ride != null) &&
         !(o.k === 'nucleo' && P.leva != null) &&
         o.pts.forEach((p, i) => {
           if (p.done || (o.k === 'radio' && run.def && !run.def.fa)) return;
@@ -81,6 +82,7 @@ function findUse() {
             );
         }),
     );
+    if (P.leva != null) c(8, { t: 'Largar o núcleo', f: largaNucleo });
     if (P.leva != null && W.farol && Math.hypot(W.farol.x - P.x, W.farol.z - P.z) < 3.2)
       c(-1, { t: 'Acender com o núcleo', hot: 1, f: entregaNucleo });
     (W.worms || []).forEach((w, i) => {

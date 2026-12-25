@@ -23,7 +23,7 @@ const _k1 = new T3.Color(),
 // quanto o cenário já mudou: um pouco por etapa, tudo com o chefe, e alivia quando ele cai
 const climaAlvo = () => (extract ? 0.3 : boss ? 1 : W.objs ? Math.min(3, etapa()) * 0.16 : 0);
 function updClima(dt) {
-  const c = W.inv ? CLIMA2 : CLIMA[W.kind];
+  const c = W.inv ? clima2(W.bm) : CLIMA[W.kind];
   if (!c || !run || run.arena) return;
   const u = skyMat.uniforms;
   if (!W.cl0)
@@ -102,6 +102,15 @@ function ceuCai(dt) {
   const f = pick(allFoes());
   if (f) lanca2('pd', pedra, f.x + f.vx * 0.5 + rnd(-6, 6), f.z + f.vz * 0.5 + rnd(-6, 6), boss.dm * 0.6);
 }
+// no mundo 2 o céu fica mais escuro e puxa para o vermelho, mas guarda a cor de cada lugar
+const climas2 = {};
+const clima2 = bm =>
+  (climas2[bm.id] ||= {
+    ...CLIMA2,
+    a: '#' + new T3.Color(bm.sky).lerp(new T3.Color('#1c0208'), 0.6).getHexString(),
+    b: '#' + new T3.Color(bm.hor).lerp(new T3.Color('#d8285a'), 0.35).getHexString(),
+    f: '#' + new T3.Color(bm.fog).lerp(new T3.Color('#4a1230'), 0.3).getHexString(),
+  });
 const CENA = {
   selva() {
     if (time < (W.nf || 0) || (W.fires || []).length >= 60) return;

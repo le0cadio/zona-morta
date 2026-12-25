@@ -141,16 +141,60 @@ function freeCell(W, x, z, ok) {
   for (const c of l) if (!ray(W, x, 0.95, z, c[3], 0, c[4], c[0]).hit) return c;
   return null;
 }
+// true quando há parede de verdade no meio; móvel e janela baixa não contam
+function paredeEntre(W, x, z, a, b) {
+  const l = Math.hypot(a - x, b - z) || 0.01;
+  return ray(W, x, 2.7, z, (a - x) / l, 0, (b - z) / l, l).hit;
+}
+// células alcançáveis a partir da entrada, calculadas uma vez por grade
+function miolo(W) {
+  const n = W.nav;
+  if (n.m !== undefined || !W.start) return n.m;
+  const s = (clamp((W.start[1] + W.hz) | 0, 0, n.nz - 1) * n.nx + clamp((W.start[0] + W.hx) | 0, 0, n.nx - 1)) | 0;
+  if (n.bl[s]) return (n.m = null);
+  const m = new Uint8Array(n.nx * n.nz),
+    q = [s];
+  m[s] = 1;
+  for (let h = 0; h < q.length; h++) {
+    const c = q[h],
+      a = c % n.nx;
+    for (const k of [a > 0 ? c - 1 : -1, a < n.nx - 1 ? c + 1 : -1, c - n.nx, c + n.nx])
+      if (k >= 0 && k < m.length && !m[k] && !n.bl[k]) {
+        m[k] = 1;
+        q.push(k);
+      }
+  }
+  return (n.m = m);
+}
 function flow(W, x, z) {
   const { nx, nz, bl, d } = W.nav;
   d.fill(-1);
   let i = clamp((x + W.hx) | 0, 0, nx - 1),
     j = clamp((z + W.hz) | 0, 0, nz - 1);
-  if (bl[j * nx + i]) {
-    const c = freeCell(W, x, z, k => !bl[k]);
+  // canto isolado também conta como bloqueado: o alvo passa a ser a célula ligada ao resto do mapa
+  const m = miolo(W),
+    ok = k => (m ? !!m[k] : !bl[k]);
+  if (!ok(j * nx + i)) {
+    const c = freeCell(W, x, z, ok);
     if (c) {
       i = c[1];
       j = c[2];
+    } else {
+      let D = 1e9;
+      const ci = i,
+        cj = j;
+      for (let a = -5; a < 6; a++)
+        for (let b = -5; b < 6; b++) {
+          const u = ci + a,
+            v = cj + b;
+          if (u < 0 || v < 0 || u >= nx || v >= nz || !ok(v * nx + u)) continue;
+          // prefere a célula do mesmo lado da parede: por cima dos móveis, abaixo do teto
+          const q = a * a + b * b + (paredeEntre(W, x, z, u + 0.5 - W.hx, v + 0.5 - W.hz) ? 100 : 0);
+          if (q >= D) continue;
+          D = q;
+          i = u;
+          j = v;
+        }
     }
   }
   const q = [j * nx + i];

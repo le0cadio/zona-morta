@@ -162,6 +162,8 @@ const rm = o => {
   free3(o);
 };
 function setMap(w, bm) {
+  // qualquer troca de lugar encerra a cena, menos a que ela mesma faz
+  if (cena && !cena.troca) tiraCena();
   if (W) {
     scene.remove(W.g);
     dispose(W);

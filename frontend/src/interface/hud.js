@@ -128,7 +128,7 @@ function live() {
           m.name +
             (m.loc === '' ? '' : m.down ? ': caído' : run.coop && net.mates().includes(m) ? '' : ': fora da fase'),
         );
-    if (run.mut) st.push('Evento: ' + EVENTOS[run.mut][0]);
+    if (run.mut && !boss) st.push('Evento: ' + EVENTOS[run.mut][0]);
     if (run.modo === 'furtivo') st.push('Alertas: ' + (run.al || 0));
     if (P.leva != null) st.push('Carregando um núcleo');
     if (W.fechaT > time - 0.4) st.push('Fechando a fenda: ' + Math.round(W.fecha * 100) + '%');
@@ -205,7 +205,7 @@ function map() {
       q = Math.min(1, 33 / d);
     D(P.x + dx * q, P.z + dz * q, r, c);
   };
-  if (etapa() === 1)
+  if (ativos().some(o => o.k === 'capitao' || o.k === 'guardiao'))
     for (const e of E) if ((e.ty === 'capitao' || e.ty === 'guardiao') && !e.dead) pin(e.x, e.z, '#ffc72e', 1.8);
   for (const t of W.tuneis || [])
     for (const p of t) if (Math.hypot(p[0] - P.x, p[1] - P.z) < 14) D(p[0], p[1], 1, '#c9b8ff');

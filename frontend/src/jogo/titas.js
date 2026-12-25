@@ -445,7 +445,9 @@ function animTita(e, dt) {
   const u = e.g.userData,
     k = e.ks,
     v = e.mv;
-  pisca(e.g, (u.fl || 0) > 0.6);
+  // clarão curto: com arma automática o chefe não pode ficar laranja o tempo todo
+  if ((u.fl || 0) > 0.6 && time > (u.fT || 0)) u.fT = time + 0.34;
+  pisca(e.g, (u.fT || 0) - time > 0.27);
   if (u.eco) {
     u.hot = true;
     u.kick = Math.max(0, (u.kick || 0) - dt * 8);
@@ -702,7 +704,7 @@ function updTita(e, dt, T) {
       for (const f of allFoes()) if (Math.hypot(f.x - e.x, f.z - e.z) < r && f.y < e.y + 2.4) hitT(f, e, e.dm * k);
     },
     cria = (ty, n) => {
-      if (E.filter(o => !o.dead).length > 40) return;
+      if (E.filter(o => !o.dead).length > 24) return;
       for (let i = 0; i < n; i++) {
         const q = spot(W, e.x, e.z, 5),
           o = hspawn(ty, q[0], q[1]);
@@ -735,7 +737,7 @@ function updTita(e, dt, T) {
     for (const b of W.breaks)
       if (b.kind === 'ovo' && !b.dead && time > b.nasce) {
         hurtB(b, 1e5);
-        for (let i = 0; i < 2; i++) {
+        for (let i = 0; i < 2 && E.filter(o => !o.dead).length < 24; i++) {
           const o = hspawn('fera', b.x + rnd(-0.5, 0.5), b.z + rnd(-0.5, 0.5));
           o.ref = 1;
           o.st = 'fight';

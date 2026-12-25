@@ -50,7 +50,7 @@ return{m,passo(dt){m.t+=dt;for(const k of['KeyW','KeyA','KeyS','KeyD','ShiftLeft
   L.sort((a,c)=>d2(a[1],a[2])-d2(c[1],c[2]));al=L.find(l=>!m.presos.some(p=>p.k===l[0]&&Math.hypot(p.x-l[1],p.z-l[2])<1&&m.t-p.t<40))||L[0];
   if(al){m.alvo=al[0];m.al=[+al[1].toFixed(1),+al[2].toFixed(1)];if(!nav)nav=new Int16Array(W.nav.bl.length);if(nav.length!==W.nav.bl.length)nav=new Int16Array(W.nav.bl.length);const s=W.nav.d;W.nav.d=nav;flow(W,al[1],al[2]);W.nav.d=s}}
  let mx=0,mz=0,run_=false;const g=gun(),me_=isM(g.w.k);
- if(al){const d=d2(al[1],al[2]),s=W.nav.d;W.nav.d=nav;let f=d<2.2?[(al[1]-P.x)/(d||1),(al[2]-P.z)/(d||1)]:flowDir(W,P.x,P.z);W.nav.d=s;const pert=al[0]==='defender'?(run.def?.fa?1.2:6):al[0]==='chefe'||al[0]==='capitao'?(me_||!e?1.2:ESTILO==='agressivo'?5:ESTILO==='cauteloso'?20:13):al[0]==='casa'||al[0]==='fenda'||al[0]==='farol'?2.4:.9;if(f&&d>pert){mx=f[0];mz=f[1];run_=!e||al[0]==='fugir'||d>18}else if(!f)m.semRota=(m.semRota||0)+dt}
+ if(al){const d=d2(al[1],al[2]),s=W.nav.d;W.nav.d=nav;let f=d<2.2?[(al[1]-P.x)/(d||1),(al[2]-P.z)/(d||1)]:flowDir(W,P.x,P.z);W.nav.d=s;const pert=al[0]==='defender'?(run.def?.fa?1.2:6):al[0]==='chefe'||al[0]==='capitao'?(me_||!e?1.2:ESTILO==='agressivo'?5:ESTILO==='cauteloso'?20:13):al[0]==='casa'||al[0]==='fenda'||al[0]==='farol'?2.4:.9;if(f&&d>pert){mx=f[0];mz=f[1];run_=!e||al[0]==='fugir'||d>18}else if(!f){m.semRota=(m.semRota||0)+dt;mx=Math.sin(m.t*.9);mz=Math.cos(m.t*.9)}}
  if(e&&al?.[0]!=='fugir'){const d=b;let yaw=Math.atan2(-(e.x-P.x),-(e.z-P.z)),y=e.y+(e.ty==='colosso'?0:1.2*e.s)-eye();const er=Math.sin(m.t*2.3)*.016;P.yaw+=Math.atan2(Math.sin(yaw+er-P.yaw),Math.cos(yaw+er-P.yaw))*Math.min(1,dt*13);P.pitch+=(Math.atan2(y,d)-P.pitch)*Math.min(1,dt*13);const im=e.arm>0||e.ty==='maquina';if(!im&&(me_?d<3.2:d<WEAP[g.w.k].range*.9)&&Math.abs(Math.atan2(Math.sin(yaw-P.yaw),Math.cos(yaw-P.yaw)))<(me_?.7:.12)){inp.fire=true;inp.fresh=true;m.tiros+=dt}
   // anda de lado enquanto luta
   const st=Math.sin(m.t*1.3)>0?1:-1;if(!me_){if(ESTILO==='agressivo'&&d>7){mx=(e.x-P.x)/d;mz=(e.z-P.z)/d}else if(d<16){mx=mx*.15+(e.z-P.z)/d*st*.9;mz=mz*.15-(e.x-P.x)/d*st*.9}else if(d<34){mx=(e.z-P.z)/d*st*.9;mz=-(e.x-P.x)/d*st*.9}if(ESTILO!=='agressivo'&&P.hp<(ESTILO==='cauteloso'?85:55)&&d<30){if(!m.cb||m.t>m.cbT){m.cb=cobertura({x:P.x,z:P.z},e);m.cbT=m.t+4}if(m.cb){const cx=m.cb[0]-P.x,cz=m.cb[1]-P.z,cl=Math.hypot(cx,cz);if(cl>.6){mx=cx/cl;mz=cz/cl}}}if(d<5){mx-=(e.x-P.x)/d;mz-=(e.z-P.z)/d}run_=false}else if(d<12){mx=(e.x-P.x)/d;mz=(e.z-P.z)/d;run_=true}}
@@ -66,7 +66,7 @@ return{m,passo(dt){m.t+=dt;for(const k of['KeyW','KeyA','KeyS','KeyD','ShiftLeft
  for(const q of[...marcas,...acidos])if(d2(q.x,q.z)<q.r+.8){const k=d2(q.x,q.z)||1;mx=(P.x-q.x)/k+.1;mz=(P.z-q.z)/k;run_=true}
  for(const q of aneis){const l=Math.hypot(P.x-q.x,P.z-q.z)-q.r;if(l>0&&l<2.2&&P.gr)K.Space=true}
  const l=Math.hypot(mx,mz);if(l>.05){const c=Math.cos(P.yaw),s=Math.sin(P.yaw);J.x=clamp((mx*c-mz*s)/l,-1,1);J.y=clamp((mx*s+mz*c)/l,-1,1)}else J.x=J.y=0;J.run=run_&&l>.1;
- if(use&&!/baú trancado|Arrombar|passagem|duto|Descer|Montar|Soltar/i.test(use.t)&&!(use.t==='Extrair'&&false)){const u=use.t;if(ultE!==u||m.t%1<dt){ultE=u;m.usos[u]=(m.usos[u]||0)+1;use.f()}}
+ if(use&&!/baú trancado|Largar o|Arrombar|passagem|duto|Descer|Montar|Soltar/i.test(use.t)&&!(use.t==='Extrair'&&false)){const u=use.t;if(ultE!==u||m.t%1<dt){ultE=u;m.usos[u]=(m.usos[u]||0)+1;use.f()}}
 }}}'''
 
 # quando fica sem caminho, guarda o desenho do chão em volta ('#' é bloqueado) para achar o defeito

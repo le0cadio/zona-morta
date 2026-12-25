@@ -35,7 +35,7 @@ function comTinta(f) {
 }
 const CEU2 = {
   deserto: ['#0b1230', '#4a7bd8', '#22345f', '#b9ccff', 'Deserto de Vidro', 100],
-  sub: ['#1a0b06', '#6a3a1c', '#3a2416', '#ffd9b0', 'Naufrágio Seco', 58],
+  sub: ['#1a0b06', '#6a3a1c', '#3a2416', '#ffd9b0', 'Naufrágio Vermelho', 58],
   selva: ['#1c0820', '#b04a8a', '#4a2446', '#ffc4ec', 'Selva Podre', 82],
   neve: ['#1a0c08', '#a8653a', '#46291c', '#ffd2ac', 'Neve de Cinzas', 84],
   vulcao: ['#06222c', '#3fd0e6', '#1c5866', '#c4f6ff', 'Vulcão Congelado', 84],
@@ -102,6 +102,17 @@ const PISTAS = [
 // ---------- missões do mundo 2 ----------
 // Fendas: ficar dentro do círculo até fechar. Enquanto abertas, saem inimigos delas.
 // Núcleos: em vez de defender um lugar, você atravessa o mapa carregando algo que te deixa lento.
+// [fendas, guardiões, núcleos]: em que etapa cada missão entra
+const ORDEM2 = [
+  [0, 1, 2],
+  [1, 0, 2],
+  [2, 0, 1],
+  [0, 2, 1],
+  [1, 2, 0],
+  [2, 1, 0],
+  [1, 0, 2],
+  [0, 2, 1],
+];
 function makeObjs2(n, bm) {
   const longe = shuffle(W.spawns.slice()).filter(
       c => Math.hypot(c[0] - W.start[0], c[1] - W.start[1]) > 20 && Math.hypot(c[0] - W.boss[0], c[1] - W.boss[1]) > 10,
@@ -115,8 +126,10 @@ function makeObjs2(n, bm) {
       const c = longe[i % longe.length];
       return spot(W, c[0], c[1], W.kind === 'sub' ? 2 : 3);
     };
+  // a ordem das etapas muda de fase para fase
+  const [ef, eg, en] = ORDEM2[baseDe(n) - 1];
   W.objs = [];
-  const f = novo('fenda', 3, 0);
+  const f = novo('fenda', 3, ef);
   for (let i = 0; i < 3; i++) {
     const [x, z] = lugar(i),
       g = new T3.Group(),
@@ -139,12 +152,12 @@ function makeObjs2(n, bm) {
     W.g.add(g);
     f.pts.push({ x, z, y: 0, g, done: false, sel: 0, a, p, nT: 4 + i * 3 });
   }
-  const cap = novo('guardiao', n % 8 < 3 ? 1 : 2, 1);
+  const cap = novo('guardiao', n % 8 < 3 ? 1 : 2, eg);
   for (let i = 0; i < cap.need; i++) {
     const [x, z] = lugar(3 + i);
     spawn('guardiao', x, z, n, bm);
   }
-  const c = novo('nucleo', 3, 2);
+  const c = novo('nucleo', 3, en);
   for (let i = 0; i < 3; i++) {
     const [x, z] = lugar(5 + i),
       g = new T3.Group();
@@ -171,7 +184,7 @@ function updInv(dt) {
   if (!W.inv || !W.objs) return;
   const j = W.objs.findIndex(o => o.k === 'fenda'),
     F = W.objs[j];
-  if (F && etapa() === 0)
+  if (F && etapa() === F.e)
     F.pts.forEach((p, i) => {
       if (p.done) return;
       const d = Math.hypot(P.x - p.x, P.z - p.z),
@@ -224,7 +237,7 @@ function updInv(dt) {
       }
     }
   }
-  if (P.leva != null && (P.down || etapa() !== 2)) largaNucleo();
+  if (P.leva != null && (P.down || !ativos().some(o => o.k === 'nucleo'))) largaNucleo();
 }
 function pegaNucleo(i) {
   const o = W.objs.find(o => o.k === 'nucleo');

@@ -20,7 +20,7 @@ function sequencia() {
   const v = Math.min(12, P.sq);
   run.silver += v;
   feed(SEQ[Math.min(P.sq, SEQ.length - 1)] + ': +' + v + ' prata', '#ffd34a');
-  if (P.sq > 2) toast(SEQ[Math.min(P.sq, SEQ.length - 1)] + '!');
+  if (P.sq > 2 && !boss) toast(SEQ[Math.min(P.sq, SEQ.length - 1)] + '!');
   const f = 440 * Math.pow(1.122, Math.min(P.sq, 10));
   snd.tone(f, f * 1.5, 0.16, 0.1, 'triangle');
   ct('combo', P.sq, 1);

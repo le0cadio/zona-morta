@@ -279,9 +279,7 @@ async function protegeSave(feito) {
 }
 // recomeça do zero, mas mantém quem você é: nome, código, amigos e ajustes
 function resetaSave() {
-  try {
-    localStorage.setItem(store.key + '-antes', JSON.stringify(S));
-  } catch (e) {}
+  guardaAntes(S);
   const a = S;
   S = fresh();
   for (const k of ['name', 'code', 'friends', 'gfx', 'cam', 'sens', 'snd', 'mus']) S[k] = a[k];
@@ -289,6 +287,14 @@ function resetaSave() {
   store.save();
   try {
     localStorage.setItem(store.key + '-copia', JSON.stringify(S));
+  } catch (e) {}
+}
+// guarda o que foi apagado, mas nunca troca um progresso maior por um menor
+function guardaAntes(s) {
+  try {
+    const v = JSON.parse(localStorage.getItem(store.key + '-antes') || 'null');
+    if (!v || s.max > v.max || (s.max === v.max && s.silver >= v.silver))
+      localStorage.setItem(store.key + '-antes', JSON.stringify(s));
   } catch (e) {}
 }
 const temAntes = () => {
@@ -301,9 +307,12 @@ const temAntes = () => {
 function desfazReset() {
   const d = migrate(JSON.parse(localStorage.getItem(store.key + '-antes')));
   if (!d) return false;
+  const agora = S;
   S = d;
   store.save();
+  // o que estava valendo vai para o lugar do recuperado: dá para voltar atrás
   localStorage.removeItem(store.key + '-antes');
+  if (agora.max > 1 || agora.t > 0) guardaAntes(agora);
   return true;
 }
 addEventListener('pagehide', () => S.t && store.save());

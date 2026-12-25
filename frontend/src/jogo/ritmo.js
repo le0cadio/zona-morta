@@ -105,7 +105,7 @@ const refTipos = () =>
       ];
 function ligaRadio() {
   if (net.guest()) return net.host({ t: 'ra' });
-  if (run.def || etapa() !== 2) return;
+  if (run.def || etapa() !== 2 || W.inv) return;
   const p = W.objs.find(o => o.k === 'radio').pts[0];
   const T = Math.min(85, 45 + run.n * 5);
   run.def = { t: T, T, x: p.x, z: p.z, w: 3, q: 0, fa: 0 };
@@ -155,7 +155,7 @@ function etapas() {
   snd.play('win');
   pressagio();
   toast('Etapa ' + (e + 1) + ' de 3');
-  tip((W.inv ? ETAPAS2 : ETAPAS)[e] + '. Reforços na área.');
+  tip((W.inv ? ETAPAS2[W.objs.find(o => o.e === e).k] : ETAPAS[e]) + '. Reforços na área.');
   if (net.guest()) return;
   const L = allFoes(),
     c = W.spawns.filter(c => L.every(f => Math.hypot(c[0] - f.x, c[1] - f.z) > 32));

@@ -304,7 +304,7 @@ function act(a, d = {}) {
       toast('Mundo ' + S.mundo);
       break;
     case 'pulacena':
-      if (cena) {
+      if (cena && mode === 'cena') {
         if (cena.lado !== 2) trocaMundo();
         fimCena();
       }

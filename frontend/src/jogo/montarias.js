@@ -74,9 +74,9 @@ function rayWorm(ox, oy, oz, v, max) {
 const MONTA = {
     pantera: { n: 'Pantera', t: 1.75, v: 300, a: 0.75, d: 18, f: 1 },
     urso: { n: 'Urso', t: 1.7, v: 420, a: 1.05, d: 24 },
-    lacraia: { n: 'Lacraia gigante', t: 2, v: 460, a: 0.85, d: 15, f: 1 },
-    aranha: { n: 'Aranha gigante', t: 2.3, v: 440, a: 1.35, d: 14, f: 1 },
-    cervo: { n: 'Cervo morto', t: 1.6, v: 480, a: 1.45, d: 16 },
+    lacraia: { n: 'Lacraia gigante', t: 2, v: 460, a: 0.85, d: 9, f: 1 },
+    aranha: { n: 'Aranha gigante', t: 2.3, v: 440, a: 1.35, d: 9, f: 1 },
+    cervo: { n: 'Cervo morto', t: 1.6, v: 480, a: 1.45, d: 10 },
   },
   nomeW = w => (w.tipo ? MONTA[w.tipo].n : 'Minhoca'),
   podeMontar = w => w.stun > 0 || (w.tipo === 'pantera' && !w.brava);
@@ -307,6 +307,7 @@ function rideOn(i) {
   const w = W.worms[i];
   if (!w || w.ride || P.ride != null || !podeMontar(w)) return;
   soltar();
+  if (P.leva != null) largaNucleo();
   P.ride = i;
   P.rodeo = 8;
   P.bal = rnd(-0.15, 0.15);
