@@ -53,7 +53,7 @@ class Aparelho:
         self.ctx.add_init_script(
             "window.ZM_PEER={host:'127.0.0.1',port:9102,path:'/',secure:false,config:{iceServers:[]}};"
             # guarda as conexões para o teste poder cortar
-            "window.cabos=[];const R=RTCPeerConnection;window.RTCPeerConnection=function(...a){const p=new R(...a);cabos.push(p);return p};"
+            "window.cabos=[];const R=RTCPeerConnection;window.RTCPeerConnection=function(...a){const p=new R(...a);cabos.push(p);if(window.SEMREDE)setTimeout(()=>p.close());return p};"
             "window.RTCPeerConnection.prototype=R.prototype;"
         )
         self.page = None
@@ -941,6 +941,114 @@ def dono_some_e_da_para_seguir_sozinho(br):
     n = conv.ev("run.got")
     conv.ev("hurtE(E.find(e=>!e.dead),1e5)")
     assert conv.ev("run.got") == n + 1, "o tiro não contou"
+
+
+INIMIGOS = "JSON.stringify(E.filter(e=>!e.dead&&!e.gone).map(e=>[e.id,e.ty]).sort((a,b)=>a[0]-b[0]))"
+
+
+def iguais(a, b):
+    """Os dois veem os mesmos inimigos. Compara várias vezes, porque a luta continua enquanto se olha."""
+    for _ in range(200):
+        ate(a, "true")
+        x, y = a.ev(INIMIGOS), b.ev(INIMIGOS)
+        if x == y:
+            return
+    raise AssertionError(f"inimigos diferentes: {x} | {y}")
+
+
+@caso
+def dono_dorme_e_o_convidado_assume_o_mundo(br):
+    dono, conv, semente = preparado(br)
+    dono.ev("run.b=1;bossIn(hspawn('cavaleiro',W.boss[0],W.boss[1]));boss.hp=boss.mh*.4")
+    ate(conv, "boss&&boss.hp<boss.mh*.5", 15)
+    hp = conv.ev("Math.round(boss.hp)")
+    congela(dono)
+    ate(conv, "ui==='reconecta'||net.isHost()", 20)
+    ate(conv, "net.isHost()&&!ui&&!run.pz", 25)
+    assert abs(conv.ev("Math.round(boss.hp)") - hp) <= 2, "chefe mudou de vida"
+    x0 = conv.ev("[boss.x,boss.z]")
+    for _ in range(12):
+        conv.ev("P.hp=100;for(let i=0;i<10;i++)step(.05)")
+    x1 = conv.ev("[boss.x,boss.z]")
+    assert abs(x1[0] - x0[0]) + abs(x1[1] - x0[1]) > 1, "o chefe ficou parado"
+    conv.ev("hurtE(E.find(e=>!e.dead&&!isBoss(e)),1e5)")
+    descongela(dono)
+    ate(dono, "!net.isHost()&&net.party()", 40)
+    for x in (dono, conv):
+        ate(x, JUNTOS, 40)
+        intacto(x, semente)
+    iguais(dono, conv)
+    # e o novo dono pode dormir também: o mundo volta para o primeiro
+    congela(conv)
+    ate(dono, "net.isHost()&&!ui", 40)
+    descongela(conv)
+    ate(conv, "!net.isHost()&&" + JUNTOS, 40)
+    intacto(conv, semente)
+
+
+@caso
+def grupo_de_tres_continua_sem_o_dono(br):
+    for jeito in ("dorme", "sai"):
+        a, b, c = novo(br, "Ana", "Bruno", "Caio")  # Bruno e Caio não são amigos
+        for x in (a, b, c):
+            x.abre()
+        vira_amigo(a, b), vira_amigo(a, c)
+        grupo(a, b, c)
+        fase(1, a, b, c)
+        semente = a.ev("run.seed")
+        for x in (b, c):
+            x.ev("run.silver=99")
+        congela(a) if jeito == "dorme" else a.ev("net.leave()")
+        fim = time.time() + 60
+        while time.time() < fim and sorted([b.ev("net.isHost()"), c.ev("net.isHost()")]) != [False, True]:
+            ate(b, "true"), time.sleep(0.05)
+        for x, o in ((b, c), (c, b)):
+            ate(x, f"net.mates().some(m=>m.code==='{o.cod}'&&!m.queda)&&!ui", 40, jeito)
+            assert x.ev("run.seed") == semente and x.ev("run.silver") == 99
+        assert b.ev("net.info().host") == c.ev("net.info().host"), "dois mundos"
+        novo_dono, outro = (b, c) if b.ev("net.isHost()") else (c, b)
+        n = novo_dono.ev("run.got")
+        outro.ev("hurtE(E.find(e=>!e.dead&&!e.fera),1e4)")
+        ate(novo_dono, f"run.got>={n + 1}", 15)
+        if jeito == "dorme":
+            descongela(a)
+            ate(a, "net.party()&&!net.isHost()&&net.mates().filter(m=>!m.queda).length===2", 60)
+            assert len({x.ev("net.info().host") for x in (a, b, c)}) == 1
+
+
+@caso
+def convidado_sem_rede_nao_rouba_o_mundo(br):
+    a, b, c = novo(br, "Ana", "Bruno", "Caio")
+    for x in (a, b, c):
+        x.abre()
+    vira_amigo(a, b), vira_amigo(a, c)
+    grupo(a, b, c)
+    fase(1, a, b, c)
+    b.ev("window.SEMREDE=1;" + CORTA)
+    fim = time.time() + 32
+    while time.time() < fim:
+        ate(a, "true"), time.sleep(0.05)
+    assert a.ev("net.isHost()") and c.ev("net.info().host") == a.cod
+    b.ev("window.SEMREDE=0")
+    ate(b, f"net.info().host==='{a.cod}'&&net.mates().filter(m=>!m.queda).length===2", 60)
+    assert a.ev("net.isHost()"), "o convidado roubou o mundo"
+    iguais(a, b)
+
+
+@caso
+def rede_dos_dois_cai_e_volta_com_um_dono_so(br):
+    dono, conv, semente = preparado(br)
+    for x in (dono, conv):
+        x.ev("window.SEMREDE=1;" + CORTA)
+    fim = time.time() + 24
+    while time.time() < fim:
+        ate(dono, "true"), time.sleep(0.05)
+    for x in (dono, conv):
+        x.ev("window.SEMREDE=0")
+    for x in (dono, conv):
+        ate(x, JUNTOS + "&&!ui", 60)
+        intacto(x, semente)
+    assert dono.ev("net.isHost()") and not conv.ev("net.isHost()")
 
 
 @caso

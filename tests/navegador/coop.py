@@ -149,11 +149,11 @@ try:
             until(p, "mode==='lobby'&&S.mundo===2&&S.max===9&&W.inv===1", 90)
         # mundo 2 em dupla: mapa, inimigos e missões iguais; o convidado fecha uma fenda
         until(a, "net.party()")
-        b.evaluate("net.propose(9)")
+        b.evaluate("net.propose(12)")
         until(a, "askF")
         a.evaluate("act('asksim')")
         for p in (a, b):
-            until(p, "mode==='play'&&run.n===9")
+            until(p, "mode==='play'&&run.n===12")
             p.evaluate("P.inv=1e9")
         for sig in ("JSON.stringify(E.map(e=>[e.id,e.ty]))", "JSON.stringify(W.objs.map(o=>[o.k,o.pts.map(p=>[p.x,p.z])]))"):
             assert a.evaluate(sig) == b.evaluate(sig), sig

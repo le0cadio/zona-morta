@@ -195,6 +195,8 @@ const net = (() => {
       if (caiu || n === 0 || (n % 3 === 0 ? me() > f.c : me() < f.c) || alcance.get(f.c) === 'bloqueado') dial(f.c);
     }
     for (const c of aceitos) if (!links.has(c)) dial(c);
+    // no grupo, quem não é amigo direto se liga quando precisa: com o dono, ou entre si se o dono sumiu
+    if (gk) for (const c of others.keys()) if (!links.has(c) && (c === host || isHost() || donoFora())) dial(c);
   }
   // roda a cada segundo, mesmo com o jogo parado ou a aba escondida
   function pulso() {
@@ -223,6 +225,11 @@ const net = (() => {
     }
     if ((beatT -= 1) <= 0) {
       beatT = 2;
+      // os convidados não se enxergam direto: o dono conta quem está fora
+      if (isHost()) {
+        const l = [...others.values()].filter(p => p.queda || p.longe).map(p => p.code);
+        for (const c of others.keys()) raw(links.get(c), { t: 'fq', l });
+      }
       for (const L of [...todas]) {
         raw(L, { t: 'pi' });
         if (now - L.seen > SILENT) {
@@ -239,6 +246,7 @@ const net = (() => {
     // quem caiu do grupo tem um tempo para voltar
     for (const p of [...others.values()])
       if (p.queda && now - p.queda > ESPERA) gone(p.code, 'ficou fora por muito tempo');
+    vigiaDono(now);
     if (vote && isHost()) tally();
     if (mode === 'lobby' && !ui) for (const c of pending.keys()) perguntaAmigo(c);
     if (isHost() && !others.size && now - abriu > 10000) host = null;
@@ -255,6 +263,7 @@ const net = (() => {
   };
   function acordou() {
     const fora = escondeu ? Date.now() - escondeu : 0;
+    if (fora > 2500 && isHost()) dormi = 1;
     escondeu = 0;
     avisaTela(0);
     if (state === 'outra') quer = true;
@@ -363,8 +372,9 @@ const net = (() => {
       L.ver = String(d.v || '').slice(0, 20);
       L.their = String(d.x).slice(0, 24);
       if (alcance.get(d.c) !== 'refazer') alcance.delete(d.c);
-      const f = friend(d.c);
-      if (f) raw(L, { t: 'au', h: await proof(f.k, L.their, me()) });
+      const f = friend(d.c),
+        G = gk && others.has(d.c) ? await proof(gk, L.their, me()) : undefined;
+      if (f || G) raw(L, { t: 'au', h: f ? await proof(f.k, L.their, me()) : '', g: G });
       else if (!pediu(d.c)) raw(L, { t: 'nf' });
       if (pediu(d.c)) raw(L, { t: 'add' });
       return;
@@ -373,6 +383,7 @@ const net = (() => {
     const f = friend(code);
     switch (d.t) {
       case 'au':
+        if (gk && others.has(code) && d.g && d.g === (await proof(gk, L.nonce, code))) return accept(L, f);
         if (!f) return;
         if (d.h === (await proof(f.k, L.nonce, code))) {
           delete f.novo; // a prova mostra que a chave chegou
@@ -500,10 +511,10 @@ const net = (() => {
     discando.delete(L.code);
     alcance.delete(L.code);
     if (old && old !== L) old.c.close();
-    if (L.name && f.n !== L.name) f.n = L.name;
+    if (f && L.name && f.n !== L.name) f.n = L.name;
     store.save();
     raw(L, quemSou()); // pode ter mudado de roupa enquanto conectava
-    raw(L, { t: 'gr', h: host || '', s: run?.coop ? run.seed : 0, m: P.ride != null ? 1 : 0 });
+    raw(L, meuGr());
     if (L.ver !== VERSAO) {
       tip(L.name + ' está com outra versão. O jogo se atualiza sozinho na ilha.');
       window.upd?.checar();
@@ -517,7 +528,8 @@ const net = (() => {
       links.delete(L.code);
       quedaTroca(L.code, L.code === host);
       const p = others.get(L.code);
-      if (host && p && !p.queda) {
+      // convidado que cai de outro convidado não importa: quem manda notícia dele é o dono
+      if (host && p && !p.queda && (isHost() || L.code === host)) {
         // caiu: segura o lugar e tenta religar já
         p.queda = Date.now();
         if (p.ch) p.ch.visible = false;
@@ -544,7 +556,7 @@ const net = (() => {
     panel(
       p?.longe ? 'Esperando ' + n : 'Reconectando ao grupo',
       (p?.longe ? `<p>${n} está com a tela desligada.` : `<p>A conexão com ${n} caiu.`) +
-        ' Seu progresso está guardado e o jogo continua daqui assim que voltar.</p><div class="acts"><button data-a="sozinho">Continuar sem o grupo</button></div>',
+        ' Seu progresso está guardado. O jogo continua daqui em alguns segundos.</p><div class="acts"><button data-a="sozinho">Continuar sem o grupo</button></div>',
       true,
       'reconecta',
     );
@@ -560,6 +572,13 @@ const net = (() => {
   function confereGrupo(L, d) {
     const from = L.code,
       p = others.get(from);
+    // mesmo grupo, donos diferentes: os dois fazem a mesma conta e ficam com o mesmo
+    if (p && host && d.h && d.h !== host && gid && d.g === gid && okCode(d.h)) {
+      const a = valor(ep, isHost() ? dormi || document.hidden : donoFora()),
+        b = valor(num(d.e, 0, 999), d.z);
+      if (d.h !== me() && (b > a || (b === a && d.h < host))) aceitaDono(L, d);
+      return;
+    }
     if (host === from) {
       if (d.h !== from) return gone(from, 'fechou o mundo');
       if (p) p.queda = p.longe = 0;
@@ -568,24 +587,31 @@ const net = (() => {
     }
     if (!isHost()) return;
     if (d.h === me() && p) {
-      const voltou = p.queda;
+      const voltou = p.queda || d.y;
       p.queda = p.longe = 0;
+      dormi = 0;
       if (!voltou) return;
       if (!d.m && mode === 'play') livraBicho(from);
-      raw(L, { t: 'sy', r: roster(), w: late(true), m: mode });
+      raw(L, { t: 'sy', r: roster(), w: late(true), m: mode, g: gid, k: gk, e: ep });
       // a pergunta da votação pode ter se perdido na queda
       if (vote && !vote.yes.has(from)) {
         vote.until = Math.max(vote.until, Date.now() + 15000);
         raw(L, { t: 'vote', id: vote.id, n: vote.n, by: vote.by, mine: 0 });
       }
       feed(p.name + ' voltou', '#9be36a');
-    } else if (d.h === me()) raw(L, { t: 'end' });
+    } else if (d.h === me()) raw(L, { t: 'end', x: 1 });
     else if (p) gone(from, 'saiu do grupo');
+  }
+  function pegaGrupo(d) {
+    if (typeof d.g === 'string' && d.g.length === 8) gid = d.g;
+    if (typeof d.k === 'string' && d.k.length === 32) gk = d.k;
+    ep = num(d.e, 0, 999) | 0;
   }
   let ultima = 0; // semente da última fase em grupo
   function sincroniza(d) {
     for (const p of (Array.isArray(d.r) ? d.r : []).slice(0, MAX))
       if (okCode(p.c) && p.c !== me()) others.has(p.c) ? vesteOutro(p.c, p.n, p.l) : add(p.c, p.n, p.l);
+    pegaGrupo(d);
     tip('De volta ao grupo');
     if (d.w && mode === 'play' && run?.seed === d.w.s) {
       run.coop = true;
@@ -674,7 +700,6 @@ const net = (() => {
     }
   }
   function gone(code, why) {
-    if (code === host) fimReconecta();
     const p = others.get(code),
       name = p?.name || friend(code)?.n || 'Amigo';
     if (p) {
@@ -683,9 +708,18 @@ const net = (() => {
       others.delete(code);
     }
     if (code === host) {
+      // ainda tem gente no grupo: um dos que ficaram assume, ninguém é mandado embora
+      if (gk && others.size && why !== 'só') {
+        tip(name + ' ' + why + '. O grupo continua.');
+        foraT = 0;
+        dialT = 0;
+        if (mode === 'play' && run?.coop) reconecta();
+        return refresh();
+      }
+      fimReconecta();
       solo();
       leaveAll();
-      tip(name + ' ' + why + '. Você continua sozinho.');
+      tip(why === 'só' ? 'Você continua sozinho' : name + ' ' + why + '. Você continua sozinho.');
       return;
     }
     if (p) feed(name + ' ' + why, '#ffc9a0');
@@ -696,6 +730,14 @@ const net = (() => {
     }
     if (vote) tally();
     refresh();
+  }
+  // expulso ou grupo desfeito: não procura outro dono
+  function sai1(code) {
+    fimReconecta();
+    const n = others.get(code)?.name || 'O dono';
+    solo();
+    leaveAll();
+    tip(n + ' não está mais no grupo com você. Você continua sozinho.');
   }
   const solo = () => {
     if (run?.coop) {
@@ -714,6 +756,9 @@ const net = (() => {
     others.clear();
     host = null;
     vote = null;
+    gid = gk = '';
+    ep = dormi = foraT = 0;
+    for (const [c, L] of links) if (!friend(c)) setTimeout(() => L.c.close(), 300);
     hideAsk('voto');
     refresh();
   }
@@ -756,9 +801,111 @@ const net = (() => {
   }
   function welcome(code) {
     if (others.size >= MAX - 1 || (host && !isHost())) return raw(links.get(code), { t: 'full' });
+    if (!isHost() || !gid) {
+      gid = random(8);
+      gk = random(32);
+      ep = dormi = 0;
+    }
     host = me();
     abriu = Date.now();
-    raw(links.get(code), { t: 'wel', r: roster(), w: late() });
+    raw(links.get(code), { t: 'wel', r: roster(), w: late(), g: gid, k: gk, e: ep });
+  }
+
+  // ---------- troca de dono do mundo ----------
+  // O dono sumiu (tela apagada, sem internet ou saiu): outro aparelho assume o mundo de onde estava.
+  // Cada troca soma 1 em `ep`. Quando dois lados se reencontram com donos diferentes, vale o mundo que não parou.
+  let gid = '', // identidade do grupo: só compara donos quem é do mesmo grupo
+    gk = '', // chave do grupo: quem não é amigo direto também consegue se ligar
+    ep = 0,
+    dormi = 0, // era dono e fiquei congelado
+    foraT = 0,
+    seguraT = 0;
+  const donoFora = () => {
+      const h = others.get(host);
+      return !!host && !isHost() && (!h || !!h.queda || !!h.longe);
+    },
+    meuGr = o => ({
+      t: 'gr',
+      h: host || '',
+      s: run?.coop ? run.seed : 0,
+      m: P.ride != null ? 1 : 0,
+      g: gid,
+      e: ep,
+      z: isHost() ? (dormi || document.hidden ? 1 : 0) : donoFora() ? 1 : 0,
+      ...o,
+    }),
+    valor = (e, z) => (z ? -1000 + e : 100 - e);
+  function vigiaDono(now) {
+    if (!donoFora()) return (foraT = 0);
+    foraT ||= now;
+    const h = others.get(host),
+      // tela apagada é certeza; conexão caída pode ser só um tropeço
+      paciencia = !h ? 0 : h.longe ? 6000 : 15000,
+      t = now - foraT - paciencia;
+    if (t < 0 || now < seguraT) return;
+    const gente = [...others.values()].filter(p => p.code !== host),
+      ligados = gente.filter(p => links.has(p.code));
+    // dá tempo de os convidados se acharem entre si, e pergunta se alguém ainda fala com o dono
+    for (const p of ligados) raw(links.get(p.code), { t: 'dn', g: gid, h: host });
+    if (ligados.length < gente.length && t < 9000) return;
+    if (ligados.length && t < 1500) return;
+    const eleito = [me(), ...ligados.map(p => p.code)].sort()[0];
+    if (eleito === me() || t > 25000) assume();
+  }
+  function assume() {
+    const velho = others.get(host),
+      nome = velho?.name || 'O dono';
+    host = me();
+    ep++;
+    dormi = foraT = 0;
+    abriu = Date.now();
+    vote = null;
+    hideAsk('voto');
+    for (const p of others.values()) if (!links.has(p.code) || p.longe) p.queda ||= Date.now();
+    if (run?.coop && mode === 'play') assumeMundo();
+    fimReconecta();
+    for (const c of others.keys()) raw(links.get(c), meuGr());
+    feed(velho ? nome + ' está fora. Agora o mundo é seu, e o lugar está guardado' : 'Agora o mundo é seu', '#ffe2a8');
+    refresh();
+  }
+  // o convidado só desenhava os inimigos; daqui em diante ele pensa por eles
+  function assumeMundo() {
+    const w = { ...mundo(), z: 0 };
+    for (const e of E) {
+      rm(e.g);
+      if (e.bar) rm(e.bar);
+    }
+    E = [];
+    boss = null;
+    const B = run.b;
+    aplica(w);
+    run.b = B;
+    eid = Math.max(eid, ...E.map(e => e.id + 1));
+    if (run.def) run.def = { T: Math.max(run.def.t, 45), w: 6, q: 2, ...run.def };
+    for (const m of W.worms || []) {
+      m.n = null;
+      m.arma = 0;
+      if (!m.fim && m.ride && m.ride !== me() && !links.has(m.ride)) solta3(m);
+    }
+    run.oc = 0;
+  }
+  function aceitaDono(L, d) {
+    host = d.h;
+    ep = num(d.e, 0, 999) | 0;
+    dormi = foraT = 0;
+    vote = null;
+    hideAsk('voto');
+    const h = others.get(host);
+    if (h && links.has(host)) h.queda = h.longe = 0;
+    if (host === L.code) {
+      raw(L, meuGr({ y: 1 }));
+      fimReconecta();
+      if (h) tip('O mundo agora é de ' + h.name);
+    } else {
+      if (mode === 'play' && run?.coop) reconecta();
+      dialT = 0;
+    }
+    refresh();
   }
 
   // ---------- votação: a fase só começa se todos aceitarem ----------
@@ -857,6 +1004,7 @@ const net = (() => {
       z: run.pz ? 1 : 0,
       ar: boss?.arm,
       ca: carrinho()?.s,
+      vl: fotoJanela(),
       c: (W.casas || []).map((h, i) => (h.fim ? i : -1)).filter(i => i >= 0),
     };
   }
@@ -876,7 +1024,7 @@ const net = (() => {
   function aplicaJa(w) {
     const alive = new Map((Array.isArray(w.e) ? w.e : []).slice(0, 80).map(a => [a[0], a]));
     for (const e of E)
-      if (!alive.has(e.id)) e.gone = true;
+      if (alive.get(e.id)?.[1] !== e.ty) e.gone = true;
       else {
         e.hp = num(alive.get(e.id)[4], 0, 1e6);
         alive.delete(e.id);
@@ -901,6 +1049,7 @@ const net = (() => {
       W.objs[j].got = num(l[0], 0, W.objs[j].need);
     });
     if (carrinho() && w.ca != null) poeCarrinho(carrinho(), num(w.ca, 0, 200), 1);
+    poeJanela(w.vl);
     run.got = num(w.g, 0, 999);
     run.b = w.f ? 1 : 0;
     if (w.x && !extract) openExit();
@@ -928,7 +1077,7 @@ const net = (() => {
       case 'pi':
         return;
       case 'inv':
-        if (host === from) return;
+        if (host === from || !friend(from)) return;
         if (host) return raw(L, { t: 'oc' });
         ask(
           `${friend(from).n} chamou você para o mundo dele`,
@@ -938,6 +1087,7 @@ const net = (() => {
         );
         return;
       case 'ask':
+        if (!friend(from)) return;
         if (host && !isHost()) return raw(L, { t: 'oc' });
         else
           ask(
@@ -980,6 +1130,14 @@ const net = (() => {
       }
       case 'gr':
         return confereGrupo(L, d);
+      case 'dn':
+        // um convidado perdeu o dono. Se eu ainda falo com ele, não é hora de trocar
+        if (d.g === gid && others.has(from) && d.h === host && !donoFora()) raw(L, { t: 'dk', g: gid });
+        else if (d.g === gid && others.has(from) && d.h !== host) raw(L, meuGr());
+        return;
+      case 'dk':
+        if (d.g === gid) seguraT = Date.now() + 8000;
+        return;
       case 'sy':
         if (guestOf) sincroniza(d);
         return;
@@ -1001,6 +1159,7 @@ const net = (() => {
         // os dois se chamaram ao mesmo tempo: fica o mundo de quem tem o código menor
         if (host && !(isHost() && !others.size && from < me())) return;
         host = from;
+        pegaGrupo(d);
         for (const p of d.r.slice(0, MAX)) if (okCode(p.c) && p.c !== me()) add(p.c, p.n, p.l);
         raw(L, { t: 'here', n: S.name, l: S.look });
         // aceitou o convite no meio de uma partida: a mochila vai inteira para o inventário, na arena também
@@ -1040,8 +1199,13 @@ const net = (() => {
         case 'bye':
           if (d.c !== me()) gone(d.c, 'saiu do grupo');
           return;
+        case 'fq':
+          if (Array.isArray(d.l))
+            for (const p of others.values())
+              if (p.code !== host) p.queda = d.l.includes(p.code) ? p.queda || Date.now() : 0;
+          return;
         case 'end':
-          gone(from, 'fechou o mundo');
+          d.x ? sai1(from) : gone(from, 'fechou o mundo');
           return;
         case 'vote':
           vote = { id: d.id };
@@ -1222,6 +1386,9 @@ const net = (() => {
       }
       case 'o':
         objHit(num(d.j, 0, 5) | 0, num(d.i, 0, 9) | 0, true);
+        return;
+      case 'vr':
+        if (from === host) fechaValvulas(W.objs?.[num(d.j, 0, 9) | 0]);
         return;
       case 'vv':
         ligaValvula(num(d.j, 0, 9) | 0, num(d.i, 0, 9) | 0, true);
@@ -1713,17 +1880,19 @@ const net = (() => {
     // o que vai para o save, para voltar ao mesmo mundo e ao mesmo grupo
     foto: () => ({ ...mundo(), z: 0 }),
     aplicaFoto: aplica,
-    fotoGrupo: () => (inParty() ? { h: host, r: roster().slice(1) } : null),
+    fotoGrupo: () => (inParty() ? { h: host, r: roster().slice(1), g: gid, k: gk, e: ep } : null),
     refazGrupo(g, naFase) {
       if (!okCode(g.h) || !Array.isArray(g.r)) return;
       for (const q of g.r.slice(0, MAX - 1)) if (okCode(q.c) && q.c !== me()) add(q.c, q.n, q.l).queda = Date.now();
       if (!others.size) return;
       host = g.h;
+      pegaGrupo(g);
+      dormi = isHost() ? 1 : 0; // a página morreu com a tela apagada
       abriu = Date.now();
       if (run) run.coop = naFase;
       if (naFase && !isHost()) reconecta();
       refresh();
     },
-    sozinho: () => gone(host, 'ficou para trás'),
+    sozinho: () => gone(host, 'só'),
   };
 })();

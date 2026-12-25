@@ -49,3 +49,5 @@ A ordem importa só para o que roda durante a carga (constantes e classes). Arqu
 **Missões.** `jogo/missoes.js` descreve cada missão em `MISSAO` pelo jeito de jogar: usar, círculo, tiro, levar, janela de tempo ou carrinho. O modelo entra em `MODELO`, o texto em `OBJ` e a ordem das etapas em `ORDEM1` e `ORDEM2`. Missão com `extra` é opcional e não trava a fase.
 
 **Origem do dano.** `hurtP` e `hitT` sempre recebem quem causou. A tela de queda usa `CULPA`, em `jogo/culpa.js`, para dizer quem derrubou e o que fazer diferente.
+
+**Troca de dono.** Se o dono do mundo some, `vigiaDono` elege quem ficou com o menor código e `assume` refaz os inimigos como locais. Cada troca soma 1 em `ep`. Quando dois lados se reencontram com donos diferentes, `confereGrupo` compara `valor`: quem ficou congelado perde, e o outro entra como convidado. Quem não é amigo direto se liga pela chave do grupo (`gk`), distribuída pelo dono.
