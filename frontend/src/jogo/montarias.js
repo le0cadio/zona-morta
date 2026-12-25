@@ -19,27 +19,63 @@ function makeWorms(n) {
       sp: 0,
       rod: 0,
       hp: 1,
-      mh: 260 * (1 + 0.14 * (run.n - 1)) * (1 + 0.5 * (run.pc - 1)),
+      mh: 190 * (1 + 0.14 * (run.n - 1)) * (1 + 0.5 * (run.pc - 1)),
       stun: 0,
       cd: 0,
       n: null,
     });
   }
 }
-// 1) ferir até atordoar  2) subir  3) aguentar o rodeio. Só então ela obedece.
+// Regra única para todos os bichos de montar:
+// 1) derrube  2) suba  3) segure firme. Domado, é seu até você descer, sem tempo.
+// Cada bicho aguenta ser derrubado 3 vezes. Na terceira ele morre e não volta mais naquela fase.
+const VIDAS_BICHO = 3;
+function solta3(w, calma = 14) {
+  // desceu ou foi solto: ele fica na dele por um tempo em vez de perseguir
+  w.ride = '';
+  w.rod = 0;
+  w.hp = 0.6;
+  w.ph = 0;
+  w.brava = 0;
+  w.m = '';
+  w.calma = calma;
+  if (!w.tipo) w.dorme = calma;
+}
+function someBicho(w) {
+  if (w.fim) return;
+  w.fim = 1;
+  for (let i = 0; i < 4; i++)
+    burst(w.x + rnd(-1, 1), 0.8, w.z + rnd(-1, 1), i % 2 ? '#f4f7f8' : '#ffd9a0', 14, 5, 0.26);
+  if (Math.hypot(w.x - P.x, w.z - P.z) < 45) {
+    snd.play('some');
+    feed(nomeW(w) + ' não volta mais nesta fase', '#ffc9a0');
+  }
+  w.anel?.removeFromParent();
+  w.anel = null;
+  w.g.visible = false;
+  w.ride = '';
+  w.stun = w.rod = w.brava = 0;
+  // fora do mapa: nada mais encosta nele, mas a posição na lista continua igual em todos os aparelhos
+  w.x = w.z = 390;
+  w.y = -6;
+  for (const s of w.g.userData.segs) s.position.set(390, -6, 390);
+}
 function wormHurt(i, d) {
   const w = W.worms?.[i];
-  if (!w || w.ride || w.stun > 0 || d <= 0) return;
+  if (!w || w.fim || w.ride || w.stun > 0 || d <= 0) return;
   if (w.tipo) w.brava = 14;
+  w.calma = 0;
   w.hp -= d / w.mh;
   if (w.hp <= 0) {
     w.hp = 0;
-    w.stun = 9;
+    w.quedas = (w.quedas || 0) + 1;
+    if (w.quedas >= VIDAS_BICHO) return someBicho(w);
+    w.stun = 15;
   }
 }
 function wormShot(i, d) {
   const w = W.worms[i];
-  if (w.ride || w.stun > 0) return;
+  if (w.fim || w.ride || w.stun > 0) return;
   num({ ty: '', x: w.x, y: Math.max(0.4, w.y + 1), z: w.z, s: 0.6 }, d, false);
   marker(false);
   snd.play('hit');
@@ -49,7 +85,7 @@ function rayWorm(ox, oy, oz, v, max) {
   let b = max,
     hit = -1;
   (W.worms || []).forEach((w, i) => {
-    if (w.ride) return;
+    if (w.ride || w.fim) return;
     for (const s of w.g.userData.segs.slice(0, 9)) {
       const p = s.position;
       if (p.y < -1) continue;
@@ -79,8 +115,8 @@ const MONTA = {
     cervo: { n: 'Cervo morto', t: 1.6, v: 480, a: 1.45, d: 10 },
   },
   nomeW = w => (w.tipo ? MONTA[w.tipo].n : 'Minhoca'),
-  podeMontar = w => w.stun > 0 || (w.tipo === 'pantera' && !w.brava);
-// pantera: chegue agachado, sem ser percebido. urso: canse em combate.
+  // no chão dá para subir em qualquer um; manso e sem ter visto você, dá para subir chegando agachado
+  podeMontar = w => !w.fim && (w.stun > 0 || (!!w.tipo && !w.brava));
 function makeMonta(tipo, n) {
   W.worms = W.worms || [];
   for (let i = 0; i < n; i++) {
@@ -106,7 +142,7 @@ function makeMonta(tipo, n) {
       sp: 0,
       rod: 0,
       hp: 1,
-      mh: MONTA[tipo].v * (1 + 0.14 * (run.n - 1)) * (1 + 0.5 * (run.pc - 1)),
+      mh: MONTA[tipo].v * 0.7 * (1 + 0.14 * (run.n - 1)) * (1 + 0.5 * (run.pc - 1)),
       stun: 0,
       cd: 0,
       n: null,
@@ -166,7 +202,15 @@ function updMonta(w, i, dt, guest) {
       let a = to - w.yaw;
       a = Math.atan2(Math.sin(a), Math.cos(a));
       const mv = F ? Math.hypot(F.vx, F.vz) : 0;
-      if (F && !F.hid && ((d < 16 && Math.abs(a) < 1 && (!F.cr || d < 5)) || (d < 9 && !F.cr && mv > 1))) w.brava = 8;
+      // agachado, só nota quem passa colado na frente dele
+      w.calma = Math.max(0, (w.calma || 0) - dt);
+      if (
+        F &&
+        !F.hid &&
+        !w.calma &&
+        ((d < 13 && Math.abs(a) < 0.9 && (!F.cr || d < 1.8)) || (d < 6 && !F.cr && mv > 3))
+      )
+        w.brava = 7;
       w.brava = Math.max(0, (w.brava || 0) - dt);
       if (w.brava > 0 && F) {
         w.yaw += clamp(a * 4, -3, 3) * dt;
@@ -280,7 +324,7 @@ function atropela(w, partes, r, d) {
   }
   if (w.ride)
     W.worms.forEach((o, j) => {
-      if (o === w || o.ride || o.stun > 0 || o.wc > time || o.y < -0.9) return;
+      if (o === w || o.fim || o.ride || o.stun > 0 || o.wc > time || o.y < -0.9) return;
       if (Math.hypot(o.x - w.x, o.z - w.z) > 3.4) return;
       o.wc = time + 0.8;
       n++;
@@ -289,7 +333,7 @@ function atropela(w, partes, r, d) {
     });
   return n;
 }
-// empurrar uma casa em velocidade derruba a casa, ao custo de parte do tempo montado
+// empurrar uma casa em velocidade derruba a casa
 function ariete(w, x, z, sp, dt) {
   const h = W.houses.find(h => x > h.x0 - 1.7 && x < h.x1 + 1.7 && z > h.z0 - 1.7 && z < h.z1 + 1.7);
   if (!h || !w.go || w.go[1] < 0.6 || w.arT > time) {
@@ -301,7 +345,6 @@ function ariete(w, x, z, sp, dt) {
   w.emp = 0;
   w.arT = time + 4;
   derruba(W.casas.indexOf(h));
-  if (w.ride === (net.me() || 'eu')) P.rideT -= 5;
 }
 function rideOn(i) {
   const w = W.worms[i];
@@ -309,8 +352,9 @@ function rideOn(i) {
   soltar();
   if (P.leva != null) largaNucleo();
   P.ride = i;
-  P.rodeo = 8;
-  P.bal = rnd(-0.15, 0.15);
+  P.rodeo = RODEIO;
+  P.escorrega = 0;
+  P.bal = rnd(-0.1, 0.1);
   P.balS = rnd(6);
   w.ride = net.me() || 'eu';
   w.rod = 1;
@@ -323,12 +367,11 @@ function rideOn(i) {
 function domou() {
   const w = W.worms[P.ride];
   P.rodeo = 0;
-  P.rideT = 30;
   w.rod = 0;
   if (net.guest()) net.host({ t: 'wr', i: P.ride, o: 2 });
   ct('minhoca');
   toast(nomeW(w) + (!w.tipo || MONTA[w.tipo].f ? ' domada' : ' domado'));
-  tip('Ela vai para onde você anda. Pule para descer.');
+  tip('É seu até você descer. Ande para guiar e pule para descer.');
   snd.play('win');
 }
 function rideOff(caiu) {
@@ -341,24 +384,29 @@ function rideOff(caiu) {
   P.inv = caiu === true ? 0 : 1;
   P.y += 0.3;
   if (w) {
-    w.ride = '';
-    w.rod = 0;
-    w.hp = 0.55;
-    w.ph = 0;
+    solta3(w);
+    // caiu do rodeio: o bicho ainda está tonto, dá para tentar de novo já
+    if (caiu === true) w.stun = 6;
   }
-  if (net.guest()) net.host({ t: 'wr', i, o: 0 });
+  if (net.guest()) net.host({ t: 'wr', i, o: caiu === true ? 3 : 0 });
   if (caiu === true) {
-    hurtP(30 + run.n * 2, P.x, P.z);
-    tip('Você caiu. Agora vai ter que começar de novo.');
-    if (w) w.brava = 8;
+    hurtP(10 + run.n, P.x, P.z);
+    tip('Você caiu. Ele ainda está tonto: suba de novo.');
   }
 }
-// equilíbrio: a queda acelera sozinha e os trancos pioram até o fim
+// equilíbrio: 5 segundos, com trancos que crescem devagar e uma escorregada perdoada
+const RODEIO = 5;
 function rodeo(dt, mx) {
   P.rodeo -= dt;
-  const k = 1 + (8 - P.rodeo) * 0.09,
+  const k = 1 + (RODEIO - P.rodeo) * 0.05,
     t = time + P.balS;
-  P.bal += (P.bal * 0.6 + (Math.sin(t * 1.9) * 0.75 + Math.sin(t * 3.7 + 1) * 0.6) * k * 0.6) * dt + mx * 2.1 * dt;
+  P.bal += (P.bal * 0.35 + (Math.sin(t * 1.7) * 0.7 + Math.sin(t * 3.1 + 1) * 0.45) * k * 1.2) * dt + mx * 2.2 * dt;
+  if (Math.abs(P.bal) >= 1 && !P.escorrega) {
+    P.escorrega = 1;
+    P.bal = Math.sign(P.bal) * 0.35;
+    snd.tone(300, 160, 0.2, 0.12, 'triangle');
+    toast('Quase!');
+  }
   if (Math.abs(P.bal) >= 1) rideOff(true);
   else if (P.rodeo <= 0) domou();
 }
@@ -366,6 +414,8 @@ function updWorms(dt) {
   if (!W.worms) return;
   const guest = net.guest();
   W.worms.forEach((w, i) => {
+    if (guest && w.n && w.n[5] === 5) someBicho(w);
+    if (w.fim) return;
     if (w.tipo && !(guest && w.n)) return updMonta(w, i, dt, guest);
     w.cd -= dt;
     if (guest && w.n) {
@@ -551,7 +601,6 @@ function updWorms(dt) {
   });
   if (P.ride != null) {
     const w = W.worms[P.ride];
-    P.rideT -= dt;
-    if (!w || P.down || (!(P.rodeo > 0) && P.rideT < 0)) rideOff();
+    if (!w || w.fim || P.down) rideOff();
   }
 }

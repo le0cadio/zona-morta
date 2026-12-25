@@ -31,7 +31,8 @@ function elemento() {
         return () => ({ left: 0, top: 0, width: 100, height: 100, right: 100, bottom: 100 });
       if (k === 'closest' || k === 'querySelector') return () => elemento();
       if (k === 'querySelectorAll') return () => [];
-      if (['parentElement', 'firstElementChild', 'lastChild', 'firstChild'].includes(k)) return elemento();
+      if (['parentElement', 'parentNode', 'firstElementChild', 'lastChild', 'firstChild'].includes(k))
+        return elemento();
       if (typeof k === 'string' && k.startsWith('on')) return null;
       return () => undefined;
     },

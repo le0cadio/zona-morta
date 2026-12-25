@@ -60,7 +60,6 @@ test('minhoca montada machuca soldado, fera, outra minhoca e objeto', () => {
     w.ride = 'eu';
     P.ride = 0;
     P.rodeo = 0;
-    P.rideT = 99;
     w.x = o.x = P.x;
     w.z = o.z = P.z;
     w.y = o.y = 0.4;
@@ -97,7 +96,6 @@ test('minhoca montada derruba casa se insistir', () => {
       w.yaw = 0;
       w.go = [0, 1];
       for (let i = 0; i < 60 && !h.fim; i++) {
-        P.rideT = 30;
         P.x = w.x;
         P.z = w.z;
         w.x = h.cx;

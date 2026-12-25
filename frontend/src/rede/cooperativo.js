@@ -1013,9 +1013,10 @@ const net = (() => {
             } else if (w.ride === from) {
               w.rod = 0;
               if (!d.o) {
-                w.ride = '';
-                w.hp = 0.55;
-                w.ph = 0;
+                solta3(w);
+              } else if (d.o === 3) {
+                solta3(w);
+                w.stun = 6;
               }
             }
           }
@@ -1229,9 +1230,10 @@ const net = (() => {
               pos(q[2]),
               num(q[3], -1e4, 1e4),
               null,
-              num(q[5], 0, 4) | 0,
+              num(q[5], 0, 5) | 0,
               num(q[6], 0, 1),
             ];
+            w.quedas = num(q[7], 0, 9) | 0;
             w.ride = okCode(q[4]) ? q[4] : '';
             if (P.ride === i && w.ride && w.ride !== me()) P.ride = null;
           });
@@ -1452,8 +1454,9 @@ const net = (() => {
           R2(w.z),
           R2(w.yaw),
           w.ride || 0,
-          w.rod ? 2 : w.stun > 0 ? 1 : w.brava > 0 ? 3 : w.m === 'aviso' ? 4 : 0,
+          w.fim ? 5 : w.rod ? 2 : w.stun > 0 ? 1 : w.brava > 0 ? 3 : w.m === 'aviso' ? 4 : 0,
           R2(w.hp),
+          w.quedas || 0,
         ]),
         aw: run.arena ? run.wave : undefined,
         at: run.arena ? (run.wt === null ? -1 : R2(run.wt)) : undefined,

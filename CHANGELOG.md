@@ -2,6 +2,10 @@
 
 A versão tem quatro números: `lançamento.mundo.feature.fix`. Cada um sobe quando sai aquele tipo de mudança e zera os que vêm depois. A versão aparece no menu de pausa.
 
+## 0.2.2.3 (25/12/2026)
+
+- Bichos mais fáceis de domar: caem mais rápido, ficam 15 segundos no chão, o rodeio dura 5 segundos e perdoa uma escorregada. Domado não tem tempo, é seu até você descer. Cada bicho aguenta 3 derrotas e na terceira some da fase
+
 ## 0.2.2.2 (25/12/2026)
 
 - Personagem feminina com rosto, cabelo e visual inicial próprios. Saia sem atravessar a perna, cabelo que respeita chapéu e mochila

@@ -565,6 +565,40 @@ def queda_na_arena(br):
 
 
 @caso
+def bicho_no_grupo_monta_sem_tempo_e_some_na_terceira(br):
+    a, b = dupla(br)
+    dono, conv = (a, b) if a.ev("net.isHost()") else (b, a)
+    for x in (a, b):
+        x.ev("P.inv=1e9")
+    dono.ev("for(const e of E)hitE(e,1e6,false,false,false,'');W.worms[0].dorme=0")
+    derruba = "wormShot(0,W.worms[0].mh*3)"
+    for vez in (1, 2):
+        ate(conv, "!W.worms[0].stun&&!W.worms[0].ride", 20)
+        conv.ev(derruba)
+        ate(conv, f"podeMontar(W.worms[0])&&W.worms[0].quedas==={vez}", 15)
+        conv.ev("P.x=W.worms[0].x;P.z=W.worms[0].z;rideOn(0);domou()")
+        ate(dono, f"W.worms[0].ride==='{conv.cod}'&&!W.worms[0].rod", 15)
+        if vez == 1:
+            for _ in range(70):  # 35 segundos de jogo: antes acabava em 30
+                for x in (a, b):
+                    x.ev("P.hp=100;for(let i=0;i<10;i++)step(.05)")
+                conv.page.wait_for_timeout(30)
+            assert conv.ev("P.ride") == 0 and dono.ev("W.worms[0].ride") == conv.cod
+        conv.ev("rideOff()")
+        ate(dono, "!W.worms[0].ride", 15)
+    ate(conv, "!W.worms[0].ride", 15)
+    dono.ev(derruba)
+    for x in (a, b):
+        ate(x, "W.worms[0].fim&&!W.worms[0].g.visible", 15)
+    # quem cai e volta depois também não vê o bicho
+    conv.ev(CORTA)
+    ate(conv, "net.mates().length===0", 20)
+    ate(conv, "net.mates().length===1", 30)
+    ate(conv, "W.worms[0].fim===1", 10)
+    assert conv.ev("W.worms[0].fim===1&&!W.worms[0].g.visible&&!itensMapa().some(o=>o.t==='bicho')")
+
+
+@caso
 def votacao_com_a_conexao_caindo(br):
     a, b = dupla(br, 0)
     dono, conv = (a, b) if a.ev("net.isHost()") else (b, a)

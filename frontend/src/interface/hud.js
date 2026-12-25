@@ -133,11 +133,14 @@ function live() {
     if (P.leva != null) st.push('Carregando um núcleo');
     if (W.fechaT > time - 0.4) st.push('Fechando a fenda: ' + Math.round(W.fecha * 100) + '%');
     if (P.rodeo > 0) st.push('Segure firme: ' + Math.ceil(P.rodeo) + 's');
-    else if (P.ride != null) st.push('Montado: ' + Math.ceil(P.rideT) + 's');
+    else if (P.ride != null) st.push('Montado. Pule para descer');
     for (const w of W.worms || [])
       if (!w.ride && Math.hypot(w.x - P.x, w.z - P.z) < 30) {
-        if (w.stun > 0) st.push(nomeW(w) + ' no chão: monte agora');
-        else if (w.hp < 1) st.push(nomeW(w) + ' ' + Math.ceil(w.hp * 100) + '%');
+        // quantas vezes ainda dá para derrubar antes de ele sumir
+        const v = VIDAS_BICHO - (w.quedas || 0),
+          vd = w.quedas ? ', ' + v + (v > 1 ? ' vidas' : ' vida') : '';
+        if (w.stun > 0) st.push(nomeW(w) + ' no chão: monte agora' + vd);
+        else if (w.hp < 1) st.push(nomeW(w) + ' ' + Math.ceil(w.hp * 100) + '%' + vd);
       }
     if (P.rev) st.push('Levantando: ' + Math.ceil(P.rev.t) + 's');
     else if (P.drag) st.push('Arrastando seu amigo');
@@ -221,7 +224,7 @@ function map() {
             x.stroke();
           } else pin(p.x, p.z, '#c9b8ff', 1.4);
         }
-  for (const w of W.worms || []) D(w.x, w.z, 1.8, w.ride ? '#5dff9a' : '#ff9a4a');
+  for (const w of W.worms || []) if (!w.fim) D(w.x, w.z, 1.8, w.ride ? '#5dff9a' : '#ff9a4a');
   if (!boss && !extract) {
     const n = E.filter(e => !e.dead)
       .map(e => [Math.hypot(e.x - P.x, e.z - P.z), e])
@@ -259,4 +262,21 @@ function map() {
   x.lineTo(s + 5, s + 5);
   x.lineTo(s - 5, s + 5);
   x.fill();
+  // cantinho com as setas de ampliar, para mostrar que dá para tocar
+  const q = s * 1.66;
+  x.beginPath();
+  x.arc(q, q, 25, 0, 7);
+  x.fillStyle = '#0d3038';
+  x.fill();
+  x.strokeStyle = '#fff';
+  x.lineWidth = 5;
+  x.beginPath();
+  for (const d of [-1, 1]) {
+    x.moveTo(q + d * 3, q - d * 3);
+    x.lineTo(q + d * 12, q - d * 12);
+    x.moveTo(q + d * 1, q - d * 12);
+    x.lineTo(q + d * 12, q - d * 12);
+    x.lineTo(q + d * 12, q - d * 1);
+  }
+  x.stroke();
 }

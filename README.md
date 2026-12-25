@@ -21,7 +21,7 @@ Você entra em uma fase, limpa casas, abre baús, enfrenta o chefe e decide: sai
 - Fases com ritmos diferentes: normal, contra o tempo, furtiva e caçada
 - Chefes próprios: o Cavaleiro de Fogo incendeia a selva, a Máquina só se vence fugindo, o Yeti rola na sua direção até bater numa coluna de gelo, o Verme Colossal engole casas no deserto e o Golem de Magma precisa ser esfriado com hidrantes
 - O cenário se transforma durante a fase: tempestade, erupção, enchente, terremoto, nevasca e incêndio
-- Bichos para domar e montar: minhoca, pantera e urso; no mundo 2, lacraia, aranha e cervo morto
+- Bichos para domar e montar: minhoca, pantera e urso; no mundo 2, lacraia, aranha e cervo morto. Domado, é seu até você descer. Cada um aguenta três derrotas e some
 - Inimigos com papéis: espreitador, granadeiro, escudo, capitão e feras de cada cenário
 - 60 conquistas, que liberam 13 danças e 12 chapéus exclusivos
 - Dançar perto de um inimigo distraído faz ele dançar também
@@ -80,6 +80,7 @@ Quer ajudar? Leia [como contribuir](CONTRIBUTING.md).
 | R, E | Recarregar, usar |
 | 1 a 4 ou roda | Trocar arma |
 | I | Abrir a mochila |
+| M | Abrir o mapa grande |
 | H, G | Poção, peixe |
 | V | Trocar câmera |
 | B | Gestos e danças |

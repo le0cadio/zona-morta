@@ -87,7 +87,7 @@ function findUse() {
       c(-1, { t: 'Acender com o núcleo', hot: 1, f: entregaNucleo });
     (W.worms || []).forEach((w, i) => {
       const d = Math.hypot(w.x - P.x, w.z - P.z);
-      if (P.ride == null && !w.ride && podeMontar(w) && (w.stun > 0 || P.cr) && d < (w.tipo ? 2.9 : 4.5))
+      if (P.ride == null && !w.ride && podeMontar(w) && (w.stun > 0 || P.cr) && d < (w.tipo ? 4 : 5.5))
         c(-0.8, { t: 'Montar: ' + nomeW(w).toLowerCase(), hot: 1, f: () => rideOn(i) });
     });
     for (const t of W.tuneis || [])
