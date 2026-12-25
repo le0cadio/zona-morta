@@ -79,7 +79,11 @@ function updCam(dt) {
     d = WEAP[g.w.k],
     sc = scoped(),
     vc = sc ? 0 : S.cam,
-    fov = sc ? 17 : inp.aim && S.cam < 2 ? 52 : (S.cam === 2 ? 52 : P.run ? 78 : 72) + (cam.aspect < 0.8 ? 14 : 0);
+    fov = sc
+      ? 17
+      : inp.aim && S.cam < 2
+        ? 52
+        : (S.cam === 2 ? 52 : P.dz > 0 ? 82 : P.run ? 78 : 72) + (cam.aspect < 0.8 ? 14 : 0);
   if (Math.abs(cam.fov - fov) > 0.1) {
     cam.fov += (fov - cam.fov) * Math.min(1, dt * 12);
     cam.updateProjectionMatrix();
@@ -231,6 +235,7 @@ function updCam(dt) {
   me.position.set(P.x, P.y, P.z);
   me.rotation.set(P.down ? 1.4 : 0, S.cam === 2 ? P.face : P.yaw, 0);
   me.userData.vest.visible = P.vest > 0;
+  if (me.userData.placa) me.userData.placa.visible = mode === 'lobby' && !ui;
   if (P.dance != null && !P.down && P.gr && sp < 0.4 && !inp.fire) {
     P.dt = (P.dt || 0) + dt;
     danceChar(me, P.dt, P.dance);
@@ -245,6 +250,7 @@ function updCam(dt) {
     me.userData.rl = P.rel > 0 ? 1 - P.rel / P.relM : 0;
     me.userData.golpe = !!d.thr;
     me.userData.hot = inp.fire || inp.aim || P.kick > 0 || P.rel > 0;
+    me.userData.dz = P.dz > 0;
     animChar(me, P.ride != null ? 0 : sp, dt, P.cr || P.ride != null, S.cam === 2 ? 0 : P.pitch, !P.gr, P.swing, P.vy);
     const po = P.down ? 'caido' : P.rev ? 'ajuda' : P.drag ? 'puxa' : P.ride != null ? 'monta' : '';
     if (po) poseChar(me, po, time);

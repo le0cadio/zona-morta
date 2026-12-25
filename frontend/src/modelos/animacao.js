@@ -152,6 +152,22 @@ function animChar(ch, sp0, dt, cr, pitch = 0, air = false, swing = 0, vy = 0) {
     u.tronco.rotation.x += (u.fx * a + u.fz * c) * f * 0.4;
     u.tronco.rotation.z -= (u.fx * c - u.fz * a) * f * 0.35;
   }
+  // deslizando: quadril no chão, uma perna esticada para a frente, a outra dobrada e o tronco para trás
+  const D = (u.dzm = mix(u.dzm || 0, u.dz ? 1 : 0, K(15)));
+  if (D > 0.01) {
+    const y = mix(LE.position.y, 0.26, D);
+    membro(LE, mix(LE.rotation.x, 1.42, D), 0, -0.06 * D);
+    membro(LD, mix(LD.rotation.x, 0.95, D), 0, 0.22 * D);
+    LE.position.y = LD.position.y = y;
+    LD.position.y += 0.1 * D;
+    u.tronco.position.y = mix(u.tronco.position.y, 0.24, D);
+    const volta = mix(0, 0.42 - u.tronco.rotation.x, D);
+    u.tronco.rotation.x += volta;
+    u.head.rotation.x -= volta * 0.9;
+    BD.rotation.x -= volta;
+    if (arma && !curta) BE.rotation.x -= volta;
+    else BE.rotation.x = mix(BE.rotation.x, -0.9, D);
+  }
   if (arma) {
     u.hand.position.set(0, curta ? -0.62 : -0.55, curta ? -0.06 : 0);
     miraMao(u, mix(pitch, -0.55, leva) + kk * 0.14 + rx, mix(0, 0.75, leva), rz + leva * 0.2);

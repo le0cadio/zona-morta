@@ -48,6 +48,54 @@ function fall(e, dt, r, h) {
   }
   e.y = y;
 }
+// ---------- deslize ----------
+// Correndo, agachar faz deslizar. No ar também vale: o deslize sai na hora em que o pé toca o chão.
+const DESLIZE = 0.8;
+function pedeDeslize(cr) {
+  const novo = cr && !P.crA;
+  P.crA = cr;
+  if (!cr) P.dzq = 0;
+  else if (
+    novo &&
+    Math.hypot(P.vx, P.vz) > 5.6 &&
+    P.ride == null &&
+    P.leva == null &&
+    !P.drag &&
+    !P.rev &&
+    time > (P.dzE || 0)
+  )
+    P.dzq = 1;
+  if (!P.dzq || !P.gr || P.dz > 0) return;
+  P.dzq = 0;
+  const v = Math.hypot(P.vx, P.vz) || 1;
+  P.dz = P.dzT = DESLIZE * (W.slip ? 1.5 : 1);
+  P.dzx = P.vx / v;
+  P.dzz = P.vz / v;
+  snd.noise(0.5, 1500, 0.16);
+  if (mode === 'play') noise(P.x, P.z, 9);
+}
+// devolve true enquanto o deslize manda na velocidade: começa mais rápido que a corrida e perde força
+function deslize(dt, f) {
+  if (!(P.dz > 0)) return false;
+  P.dz -= dt;
+  if (P.dz <= 0 || !P.gr || P.ride != null) {
+    fimDeslize();
+    return false;
+  }
+  const q = 1 - P.dz / P.dzT,
+    v = (11 - 6.2 * q * q) * f;
+  P.vx = P.dzx * v;
+  P.vz = P.dzz * v;
+  if (S.cam && Math.random() < dt * 26)
+    burst(P.x - P.dzx * 0.4, P.y + 0.08, P.z - P.dzz * 0.4, '#efe2c4', 2, 1.4, 0.12);
+  return true;
+}
+function fimDeslize() {
+  if (!P.dzT) return;
+  P.dz = P.dzT = 0;
+  P.dzE = time + 0.5;
+  inp.crT = false; // no celular levanta sozinho; no teclado continua agachado enquanto a tecla estiver apertada
+}
 function updP(dt) {
   if (inp.aim && (isM(gun().w.k) || WEAP[gun().w.k].thr)) inp.aim = false;
   if (P.down) {
@@ -62,7 +110,7 @@ function updP(dt) {
       P.y += (P.dg.y - P.y) * k;
       P.z += (P.dg.z - P.z) * k;
     }
-    J.x = J.y = 0;
+    J.x = J.y = P.dz = 0;
     for (const q in K) K[q] = false;
     inp.fire = inp.jump = inp.runT = false;
     if (!espera && (P.down <= 0 || !ajuda)) {
@@ -83,6 +131,7 @@ function updP(dt) {
   if (K.ArrowUp) P.pitch = Math.min(1.4, P.pitch + dt * 1.6);
   if (K.ArrowDown) P.pitch = Math.max(-1.4, P.pitch - dt * 1.6);
   const cr = !!(K.KeyC || inp.crT);
+  pedeDeslize(cr);
   if (cr) P.cr = true;
   else if (P.cr && !hits(W, P.x, P.y + 0.02, P.z, 0.32, 1.72)) P.cr = false;
   P.run =
@@ -119,8 +168,10 @@ function updP(dt) {
     tx = (mx * c + mz * s) * sp,
     tz = (-mx * s + mz * c) * sp,
     k = 1 - Math.exp(-dt * (W.slip ? 2.6 : P.gr ? 13 : 4));
-  P.vx += (tx - P.vx) * k;
-  P.vz += (tz - P.vz) * k;
+  if (!deslize(dt, wet ? 0.65 : 1)) {
+    P.vx += (tx - P.vx) * k;
+    P.vz += (tz - P.vz) * k;
+  }
   if (inp.runT && !inp.runH) {
     if (l < 0.15) {
       P.idle = (P.idle || 0) + dt;
@@ -152,6 +203,7 @@ function updP(dt) {
   } else move(P, P.vx * dt, P.vz * dt, 0.32, h);
   if ((K.Space || inp.jump) && P.gr && !W1) {
     P.vy = 7.4;
+    fimDeslize();
     snd.play('jump');
   }
   inp.jump = false;
@@ -162,7 +214,7 @@ function updP(dt) {
     if (!g0 && P.gr && v0 < -3) burst(P.x, P.y + 0.08, P.z, '#efe2c4', 7, 1.8, 0.13);
     else if (g0 && !P.gr && P.vy > 3) burst(P.x, P.y + 0.05, P.z, '#efe2c4', 4, 1.3, 0.1);
   }
-  P.ey += ((P.cr ? 0.92 : 1.6) - P.ey) * Math.min(1, dt * 12);
+  P.ey += ((P.dz > 0 ? 0.72 : P.cr ? 0.92 : 1.6) - P.ey) * Math.min(1, dt * 12);
   P.cd -= dt;
   P.inv -= dt;
   autoT();

@@ -2,6 +2,10 @@
 
 A versão tem quatro números: `lançamento.mundo.feature.fix`. Cada um sobe quando sai aquele tipo de mudança e zera os que vêm depois. A versão aparece no menu de pausa.
 
+## 0.2.9.0 (25/12/2026)
+
+- Deslize: correr e agachar, ou correr, pular e agachar
+
 ## 0.2.8.0 (25/12/2026)
 
 - Botão de atirar maior, com vão entre as ações, e trocar de arma só nas cartas do centro

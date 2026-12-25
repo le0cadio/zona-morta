@@ -105,6 +105,46 @@ with sync_playwright() as pw:
     assert page.evaluate("S.pots") == 4, ("poção depois do tiro", page.evaluate("S.pots"))
     assert page.evaluate("Math.hypot(J.x,J.y)") > 0.3, "o analógico soltou"
     print("poção logo depois do tiro, andando: ok")
+    dedo("touchEnd")
+    # botões: atirar é o maior, há vão entre todos, e o toque que cai no vão vale como tiro
+    for w, h in ((852, 393), (844, 390), (667, 375), (932, 430)):
+        page.set_viewport_size({"width": w, "height": h})
+        page.wait_for_timeout(200)
+        page.evaluate("S.inv.push({id:S.nid++,k:'akm',r:2,l:3},{id:S.nid++,k:'uzi',r:1,l:1});S.eq=S.inv.filter(w=>['akm','uzi'].includes(w.k)).slice(0,2).map(w=>w.id);S.cesta=2;loadout();hud()")
+        v = page.evaluate("""() => {
+          const B = [...document.querySelectorAll('#pad button,#row button,#stick')].filter(e => e.offsetWidth).map(e => {
+            const r = e.getBoundingClientRect(); return {n: e.id || 'arma', x: r.x + r.width / 2, y: r.y + r.height / 2, r: r.width / 2, d: r.right, b: r.bottom, e: r.left, t: r.top}; });
+          const fogo = B.find(q => q.n === 'b-fire'), perto = [];
+          for (const q of B) for (const p of B) if (q.n < p.n && (q.n + p.n).includes('b-')) {
+            const redondo = !/arma|pot|fish/.test(q.n + p.n);
+            const vao = redondo ? Math.hypot(q.x - p.x, q.y - p.y) - q.r - p.r : Math.max(p.e - q.d, q.e - p.d, p.t - q.b, q.t - p.b);
+            const linha = /arma|pot|fish/.test(q.n) && /arma|pot|fish/.test(p.n);
+            if (vao < (linha ? 9 : 16)) perto.push([q.n, p.n, Math.round(vao)]);
+          }
+          const pega = (dx, dy) => document.elementFromPoint(fogo.x + dx, fogo.y + dy)?.closest('button')?.id;
+          return {perto, fogo: fogo.r * 2, maior: Math.max(...B.filter(q => /^b-(jump|crouch|rel|aim)/.test(q.n)).map(q => q.r * 2)),
+            fora: B.filter(q => q.d > innerWidth || q.b > innerHeight).map(q => q.n),
+            vao: [[56, 0], [-56, 0], [0, -56], [38, 38], [-38, 38]].map(d => pega(...d)), trocar: !!document.getElementById('b-swap')};
+        }""")
+        assert not v["perto"] and not v["fora"], (w, v)
+        assert v["fogo"] >= 1.8 * v["maior"], (w, v)
+        assert v["vao"] == ["b-fire"] * 5 and not v["trocar"], (w, v)
+    print("botões separados e tiro maior: ok")
+    # correr com o analógico, pular e agachar com o dedo: desliza
+    page.set_viewport_size({"width": 852, "height": 393})
+    page.evaluate("phase(1,false,{seed:3});P.inv=1e9;for(let i=0;i<5;i++)step(.05)")
+    dedo("touchStart", (0, (120, 320)))
+    dedo("touchMove", (0, (120, 240)))
+    page.evaluate("for(let i=0;i<14;i++)step(.05)")
+    assert page.evaluate("P.run"), "não correu"
+    pulo, agacha = page.evaluate(meio, "#b-jump"), page.evaluate(meio, "#b-crouch")
+    dedo("touchStart", (0, (120, 240)), (1, pulo))
+    dedo("touchEnd", (1, pulo))
+    page.evaluate("for(let i=0;i<4;i++)step(.05)")
+    dedo("touchStart", (0, (120, 240)), (2, agacha))
+    dedo("touchEnd", (2, agacha))
+    assert page.evaluate("(()=>{for(let i=0;i<40;i++){step(.03);if(P.dz>0)return true}return false})()"), "não deslizou"
+    print("deslize com o dedo: ok")
     browser.close()
 
 assert not errors, errors
