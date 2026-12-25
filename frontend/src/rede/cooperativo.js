@@ -279,6 +279,7 @@ const net = (() => {
     if (!p) return;
     const look = cleanLook(l);
     if (p.name === nome && JSON.stringify(p.look) === JSON.stringify(look)) return;
+    if (p.name !== nome) nomeNaTroca(code, nome);
     p.name = nome;
     p.look = look;
     kill(p); // volta no próximo quadro, já com a roupa nova
@@ -290,6 +291,7 @@ const net = (() => {
       p.tag?.material.map.dispose();
       p.tag?.material.dispose();
       p.ch = null;
+      p.k = ''; // a arma volta para a mão do boneco novo
     }
   }
   function gone(code, why) {

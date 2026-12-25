@@ -4,16 +4,11 @@
 const COR_AMIGO = ['#5dff9a', '#5ac8ff', '#ffb0f0', '#ffd34a'];
 const setas = new Map(),
   _sv = new T3.Vector3();
-const corAmigo = c =>
-  COR_AMIGO[
-    Math.max(
-      0,
-      [...net.all().values()]
-        .map(p => p.code)
-        .sort()
-        .indexOf(c),
-    ) % COR_AMIGO.length
-  ];
+const corAmigo = c => {
+  // a ordem inclui você, então cada pessoa tem a mesma cor em todos os aparelhos
+  const l = [net.me(), ...[...net.all().values()].map(p => p.code)].sort();
+  return COR_AMIGO[Math.max(0, l.indexOf(c)) % COR_AMIGO.length];
+};
 // onde está cada amigo, visto daqui; quem está na ilha do outro mundo aparece no portal que leva até lá
 function ondeAmigos() {
   const v = [];
@@ -32,36 +27,61 @@ function ondeAmigos() {
 function lugarSeta(a, w, h) {
   _sv.set(a.x, a.y + 3.1, a.z).project(cam);
   const x = (_sv.x * 0.5 + 0.5) * w,
-    y = (0.5 - _sv.y * 0.5) * h;
+    y = (0.5 - _sv.y * 0.5) * h,
+    Y0 = h * 0.2,
+    Y1 = h * 0.74;
   if (_sv.z < 1 && x > w * 0.1 && x < w * 0.8 && y > h * 0.17 && y < h * 0.76) return { x, y, g: 0, fora: false };
-  let dx, dy;
-  if (S.cam === 2) {
-    dx = x - w / 2;
-    dy = y - h / 2;
-  } else {
-    // dos lados: esquerda ou direita. Atrás: embaixo
-    const q = Math.atan2(-(a.x - P.x), -(a.z - P.z)) - P.yaw;
-    dx = -Math.sin(q);
-    dy = Math.max(0, -Math.cos(q));
-  }
-  const l = Math.hypot(dx, dy) || 1;
   // elipse: fica longe dos botões dos cantos
-  return {
-    x: w / 2 + (dx / l) * w * 0.36,
-    y: h / 2 + (dy / l) * h * 0.27,
-    g: Math.atan2(-dx, dy),
-    fora: true,
-  };
+  const rx = Math.min(w * 0.36, w / 2 - (touch ? 178 : 90)),
+    borda = (dx, dy) => {
+      const l = Math.hypot(dx, dy) || 1;
+      return {
+        x: w / 2 + (dx / l) * rx,
+        y: h / 2 + (dy / l) * h * (dy > 0 ? 0.22 : 0.27),
+        g: Math.atan2(-dx, dy),
+        fora: true,
+      };
+    };
+  if (S.cam === 2) return borda(x - w / 2, y - h / 2);
+  const d = Math.atan2(-(a.x - P.x), -(a.z - P.z)) - P.yaw,
+    q = Math.atan2(Math.sin(d), Math.cos(d)),
+    tv = Math.tan(cam.fov * 0.00873);
+  if (Math.abs(q) < Math.atan(tv * (w / h)) * 0.8) {
+    // está à frente, mas a câmera olha para cima ou para baixo: a seta segue na direção dele e para no topo ou embaixo
+    const v = Math.atan2(a.y + 2.4 - eye(), Math.hypot(a.x - P.x, a.z - P.z)) - P.pitch;
+    return {
+      x: clamp(w / 2 - (Math.tan(q) / (tv * (w / h))) * (w / 2), w / 2 - rx, w / 2 + rx),
+      y: v > 0 ? Y0 : Y1,
+      g: v > 0 ? Math.PI : 0,
+      fora: true,
+      frente: true,
+    };
+  }
+  // dos lados: esquerda ou direita. Atrás: embaixo
+  return borda(-Math.sin(q), Math.max(0, -Math.cos(q)));
+}
+// tira a seta de cima da mira, do botão de ação e das outras setas
+function ajeita(s, postas, w, h) {
+  const cx = Math.abs(s.x - w / 2);
+  if (!s.fora && cx < 62 && s.y > h / 2 - 46 && s.y < h / 2 + 52) s.y = h / 2 - 46;
+  if (use && !use.em && cx < 140 && s.y > h * 0.55) s.y = h * 0.55;
+  const sobe = s.y > h * 0.4 ? -1 : 1;
+  for (let i = 0; i < postas.length; i++)
+    if (postas.some(o => Math.abs(o.x - s.x) < 104 && Math.abs(o.y - s.y) < 33)) s.y += sobe * 34;
+  postas.push(s);
+  return s;
 }
 function updSetas() {
-  const L = ui || mode === 'cena' || scoped() ? [] : ondeAmigos(),
+  const postas = [],
+    L = ui || mode === 'cena' || scoped() ? [] : ondeAmigos(),
     vivos = new Set();
   if (L.length) cam.updateMatrixWorld();
   for (const a of L) {
     const d = Math.hypot(a.x - P.x, a.z - P.z);
-    const s = lugarSeta(a, innerWidth, innerHeight);
+    let s = lugarSeta(a, innerWidth, innerHeight);
     // do lado e à vista: a placa com o nome já basta
-    if (d < 5 && !s.fora) continue;
+    if (d < 5 && (!s.fora || s.frente)) continue;
+    s = ajeita(s, postas, innerWidth, innerHeight);
     vivos.add(a.c);
     let e = setas.get(a.c);
     if (!e) {

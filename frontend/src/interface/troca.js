@@ -295,6 +295,11 @@ function telaTroca() {
   );
   ladoTroca();
 }
+function nomeNaTroca(c, n) {
+  if (T?.c !== c) return;
+  T.n = n;
+  if (ui === 'troca' && !T.ok) telaTroca();
+}
 function ladoTroca() {
   if (!T || ui !== 'troca') return;
   const o = T.dele,

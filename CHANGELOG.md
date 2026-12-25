@@ -2,6 +2,10 @@
 
 A versão tem quatro números: `lançamento.mundo.feature.fix`. Cada um sobe quando sai aquele tipo de mudança e zera os que vêm depois. A versão aparece no menu de pausa.
 
+## 0.2.1.1 (24/12/2026)
+
+- Setas certas com o amigo colado e com a câmera inclinada, sem empilhar nem tampar a mira, e com a mesma cor em todos os aparelhos
+
 ## 0.2.1.0 (24/12/2026)
 
 - Seta para cada amigo, na ilha e nas fases: em cima dele, na borda da tela quando está fora da vista, e no mapa

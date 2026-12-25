@@ -88,6 +88,8 @@ try:
         b.evaluate("S.look.skin=(S.look.skin+1)%SKINS.length")
         pele = b.evaluate("S.look.skin")
         until(a, f"[...net.all().values()][0].look.skin==={pele}&&!![...net.all().values()][0].ch")
+        # o boneco novo volta com a arma na mão
+        until(a, "(p=>p.ch&&p.k&&p.k===p.k2)([...net.all().values()][0])")
         until(b, "setas.size===1")
         b.evaluate("hurtE(E.find(e=>e.id===5),1e5)")
         until(a, "run.got===1")
