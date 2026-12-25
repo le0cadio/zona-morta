@@ -2,6 +2,10 @@
 
 A versão tem quatro números: `lançamento.mundo.feature.fix`. Cada um sobe quando sai aquele tipo de mudança e zera os que vêm depois. A versão aparece no menu de pausa.
 
+## 0.2.3.1 (25/12/2026)
+
+- Troca entre amigos: o que você promete sai na hora em que confirma e volta se a troca não fechar, então nada some nem se gasta duas vezes. Expressão da personagem feminina mais suave e bolinhas de cor maiores
+
 ## 0.2.3.0 (25/12/2026)
 
 - Mapa grande: toque no mapa (ou tecla M) para ver a fase inteira com objetivos, baús, túneis, bichos, inimigos, saída e amigos com nome

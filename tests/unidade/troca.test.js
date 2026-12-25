@@ -222,3 +222,89 @@ test('poções: 10 no máximo, na loja, no save antigo e no chão', () => {
   });
   assert.deepEqual([r[0], r[2], r[3], r[4], r[5]], [10, 10, 1000, 10, true]);
 });
+
+test('troca: o que foi prometido sai na hora, então não dá para gastar duas vezes', () => {
+  const { a, b, anda, abreT, conta } = dupla();
+  abreT();
+  b.roda(() => {
+    T.meu.s = 90;
+    mudei();
+  });
+  anda();
+  b.roda(() => confirmaT());
+  assert.equal(conta(b).prata, 10);
+  // o recibo se perde no caminho, e a troca só se resolve depois
+  anda(m => m.a === 'ok');
+  b.roda(() => {
+    saiTroca();
+  });
+  anda();
+  b.roda(() => chegaRecibo('AAAAAA', { a: 'nf', id: S.travas.AAAAAA?.id }));
+  assert.equal(conta(a).prata + conta(b).prata, 200);
+  assert.equal(conta(b).prata, 100);
+});
+
+test('troca: confirmar e desistir muitas vezes não cria nem some nada, na ilha e na fase', () => {
+  for (const fase of [false, true]) {
+    const { b } = dupla();
+    const r = b.roda(fase => {
+      S.inv.push({ id: S.nid++, k: 'pistola', r: 3, l: 5 });
+      norm(S);
+      S.am.pistola = 40;
+      if (fase) {
+        phase(1, false, { seed: 3 });
+        run.silver = 80;
+        const w = { id: S.nid++, k: 'uzi', r: 1, l: 2 };
+        run.items.push(w);
+        run.st[w.id] = mk(w, 77);
+      }
+      const ve = () =>
+        JSON.stringify([
+          prataT(),
+          S.silver,
+          S.pots,
+          armasT()
+            .map(w => [w.k, w.r, w.l, balasT(w)])
+            .sort(),
+          P.guns.map(g => g.w.k).sort(),
+          (run?.items || []).map(w => w.k),
+        ]);
+      const antes = ve();
+      for (let i = 0; i < 6; i++) {
+        abreTroca(amigo, 'x' + i);
+        T.lider = false;
+        T.meu.w = armasT()
+          .filter(w => !inicial(w))
+          .map(w => w.id);
+        T.meu.p = 2;
+        T.meu.s = 30;
+        confirmaT();
+        destrava(T.c);
+        fimTroca();
+      }
+      return [antes, ve()];
+    }, fase);
+    assert.equal(r[1], r[0], 'fase ' + fase);
+  }
+});
+
+test('troca: o recibo que chega na tela de fim entrega no inventário', () => {
+  const { b } = dupla();
+  const r = b.roda(() => {
+    phase(1, false, { seed: 3 });
+    run.silver = 100;
+    S.silver = 0;
+    abreTroca(amigo, 'z');
+    T.lider = false;
+    T.meu.s = 40;
+    T.dele = limpaT({ w: [{ k: 'uzi', r: 1, l: 2, a: 77 }] });
+    confirmaT();
+    const q = S.travas[amigo.code];
+    fimTroca();
+    P.down = 1e-3;
+    die();
+    chegaRecibo(amigo.code, { a: 'vai', id: q.id, m: q.d, d: q.m });
+    return [mode, S.inv.some(w => w.k === 'uzi'), S.am.uzi, S.silver];
+  });
+  assert.deepEqual(r, ['end', true, 77, 30]);
+});

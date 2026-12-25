@@ -13,15 +13,18 @@ function ganhaPot(n = 1) {
 }
 const vazioT = () => ({ w: [], b: {}, p: 0, s: 0 }),
   inicial = w => (w.k === 'pistola' || w.k === 'faca') && w.r === 0 && w.l === 1,
+  // a mochila da fase só vale durante a fase: na tela de fim ela já foi guardada, então tudo vai para o inventário
+  mundoT = () => (run && mode === 'play' ? run : null),
   armasT = () => {
-    const v = {};
+    const v = {},
+      run = mundoT();
     return [...(run ? run.items : []), ...S.inv].filter(w => !v[w.k] && (v[w.k] = 1));
   },
-  prataT = () => (run ? run.silver : S.silver),
-  pente = w => (run ? P.guns.find(q => q.w.id === w.id) || (run.st[w.id] = stored(w)) : null),
+  prataT = () => (mundoT() ? run.silver : S.silver),
+  pente = w => (mundoT() ? P.guns.find(q => q.w.id === w.id) || (run.st[w.id] = stored(w)) : null),
   balasT = w => {
     if (WEAP[w.k].melee) return 0;
-    if (!run) return S.am[w.k] || 0;
+    if (!mundoT()) return S.am[w.k] || 0;
     const q = pente(w);
     return q.am + q.res;
   };
@@ -36,7 +39,7 @@ const pendente = c => !!(S.travas?.[c] || S.feitas?.[c]);
 function resolveTrocas() {
   const agora = Date.now();
   for (const c in S.travas || {})
-    if (agora - S.travas[c].t > 7 * 864e5) delete S.travas[c];
+    if (agora - S.travas[c].t > 7 * 864e5) destrava(c, 'Uma troca antiga não foi fechada. Seus itens voltaram.');
     else if ((T?.c !== c || agora - S.travas[c].t > 4000) && net.alcanca(c)) recibo(c, 'est', S.travas[c]);
   for (const c in S.feitas || {})
     if (agora - S.feitas[c].t > 7 * 864e5) delete S.feitas[c];
@@ -47,8 +50,9 @@ function chegaRecibo(c, d) {
     f = S.feitas?.[c];
   if (d.a === 'vai') {
     if (q && q.id === d.id && q.m === d.d && q.d === d.m) {
+      // o que eu dei já saiu na hora em que confirmei: agora só entra o que veio
       delete S.travas[c];
-      executa(q);
+      entrega(q);
     }
     // já fechei esta: confirma de novo, porque o primeiro recibo pode ter se perdido
     return recibo(c, 'vi', d);
@@ -66,9 +70,7 @@ function chegaRecibo(c, d) {
     return;
   }
   if (d.a === 'nf' && q?.id === d.id) {
-    delete S.travas[c];
-    store.save();
-    tip('A troca não foi fechada. Nada mudou.');
+    destrava(c, 'A troca não foi fechada. Seus itens voltaram.');
     if (T?.id === d.id) fimTroca();
   }
 }
@@ -95,6 +97,7 @@ function abreTroca(p, id = '') {
     okd: false,
     lider: net.me() < p.code,
   };
+  T.pub = publica();
   if (P.ride != null) rideOff();
   telaTroca();
 }
@@ -200,11 +203,13 @@ function chegaTroca(p, d) {
 function confirmaT() {
   if (!T || T.ok || !cabeT()) return;
   // mexeu no controle e confirmou logo em seguida: manda a oferta antes
-  if (T.pend) mudei();
+  if (T.pend || JSON.stringify(publica()) !== JSON.stringify(T.pub)) mudei();
   T.ok = true;
   if (!T.lider) {
     // a partir daqui só o líder sabe se fechou: guarda tudo para concluir mesmo que a conexão caia
-    (S.travas ||= {})[T.c] = { ...foto(), t: Date.now() };
+    // e o que foi prometido sai já daqui, para ninguém gastar, vender ou perder enquanto espera a resposta
+    const q = foto();
+    (S.travas ||= {})[T.c] = { ...q, saiu: tira(q), t: Date.now() };
     store.save();
   }
   diz('ok', { m: T.rm, d: T.rd });
@@ -212,17 +217,21 @@ function confirmaT() {
   ladoTroca();
 }
 const foto = () => ({ id: T.id, c: T.c, n: T.n, m: T.rm, d: T.rd, meu: T.meu, pub: T.pub, dele: T.dele });
-function destrava(c) {
-  if (S.travas?.[c]) {
-    delete S.travas[c];
-    store.save();
-  }
+// a troca não aconteceu: o que estava separado volta para o lugar de onde saiu
+function destrava(c, aviso) {
+  const q = S.travas?.[c];
+  if (!q) return;
+  delete S.travas[c];
+  if (q.saiu) devolve(q.saiu);
+  store.save();
+  if (aviso) tip(aviso);
 }
 function fecha2() {
   const q = foto();
   // o registro e a entrega são gravados juntos; só depois o outro lado fica sabendo
   (S.feitas ||= {})[q.c] = { id: q.id, m: q.m, d: q.d, t: Date.now() };
-  executa(q);
+  tira(q);
+  entrega(q);
   recibo(q.c, 'vai', q);
 }
 function mudaT() {
@@ -240,7 +249,11 @@ function saiTroca() {
 // a ligação caiu: a troca aberta acaba na hora, e o que já estava confirmado se resolve pelo recibo
 function quedaTroca(c, dono) {
   if (!T || (T.c !== c && !dono)) return;
-  tip('A conexão caiu. A troca foi interrompida.');
+  tip(
+    S.travas?.[T.c]
+      ? 'A conexão caiu. O que você deu está guardado e a troca se resolve quando ' + T.n + ' voltar.'
+      : 'A conexão caiu. A troca foi interrompida.',
+  );
   fimTroca();
 }
 function fimTroca() {
@@ -257,26 +270,38 @@ function updTroca() {
     saiTroca();
   } else if (ui !== 'troca') saiTroca();
 }
-const cabeT = () => S.pots - T.meu.p + T.dele.p <= POTS;
-function executa(q) {
-  const { meu, dele, n } = q,
-    pub = q.pub || { s: 0, p: 0 },
-    L = armasT();
-  // sai o que é meu
-  for (const [id, q] of Object.entries(meu.b)) {
+const cabeT = () => T.ok || S.pots - T.meu.p + T.dele.p <= POTS;
+// tira de mim o que foi prometido e devolve a lista exata do que saiu
+function tira(q) {
+  const { meu, pub } = q,
+    run = mundoT(),
+    L = armasT(),
+    saiu = { w: [], b: [], p: Math.min(S.pots, pub.p), s: Math.min(prataT(), pub.s) };
+  for (const [id, n] of Object.entries(meu.b)) {
     const w = L.find(w => w.id === +id);
-    if (!w || meu.w.includes(+id) || !(q > 0)) continue;
-    if (!run) S.am[w.k] = Math.max(0, (S.am[w.k] || 0) - q);
+    if (!w || meu.w.includes(+id) || !(n > 0)) continue;
+    const v = Math.min(n, balasT(w));
+    saiu.b.push({ id: w.id, k: w.k, n: v });
+    if (!run) S.am[w.k] = (S.am[w.k] || 0) - v;
     else {
       const s = pente(w),
-        r = Math.min(s.res, q);
+        r = Math.min(s.res, v);
       s.res -= r;
-      s.am = Math.max(0, s.am - (q - r));
+      s.am -= v - r;
     }
   }
   for (const id of meu.w) {
     const w = L.find(w => w.id === id);
     if (!w) continue;
+    saiu.w.push({
+      id,
+      k: w.k,
+      r: w.r,
+      l: w.l,
+      a: balasT(w),
+      inv: S.inv.some(o => o.id === id) ? 1 : 0,
+      mao: run ? P.guns.findIndex(g => g.w.id === id) : S.eq.indexOf(id),
+    });
     S.inv = S.inv.filter(o => o.k !== w.k);
     delete S.am[w.k];
     if (run) {
@@ -285,12 +310,73 @@ function executa(q) {
       delete run.st[id];
     }
   }
-  S.pots = Math.max(0, S.pots - pub.p);
-  if (run) run.silver = Math.max(0, run.silver - pub.s);
-  else S.silver = Math.max(0, S.silver - pub.s);
+  S.pots -= saiu.p;
+  if (run) run.silver -= saiu.s;
+  else S.silver -= saiu.s;
   // as duas armas de início sempre voltam, simples
   for (const w of START()) if (!S.inv.some(o => o.k === w.k)) S.inv.push({ ...w, id: S.nid++ });
-  // entra o que veio
+  arrumaT();
+  return saiu;
+}
+function arrumaT() {
+  if (mundoT()) {
+    if (!P.guns.length) P.guns.push(stored(S.inv.find(w => w.k === 'faca')));
+    P.gi = Math.min(P.gi, P.guns.length - 1);
+    P.rel = 0;
+    vmKey = '';
+  } else if (mode === 'lobby') loadout();
+  hud();
+}
+const maisPrata = n => {
+  const run = mundoT();
+  run ? (run.silver += n) : (S.silver += n);
+};
+// poção que não cabe mais vira prata, no preço da loja
+const maisPot = n => maisPrata((n - ganhaPot(n)) * SHOP[0][3]);
+// o caminho de volta de `tira`. Sem prêmio nem melhoria: ninguém pode lucrar confirmando e cancelando
+function devolve(s) {
+  const run = mundoT();
+  for (const q of s.w) {
+    const lugar = q.inv || !run ? S.inv : run.items,
+      tem = lugar.find(o => o.k === q.k);
+    let w = { id: q.id, k: q.k, r: q.r, l: q.l };
+    if (tem && !inicial(tem)) {
+      tem.r = Math.max(tem.r, w.r);
+      tem.l = Math.max(tem.l, w.l);
+      w = tem;
+    } else {
+      if (tem) {
+        lugar.splice(lugar.indexOf(tem), 1);
+        if (S.mel === tem.id) S.mel = w.id;
+        P.guns = P.guns.filter(g => g.w.id !== tem.id);
+      }
+      lugar.push(w);
+    }
+    if (run) {
+      const g = run.st[w.id] || (WEAP[w.k].melee ? { w, am: 0, res: 0 } : mk(w, 0));
+      if (!WEAP[w.k].melee) g.res += q.a;
+      if (g.am < 1 && g.res) Object.assign(g, mk(w, g.res));
+      run.st[w.id] = g;
+      if (q.mao >= 0 && P.guns.length < HANDS && !P.guns.some(o => o.w.k === w.k)) P.guns.splice(q.mao, 0, g);
+    } else {
+      S.am[w.k] = (S.am[w.k] || 0) + q.a;
+      if (q.mao >= 0 && S.eq.length < 2 && !S.eq.includes(w.id)) S.eq.splice(q.mao, 0, w.id);
+    }
+  }
+  for (const b of s.b) {
+    const w = armasT().find(o => o.id === b.id);
+    if (!w) balasPara(b.k, b.n);
+    else if (run) pente(w).res += b.n;
+    else S.am[w.k] = (S.am[w.k] || 0) + b.n;
+  }
+  maisPot(s.p);
+  maisPrata(s.s);
+  arrumaT();
+}
+// entra o que o outro lado deu
+function entrega(q) {
+  const { dele, n } = q,
+    run = mundoT();
   for (const q of dele.w) {
     const w = { id: S.nid++, k: q.k, r: q.r, l: q.l };
     if (run) {
@@ -314,26 +400,20 @@ function executa(q) {
   }
   norm(S);
   for (const q of dele.b) balasPara(q.k, q.n);
-  ganhaPot(dele.p);
-  if (run) run.silver += dele.s;
-  else S.silver += dele.s;
-  if (run) {
-    if (!P.guns.length) P.guns.push(stored(S.inv.find(w => w.k === 'faca')));
-    P.gi = Math.min(P.gi, P.guns.length - 1);
-    P.rel = 0;
-    vmKey = '';
-  } else loadout();
+  maisPot(dele.p);
+  maisPrata(dele.s);
+  arrumaT();
   store.save();
   if (T?.id === q.id) fimTroca();
   snd.play('win');
   toast('Troca feita');
   ct('troca');
   feed('Troca com ' + n, '#bfe08a');
-  hud();
 }
 // bala serve em qualquer arma de fogo; munição explosiva só na mesma arma
 function balasPara(k, n) {
-  const L = armasT().filter(w => !WEAP[w.k].melee),
+  const run = mundoT(),
+    L = armasT().filter(w => !WEAP[w.k].melee),
     igual = L.find(w => w.k === k),
     ok = w => !WEAP[w.k].aoe,
     mao = run && ok(gun().w) && !isM(gun().w.k) ? L.find(w => w.id === gun().w.id) : null,
