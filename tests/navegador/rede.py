@@ -695,7 +695,8 @@ def preparado(br, n=1):
 
 def intacto(x, semente):
     r = x.ev("[mode,run&&run.seed,run&&run.silver,run&&run.items.some(w=>w.k==='akm'),run&&run.kills>=7]")
-    assert r == ["play", semente, 321, True, True], (x.nome, r)
+    # inimigo que morre aos pés de quem está parado deixa moeda: um pouco a mais é normal, perder ou dobrar não é
+    assert 321 <= r[2] < 400 and r[:2] + r[3:] == ["play", semente, True, True], (x.nome, r)
 
 
 @caso
