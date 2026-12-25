@@ -95,14 +95,19 @@ function updArena(dt) {
   }
   toast(w % 5 === 0 ? 'Onda ' + w + ': chefe' : 'Onda ' + w);
 }
+// devolve true se foi recorde
+function recordeArena(r) {
+  const rec = r.wave > S.arena;
+  if (rec) S.arena = r.wave;
+  ct('arena', r.wave, 1);
+  return rec;
+}
 function endArena() {
   P.ride = null;
   const w = run.wave,
-    rec = w > S.arena,
     k = run.kills,
-    r = run;
-  if (rec) S.arena = w;
-  ct('arena', w, 1);
+    r = run,
+    rec = recordeArena(r);
   const b = bank(1);
   mode = 'end';
   music.stop();

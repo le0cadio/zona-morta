@@ -124,10 +124,15 @@ function largaSessao() {
       refazFase(s.f);
       // na arena e depois da vitória não se perde nada; no meio da fase vale como abandonar
       const tudo = s.f.fim || s.f.r.arena,
-        b = bank(tudo ? 1 : 0.5);
+        b = (s.f.r.arena && recordeArena(run), bank(tudo ? 1 : 0.5)),
+        perdeu = [
+          b.l.silver && b.l.silver + ' de prata',
+          b.l.gold && b.l.gold + ' de ouro',
+          b.lost > 0 && b.lost + (b.lost > 1 ? ' armas' : ' arma'),
+        ].filter(Boolean);
       resumo = tudo
         ? 'Tudo o que você juntou está no inventário'
-        : `Você saiu da fase: perdeu ${b.l.silver} de prata e ficou com o resto`;
+        : 'Você saiu da fase' + (perdeu.length ? ' e deixou para trás ' + perdeu.join(', ') : '');
     } catch (e) {
       console.error(e);
     }

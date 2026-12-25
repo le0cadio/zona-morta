@@ -5,7 +5,17 @@ let tirar = '',
 // Uma pergunta de cada vez. As outras esperam na fila; votação passa na frente porque tem hora para acabar.
 const perguntas = [];
 function ask(text, yes, no, sec, o = {}) {
-  const q = { text, yes, no, sec, tipo: o.tipo || '', fim: o.fim || no, ate: Date.now() + sec * 1000 };
+  const q = {
+    text,
+    yes,
+    no,
+    sec,
+    tipo: o.tipo || '',
+    sim: o.sim || 'Aceitar',
+    nao: o.nao || 'Recusar',
+    fim: o.fim || no,
+    ate: Date.now() + sec * 1000,
+  };
   if (askF && q.tipo === 'voto') {
     perguntas.unshift(askF.q);
     mostraAsk(q);
@@ -16,6 +26,8 @@ function mostraAsk(q) {
   askF = [q.yes, q.no];
   askF.q = q;
   $('askt').textContent = q.text;
+  $('asky').textContent = q.sim;
+  $('askn').textContent = q.nao;
   $('ask').hidden = false;
   snd.play('item');
   if (document.pointerLockElement) $('askk').hidden = false;

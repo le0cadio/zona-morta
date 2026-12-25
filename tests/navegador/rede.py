@@ -730,6 +730,21 @@ def arena_em_grupo_volta_com_o_celular_encerrando(br):
 
 
 @caso
+def aceitar_convite_no_meio_de_qualquer_partida_guarda_a_mochila(br):
+    for onde in ("arena()", "phase(1,false,{seed:3})", "phase(1,false,{seed:3});CHEIA;win(true)"):
+        a, b = novo(br, "Ana", "Bruno")
+        a.abre(), b.abre()
+        vira_amigo(a, b)
+        cheia = "run.silver=200;run.items.push({id:S.nid++,k:'akm',r:2,l:3})"
+        b.ev("S.silver=0;" + (onde.replace("CHEIA", cheia) if "CHEIA" in onde else onde + ";" + cheia) + ";void 0")
+        a.ev(f"net.invite('{b.cod}')")
+        ate(b, "askF", 15)
+        b.ev("act('asksim')")
+        ate(b, "net.party()", 15)
+        assert b.ev("S.silver>=200&&S.inv.some(w=>w.k==='akm')"), (onde, b.ev("[S.silver,S.inv.map(w=>w.k)]"))
+
+
+@caso
 def bicho_de_quem_saiu_fica_livre(br):
     for jeito in ("sai", "encerra"):
         dono, conv, _ = preparado(br)

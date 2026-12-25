@@ -125,10 +125,11 @@ test('arena guardada volta com a onda, a mochila e os inimigos; sair dela não p
     S = migrate(JSON.parse(d));
     mode = 'title';
     largaSessao();
-    return [a, b, S.silver];
+    return [a, b, S.silver, S.arena];
   });
   assert.deepEqual(r[1], r[0]);
-  assert.equal(r[2], 500);
+  assert.equal(r[2], 550, '500 da mochila e 50 da conquista da arena');
+  assert.equal(r[3], 7, 'o recorde também conta');
 });
 
 test('chefe ferido volta com a mesma vida', () => {

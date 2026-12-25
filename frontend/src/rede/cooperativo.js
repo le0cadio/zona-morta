@@ -768,13 +768,14 @@ const net = (() => {
       const h = others.get(host);
       if (h?.queda || h?.longe)
         return ask(
-          `${h.name} é dono do grupo e está ${h.longe ? 'com a tela desligada' : 'sem conexão'}. Seguir sem o grupo?`,
+          `${h.name} está ${h.longe ? 'com a tela desligada' : 'sem conexão'}, e o grupo é de ${h.name}`,
           () => {
             leave();
             propose(n, keep);
           },
           () => tip('Tudo bem. O grupo continua guardado.'),
           25,
+          { sim: 'Seguir sozinho', nao: 'Esperar' },
         );
       raw(links.get(host), { t: 'prop', n, k: keep ? 1 : 0 });
       tip('Proposta enviada ao grupo');
@@ -992,10 +993,10 @@ const net = (() => {
         host = from;
         for (const p of d.r.slice(0, MAX)) if (okCode(p.c) && p.c !== me()) add(p.c, p.n, p.l);
         raw(L, { t: 'here', n: S.name, l: S.look });
-        if (mode === 'play' || mode === 'treino') {
-          if (run && !run.arena) {
-            bank(1);
-          }
+        // aceitou o convite no meio de uma partida: a mochila vai inteira para o inventário, na arena também
+        if (mode === 'play' && run && !run.guardada) {
+          if (run.arena) recordeArena(run);
+          bank(1);
         }
         lobby();
         toast('Você entrou no mundo de ' + others.get(from).name);
