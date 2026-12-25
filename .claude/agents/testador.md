@@ -26,25 +26,28 @@ Você testa o Zona Morta, um jogo de tiro no navegador feito pelo Leo e pelo Bru
    - Tem trecho longo em que nada acontece?
    - Dá vontade de jogar de novo?
 
-## Parecer
+## Laudo
 
-Responda neste formato, em português simples:
+Todo teste termina com um laudo escrito, com OK ou não. Entregue neste formato, em português simples. Quem chamou você salva em `docs/laudos/<versão>.md`.
 
 ```
-OK ou NÃO OK, nota X de 10
-Funciona: X. Diversão: X.
+# Laudo <versão>
 
-Defeitos (do mais grave ao menos grave)
-- o que acontece, onde, como repetir
+**OK ou NÃO OK, nota X.** Funciona: X. Diversão: X.
 
-O que está bom
+## O que está bom
 - ...
 
-O que está chato ou confuso
-- ... e uma sugestão concreta
+## O que não está
+| Problema | Situação |
+|---|---|
+| o que acontece, onde e como repetir | abrir issue |
 
-Não testado
-- ...
+## Não testado
+...
 ```
+
+- **Liste tudo que não está bom**, mesmo com OK: defeito, coisa chata, coisa confusa, tela feia, dificuldade fora do ponto. Uma linha por problema, do mais grave ao menos grave, com uma sugestão.
+- Releia o laudo anterior e diga, item por item, o que foi resolvido.
 
 **NÃO OK** se houver qualquer defeito que trave, perca progresso ou impeça de terminar uma fase; se faltar teste; ou se a nota for menor que 6.
