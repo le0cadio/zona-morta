@@ -2,6 +2,10 @@
 
 A versão tem quatro números: `lançamento.mundo.feature.fix`. Cada um sobe quando sai aquele tipo de mudança e zera os que vêm depois. A versão aparece no menu de pausa.
 
+## 0.2.2.0 (24/12/2026)
+
+- Personagem feminina, cabelos, rostos, roupas por peça, calçados e peças de costas. Vestiário por parte do corpo, com miniaturas e a câmera chegando perto
+
 ## 0.2.1.2 (24/12/2026)
 
 - Amigos e grupo refeitos: pedido chega mesmo com o outro fora do ar, pergunta sem resposta não vira recusa, recarregar não trava o código, queda curta não desfaz o grupo e funciona em mais tipos de rede

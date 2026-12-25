@@ -64,6 +64,7 @@ function step(dt) {
   }
   updCam(dt);
   updSetas();
+  if (ui === 'vest' || ui === 'escolhe') fazMini();
   if (mode === 'play') aimLoot();
   else $('item').hidden = true;
   hT -= dt;

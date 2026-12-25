@@ -23,17 +23,13 @@ function loadCode(t) {
   for (const k in d.am || {}) if (Object.hasOwn(WEAP, k)) f.am[k] = N(d.am[k], 0, 1e6);
   f.bio = (Array.isArray(d.bio) ? d.bio : []).filter(k => BIOMES.some(b => b.id === k));
   f.evs = (Array.isArray(d.evs) ? d.evs : []).filter(k => Object.hasOwn(EVENTOS, k));
-  const L = d.look || {},
-    O = (o, k, z) => (Object.hasOwn(o, k) ? k : z);
-  f.look = {
-    skin: N(L.skin, 0, SKINS.length - 1),
-    hair: O(HAIRS, L.hair, 'curto'),
-    hc: N(L.hc, 0, HCOL.length - 1),
-    hat: O(HATS, L.hat, 'bone'),
-    fit: O(FITS, L.fit, 'recruta'),
-    bag: L.bag ? 1 : 0,
-  };
-  f.own = [...new Set([...f.own, ...(d.own || []).filter(k => Object.hasOwn(HATS, k) || Object.hasOwn(FITS, k))])];
+  f.look = limpaLook(d.look);
+  f.own = [
+    ...new Set([
+      ...f.own,
+      ...(d.own || []).filter(k => Object.hasOwn(HATS, k) || Object.hasOwn(FITS, k) || /^c-/.test(k)),
+    ]),
+  ];
   f.mundo = d.mundo === 2 && f.max > FASES_M ? 2 : 1;
   f.viu = d.viu ? 1 : 0;
   f.ch2 = (Array.isArray(d.ch2) ? d.ch2 : []).filter(k => BOSS2.includes(k));

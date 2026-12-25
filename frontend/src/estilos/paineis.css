@@ -1244,10 +1244,6 @@ input[type='range'] {
   }
 }
 
-#panel.vest .body > .purse {
-  position: static;
-  justify-self: center;
-}
 #panel .body,
 #panel .body * {
   touch-action: pan-y;
@@ -1282,4 +1278,196 @@ input[type='range'] {
   #panel .ti button::after {
     inset: -3px;
   }
+}
+
+/* ---------- vestiário por partes ---------- */
+#panel.vest {
+  width: min(470px, 100%);
+}
+#panel.vest .body {
+  display: grid;
+  grid-template-columns: 74px 1fr;
+  grid-template-rows: minmax(0, 1fr);
+  align-content: stretch;
+  gap: 0 !important;
+  padding: 0 !important;
+  overflow: hidden;
+  min-height: 0;
+}
+.partes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 6px;
+  background: #092329;
+  overflow-y: auto;
+}
+#panel .partes button {
+  flex: 1 1 0;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 2px;
+  min-height: 44px;
+  padding: 4px 2px;
+  font-size: 11px;
+  background: none;
+  color: #b9cdd2;
+}
+#panel .partes button svg {
+  width: 22px;
+  height: 22px;
+}
+#panel .partes button[aria-selected='true'] {
+  background: var(--hot);
+  color: #2b0d03;
+}
+.miolo {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-height: 0;
+}
+.miolo .sec {
+  margin: 0;
+}
+.nome {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.nome input {
+  flex: 1;
+}
+.pecas {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.pecas.dois {
+  grid-template-columns: repeat(2, 1fr);
+}
+#panel .peca {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  padding: 6px 4px 7px;
+  background: #ffffff10;
+  min-height: 0;
+}
+.peca img {
+  width: 100%;
+  max-width: 92px;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+.peca img[data-mini] {
+  opacity: 0;
+}
+.peca b {
+  font-size: 13px;
+  line-height: 1.15;
+}
+.peca small {
+  font-size: 12px;
+  color: var(--sand);
+}
+.peca small.falta {
+  opacity: 0.55;
+}
+#panel .peca[aria-pressed='true'] {
+  background: #ffe2a826;
+  box-shadow: inset 0 0 0 2px var(--sand);
+}
+#panel .peca.tranca {
+  opacity: 0.5;
+}
+.peca.tranca small {
+  font-size: 10px;
+}
+.miolo .sws,
+.miolo .opts {
+  justify-content: center;
+}
+@media (max-height: 520px) {
+  #wrap.vest {
+    align-items: stretch;
+  }
+  #panel.vest {
+    width: min(350px, 48vw);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  #panel.vest .body {
+    flex: 1;
+    grid-template-columns: 52px 1fr;
+  }
+  .partes {
+    gap: 2px;
+    padding: 4px;
+  }
+  #panel .partes button {
+    min-height: 34px;
+    font-size: 9.5px;
+    padding: 1px;
+    gap: 0;
+  }
+  #panel .partes button svg {
+    width: 17px;
+    height: 17px;
+  }
+  #panel .miolo .sw {
+    width: 22px;
+    min-height: 24px;
+  }
+  .miolo {
+    padding: 8px;
+    gap: 7px;
+  }
+  .pecas {
+    gap: 6px;
+  }
+  #panel .peca {
+    padding: 3px 3px 5px;
+    border-radius: 8px;
+  }
+  .peca img {
+    max-width: 60px;
+  }
+  .peca b {
+    font-size: 10.5px;
+  }
+  .peca small {
+    font-size: 10px;
+  }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  #panel.vest {
+    max-height: 56%;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  #panel.vest .body {
+    flex: 1;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+  .partes {
+    flex-direction: row;
+    overflow-x: auto;
+  }
+  #panel .partes button {
+    flex: 1 0 58px;
+  }
+}
+#panel .miolo,
+#panel .miolo *,
+#panel .partes {
+  touch-action: pan-y;
 }

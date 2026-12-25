@@ -3,7 +3,7 @@
 // Aqui a página não sai do lugar: só o miolo das janelas rola, e só na vertical.
 const presa = (() => {
   const rola = e => {
-      const b = e?.closest?.('#panel .body');
+      const b = e?.closest?.('#panel .miolo, #panel .partes, #panel .body');
       return b && b.scrollHeight > b.clientHeight + 1 ? b : null;
     },
     campo = e => !!e?.closest?.('input,textarea,select');

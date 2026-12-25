@@ -332,6 +332,91 @@ const FITS = {
   neon: ['Neon', '#16203a', '#0c1222', '#35f0c0', 0, 30],
   ouro: ['Lenda dourada', '#f3bd2f', '#4a2f18', '#fff6c9', 0, 60],
 };
-const HAIRS = { curto: 'Curto', moicano: 'Moicano', longo: 'Longo', careca: 'Careca' };
+// cabelo combina com qualquer corpo
+const HAIRS = {
+  curto: 'Curto',
+  longo: 'Longo',
+  rabo: 'Rabo de cavalo',
+  coque: 'Coque',
+  chanel: 'Chanel',
+  trancas: 'Tranças',
+  maria: 'Maria-chiquinha',
+  cacheado: 'Cacheado',
+  afro: 'Afro',
+  franja: 'Longo com franja',
+  moicano: 'Moicano',
+  careca: 'Careca',
+};
 const SKINS = ['#ffdcc2', '#f0bd95', '#d3946a', '#a96b43', '#7a4a2e', '#4f2f20'];
-const HCOL = ['#241a18', '#6b3f22', '#c98a3a', '#f0d27a', '#d0432f', '#3f7fd6'];
+const HCOL = [
+  '#241a18',
+  '#6b3f22',
+  '#c98a3a',
+  '#f0d27a',
+  '#d0432f',
+  '#3f7fd6',
+  '#e85fa8',
+  '#8a4ad0',
+  '#3fae6a',
+  '#dfe6ea',
+];
+const EYES = ['#1d1a1a', '#5b3a1e', '#2f7fd0', '#3a9a55', '#7a5ac0'];
+const CORPO = { m: 'Masculino', f: 'Feminino' };
+const ROSTO = {
+  nada: 'Sem nada',
+  batom: 'Batom',
+  sardas: 'Sardas',
+  blush: 'Blush',
+  oculos: 'Óculos',
+  escuros: 'Óculos escuros',
+  barba: 'Barba',
+  bigode: 'Bigode',
+  pintura: 'Pintura de guerra',
+};
+// modelo da peça; a cor vem do conjunto (FITS)
+const CIMA = {
+  camiseta: 'Camiseta',
+  regata: 'Regata',
+  cropped: 'Cropped',
+  jaqueta: 'Jaqueta',
+  moletom: 'Moletom',
+  vestido: 'Vestido',
+};
+const BAIXO = { calca: 'Calça', legging: 'Legging', short: 'Short', saia: 'Saia', cargo: 'Cargo' };
+const PES = { bota: 'Bota', tenis: 'Tênis', sandalia: 'Sandália' };
+const SAPC = ['#2b2523', '#ffffff', '#d23c2c', '#2f7fd0', '#e85fa8', '#ffc72e'];
+// nome, prata, ouro
+const COSTAS = {
+  nada: ['Sem nada', 0, 0],
+  mochila: ['Mochila', 0, 0],
+  bolsa: ['Bolsa lateral', 80, 0],
+  capa: ['Capa', 400, 0],
+  violao: ['Violão', 600, 0],
+  asas: ['Asas', 0, 45],
+  foguete: ['Foguete', 0, 60],
+};
+// aparência completa a partir de qualquer coisa: save antigo, código colado ou mensagem de amigo
+function limpaLook(l) {
+  l = l && typeof l === 'object' ? l : {};
+  const e = (o, k, z) => (typeof k === 'string' && Object.hasOwn(o, k) ? k : z),
+    n = (v, a, z = 0) =>
+      Number.isFinite(+v) && v !== null && v !== '' ? Math.min(a.length - 1, Math.max(0, Math.floor(+v))) : z,
+    fit = e(FITS, l.fit, 'recruta');
+  return {
+    body: e(CORPO, l.body, ''),
+    skin: n(l.skin, SKINS, 2),
+    hair: e(HAIRS, l.hair, 'curto'),
+    hc: n(l.hc, HCOL),
+    eye: n(l.eye, EYES),
+    face: e(ROSTO, l.face, 'nada'),
+    hat: e(HATS, l.hat, 'nenhum'),
+    top: e(CIMA, l.top, 'camiseta'),
+    fit,
+    cost: e(COSTAS, l.cost, l.bag ? 'mochila' : 'nada'),
+    low: e(BAIXO, l.low, 'calca'),
+    fitb: e(FITS, l.fitb, fit),
+    shoe: e(PES, l.shoe, 'bota'),
+    sc: n(l.sc, SAPC),
+    bag: (l.cost ? l.cost === 'mochila' : l.bag) ? 1 : 0, // versões antigas só conhecem a mochila
+  };
+}

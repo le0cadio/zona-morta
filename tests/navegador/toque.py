@@ -60,15 +60,24 @@ with sync_playwright() as pw:
     toque("touchEnd")
     confere("dois dedos abrindo")
     # janela: a lista rola, dois toques rápidos não ampliam, e cada toque vale um clique
-    page.evaluate("act('vest')")
+    page.evaluate("act('vest');vest('cabeca')")
     page.wait_for_timeout(300)
-    b = page.evaluate("(()=>{const r=document.querySelector('#panel .body').getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2]})()")
+    b = page.evaluate("(()=>{const r=document.querySelector('#panel .miolo').getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2]})()")
     arrasta(b[0], b[1] + 60, 0, -130)
     page.wait_for_timeout(300)
-    assert page.evaluate("document.querySelector('#panel .body').scrollTop") > 40, "a janela parou de rolar"
+    assert page.evaluate("document.querySelector('#panel .miolo').scrollTop") > 40, "a janela parou de rolar"
     arrasta(b[0], b[1], 0, 170)
     arrasta(b[0], b[1], 0, 170)
     confere("arrasto no fim da janela")
+    # trocar de parte e de peça com o dedo
+    centro = "s=>{const r=document.querySelector(s).getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2]}"
+    for aba, peca, campo, valor in (("cima", "vestido", "top", "vestido"), ("cabelo", "longo", "hair", "longo"), ("pes", "tenis", "shoe", "tenis")):
+        page.touchscreen.tap(*page.evaluate(centro, f"[data-a=parte][data-k={aba}]"))
+        page.wait_for_timeout(450)
+        page.touchscreen.tap(*page.evaluate(centro, f"[data-a=wear][data-v={peca}]"))
+        page.wait_for_timeout(450)
+        assert page.evaluate(f"S.look.{campo}") == valor, (aba, page.evaluate(f"S.look.{campo}"))
+    print("vestiário com o dedo: ok")
     page.evaluate("closeP();S.silver=1000;S.pots=1;aba='sup';loja()")
     page.wait_for_timeout(400)
     b = page.evaluate("(()=>{const r=document.querySelector('[data-a=buy]').getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2]})()")

@@ -217,12 +217,19 @@ function buildHat(g, h) {
 const shade = (c, f) => '#' + new T3.Color(c).multiplyScalar(f).getHexString();
 // Boneco de blocos: cada membro é uma peça só, com um único ponto de giro.
 // O tronco gira no quadril e leva junto cabeça, braços e o que estiver na mão.
+// Os dois corpos têm a mesma altura e o mesmo alvo: muda só o desenho.
 function buildChar(o) {
-  // o: skin, hair, hcol, hat, shirt, pants, det, bag
+  // o: corpo, skin, hair, hcol, eye, face, hat, top, shirt, det, cost, low, pants, detb, shoe, sapato
   const g = new T3.Group(),
     b = G.box,
     leg = [],
     arm = [],
+    F = o.corpo === 'f',
+    top = o.top || 'camiseta',
+    low = top === 'vestido' ? 'nada' : o.low || 'calca',
+    pes = o.shoe || 'bota',
+    sap = o.sapato || '#2b2523',
+    cost = o.cost || (o.bag ? 'mochila' : 'nada'),
     sh = shade(o.shirt, 0.72),
     pt = shade(o.pants, 0.7),
     sk = shade(o.skin, 0.8),
@@ -230,41 +237,177 @@ function buildChar(o) {
   tronco.position.y = 0.72;
   g.add(tronco);
   for (const s of [-1, 1]) {
-    const l = new T3.Group();
-    l.position.set(s * 0.135, 0.72, 0);
+    const l = new T3.Group(),
+      w = F ? 0.236 : 0.262,
+      d = F ? 0.255 : 0.28;
+    l.position.set(s * (F ? 0.122 : 0.135), 0.72, 0);
     l.rotation.order = 'YXZ';
-    part(l, b, o.pants, 0, -0.24, 0, 0.262, 0.5, 0.28);
-    part(l, b, pt, 0, -0.44, 0, 0.27, 0.06, 0.288);
-    part(l, b, '#2b2523', 0, -0.595, -0.015, 0.275, 0.25, 0.32);
+    // perna: o comprimento da roupa depende da peça
+    const pano = { calca: 0.5, cargo: 0.5, legging: 0.5, short: 0.24, saia: 0.1, nada: 0.06 }[low];
+    if (pano < 0.5) part(l, b, o.skin, 0, -0.25, 0, w * 0.93, 0.5, d * 0.93);
+    part(
+      l,
+      b,
+      o.pants,
+      0,
+      -pano / 2 + 0.01,
+      0,
+      low === 'legging' ? w * 0.95 : w,
+      pano,
+      low === 'legging' ? d * 0.95 : d,
+    );
+    if (low === 'calca') part(l, b, pt, 0, -0.44, 0, w + 0.008, 0.06, d + 0.008);
+    if (low === 'short') part(l, b, pt, 0, -0.215, 0, w + 0.012, 0.05, d + 0.012);
+    if (low === 'legging') part(l, b, o.detb || o.det, s * w * 0.48, -0.24, 0, 0.012, 0.46, 0.06);
+    if (low === 'cargo') {
+      part(l, b, pt, s * (w * 0.5 + 0.02), -0.28, 0, 0.05, 0.17, d * 0.7);
+      part(l, b, pt, 0, -0.46, 0, w + 0.02, 0.05, d + 0.02);
+    }
+    if (pes === 'bota') part(l, b, sap, 0, -0.595, -0.015, w + 0.013, 0.25, d + 0.04);
+    if (pes === 'tenis') {
+      part(l, b, o.skin, 0, -0.51, 0, w * 0.9, 0.08, d * 0.9);
+      part(l, b, sap, 0, -0.61, -0.025, w + 0.01, 0.13, d + 0.06);
+      part(l, b, sap === '#ffffff' ? '#aab4b9' : '#ffffff', 0, -0.695, -0.025, w + 0.02, 0.05, d + 0.08);
+    }
+    if (pes === 'sandalia') {
+      part(l, b, o.skin, 0, -0.58, -0.015, w * 0.92, 0.2, d + 0.01);
+      part(l, b, sap, 0, -0.7, -0.02, w + 0.01, 0.04, d + 0.06);
+      part(l, b, sap, 0, -0.62, -0.1, w + 0.01, 0.05, 0.07);
+      part(l, b, sap, 0, -0.52, 0, w, 0.035, d * 0.98);
+    }
     g.add(bake(l));
     leg.push(l);
-    const a = new T3.Group();
-    a.position.set(s * 0.385, 0.56, 0);
+    const a = new T3.Group(),
+      aw = F ? 0.2 : 0.235,
+      ad = F ? 0.235 : 0.27;
+    a.position.set(s * (F ? 0.345 : 0.385), 0.56, 0);
     a.rotation.order = 'YXZ';
-    part(a, b, o.shirt, 0, -0.08, 0, 0.235, 0.36, 0.27);
-    part(a, b, sh, 0, -0.27, 0, 0.245, 0.06, 0.28);
-    part(a, b, o.skin, 0, -0.4, 0, 0.215, 0.22, 0.25);
-    part(a, b, '#33302e', 0, -0.56, 0, 0.228, 0.12, 0.262);
+    const longa = top === 'jaqueta' || top === 'moletom';
+    if (top === 'regata' || (top === 'vestido' && F)) part(a, b, o.skin, 0, -0.18, 0, aw * 0.93, 0.62, ad * 0.93);
+    else {
+      part(a, b, o.shirt, 0, longa ? -0.17 : -0.08, 0, aw, longa ? 0.54 : 0.36, ad);
+      part(a, b, sh, 0, longa ? -0.44 : -0.27, 0, aw + 0.01, 0.06, ad + 0.01);
+      if (!longa) part(a, b, o.skin, 0, -0.4, 0, aw * 0.92, 0.22, ad * 0.92);
+    }
+    part(a, b, '#33302e', 0, -0.56, 0, aw * 0.97, 0.12, ad * 0.97);
     tronco.add(bake(a));
     arm.push(a);
   }
   const body = new T3.Group();
   tronco.add(body);
-  part(body, b, o.shirt, 0, 0.36, 0, 0.53, 0.6, 0.29);
-  part(body, b, sh, 0, 0.13, 0, 0.535, 0.12, 0.295);
-  part(body, b, '#2b2523', 0, 0.04, 0, 0.545, 0.09, 0.305);
-  part(body, b, o.det, 0, 0.04, -0.155, 0.12, 0.1, 0.02);
-  part(body, b, o.det, 0, 0.42, -0.15, 0.24, 0.15, 0.02);
-  for (const s of [-1, 1]) part(body, b, o.det, s * 0.18, 0.4, -0.147, 0.07, 0.5, 0.02);
-  if (o.bag) {
-    part(body, b, shade(o.det, 0.85), 0, 0.36, 0.24, 0.42, 0.48, 0.2);
-    part(body, b, o.det, 0, 0.51, 0.25, 0.44, 0.2, 0.23);
-    part(body, b, '#5b4632', 0, 0.26, 0.355, 0.25, 0.17, 0.05);
-    part(body, G.cyl, '#7b6a4a', 0, 0.67, 0.24, 0.13, 0.44, 0.13, [0, 0, Math.PI / 2]);
+  // tronco: ombro, cintura e quadril. No corpo feminino a cintura é mais fina
+  const om = F ? 0.47 : 0.53,
+    ci = F ? 0.4 : 0.53,
+    qd = F ? 0.49 : 0.535,
+    P_ = F ? 0.265 : 0.29,
+    curto = top === 'cropped';
+  part(body, b, o.shirt, 0, 0.51, 0, om, 0.3, P_);
+  if (F) part(body, b, o.shirt, 0, 0.45, -0.03, om * 0.9, 0.17, P_ + 0.02);
+  part(body, b, curto ? o.skin : o.shirt, 0, 0.27, 0, curto ? ci * 0.97 : ci, 0.2, curto ? P_ * 0.95 : P_ * 0.98);
+  part(body, b, curto ? o.skin : sh, 0, 0.13, 0, curto ? qd * 0.95 : qd, 0.12, P_ + 0.004);
+  part(body, b, low === 'nada' ? sh : o.pants, 0, 0.02, 0, qd, 0.09, P_ + 0.01);
+  if (low !== 'saia' && low !== 'nada' && low !== 'legging') {
+    part(body, b, '#2b2523', 0, 0.06, 0, qd + 0.01, 0.07, P_ + 0.016);
+    part(body, b, o.detb || o.det, 0, 0.06, -P_ / 2 - 0.012, 0.11, 0.085, 0.02);
+  }
+  const fr = -P_ / 2 - (F ? 0.024 : 0.005); // frente do peito
+  if (top === 'camiseta') {
+    part(body, b, o.det, 0, 0.44, fr, 0.24, 0.15, 0.02);
+    for (const s of [-1, 1]) {
+      part(body, b, o.det, s * 0.165, 0.5, fr, 0.06, 0.29, 0.018);
+      part(body, b, o.det, s * 0.165 * (ci / 0.53), 0.25, -P_ / 2 - 0.004, 0.06, 0.24, 0.018);
+    }
+  }
+  if (top === 'regata') {
+    part(body, b, o.skin, 0, 0.63, fr + 0.01, 0.2, 0.08, 0.03);
+    part(body, b, o.det, 0, 0.42, fr, om * 0.92, 0.05, 0.018);
+    for (const s of [-1, 1]) part(body, b, o.skin, s * om * 0.44, 0.63, 0, om * 0.14, 0.075, P_ + 0.02);
+  }
+  if (curto) {
+    part(body, b, sh, 0, 0.375, 0, om * 0.97, 0.04, P_ + 0.03);
+    part(body, b, o.det, 0, 0.5, fr, 0.16, 0.1, 0.018);
+  }
+  if (top === 'jaqueta') {
+    part(body, b, o.det, 0, 0.36, fr, 0.15, 0.56, 0.02);
+    for (const s of [-1, 1]) {
+      part(body, b, sh, s * 0.09, 0.4, fr - 0.006, 0.035, 0.5, 0.03);
+      part(body, b, sh, s * 0.1, 0.64, fr + 0.02, 0.13, 0.07, 0.08, [0, 0, s * 0.35]);
+      part(body, b, sh, s * om * 0.32, 0.26, -P_ / 2 - 0.008, 0.1, 0.035, 0.02);
+    }
+  }
+  if (top === 'moletom') {
+    part(body, b, sh, 0, 0.64, 0.12, om * 0.8, 0.16, 0.16);
+    part(body, b, sh, 0, 0.23, -P_ / 2 - 0.012, ci * 0.62, 0.14, 0.03);
+    part(body, b, o.det, 0, 0.47, fr, 0.2, 0.07, 0.018);
+    for (const s of [-1, 1]) part(body, b, '#ffffff', s * 0.05, 0.57, fr - 0.004, 0.016, 0.14, 0.016);
+  }
+  // saia e barra do vestido: abrem em degraus e não acompanham o passo, como pano mais duro
+  if (low === 'saia' || low === 'nada') {
+    const c = low === 'saia' ? o.pants : o.shirt,
+      dt = low === 'saia' ? o.detb || o.det : o.det;
+    part(body, b, c, 0, 0.0, 0, qd + 0.03, 0.12, P_ + 0.05);
+    part(body, b, c, 0, -0.1, 0, qd + 0.08, 0.12, P_ + 0.13);
+    part(body, b, c, 0, -0.2, 0, qd + 0.13, 0.1, P_ + 0.21);
+    part(body, b, dt, 0, -0.255, 0, qd + 0.14, 0.025, P_ + 0.22);
+    if (low === 'nada') part(body, b, o.det, 0, 0.17, 0, ci + 0.015, 0.05, P_ + 0.01);
+  }
+  // costas
+  const z = P_ / 2;
+  if (cost === 'mochila') {
+    part(body, b, shade(o.det, 0.85), 0, 0.36, z + 0.095, 0.42, 0.48, 0.2);
+    part(body, b, o.det, 0, 0.51, z + 0.105, 0.44, 0.2, 0.23);
+    part(body, b, '#5b4632', 0, 0.26, z + 0.21, 0.25, 0.17, 0.05);
+    part(body, G.cyl, '#7b6a4a', 0, 0.67, z + 0.095, 0.13, 0.44, 0.13, [0, 0, Math.PI / 2]);
+  }
+  if (cost === 'bolsa') {
+    part(body, b, '#5b4632', 0, 0.36, 0, 0.055, 0.74, P_ + 0.045, [0, 0, 0.62]);
+    part(body, b, '#8a5c34', 0.29, 0.02, 0.04, 0.13, 0.24, 0.3);
+    part(body, b, '#a9743f', 0.3, 0.1, 0.04, 0.14, 0.1, 0.32);
+    part(body, b, '#ffc72e', 0.372, 0.06, 0.04, 0.01, 0.05, 0.06);
+  }
+  if (cost === 'capa') {
+    part(body, b, o.det, 0, 0.62, z + 0.01, om + 0.05, 0.08, 0.1);
+    part(body, b, o.shirt, 0, 0.36, z + 0.055, om, 0.5, 0.03, [-0.07, 0, 0]);
+    part(body, b, o.shirt, 0, -0.08, z + 0.115, om + 0.07, 0.46, 0.03, [-0.17, 0, 0]);
+    part(body, b, o.det, 0, -0.3, z + 0.157, om + 0.08, 0.035, 0.035, [-0.17, 0, 0]);
+  }
+  if (cost === 'violao') {
+    const r = [0, 0, 0.55],
+      V = (geo, c, u, a, e, f, k = 0) =>
+        part(body, geo, c, -Math.sin(0.55) * u, 0.3 + Math.cos(0.55) * u, z + 0.09 + k, a, e, f, r);
+    V(G.box, '#b9702f', -0.17, 0.36, 0.3, 0.12);
+    V(G.box, '#b9702f', 0.06, 0.28, 0.2, 0.12);
+    V(G.box, '#3a2314', -0.05, 0.11, 0.11, 0.02, 0.065);
+    V(G.box, '#4a2c18', 0.36, 0.07, 0.46, 0.05);
+    V(G.box, '#2b1a10', 0.62, 0.11, 0.12, 0.05);
+  }
+  if (cost === 'asas')
+    for (const s of [-1, 1])
+      for (let i = 0; i < 4; i++)
+        part(
+          body,
+          b,
+          i % 2 ? '#e4ecf2' : '#ffffff',
+          s * (0.2 + i * 0.13),
+          0.52 - i * 0.035,
+          z + 0.06 + i * 0.03,
+          0.15,
+          0.56 - i * 0.07,
+          0.04,
+          [0, s * 0.3, s * -0.32],
+        );
+  if (cost === 'foguete') {
+    for (const s of [-1, 1]) {
+      part(body, G.cyl, '#dfe6ea', s * 0.13, 0.34, z + 0.12, 0.2, 0.44, 0.2);
+      part(body, G.cone, '#d23c2c', s * 0.13, 0.64, z + 0.12, 0.2, 0.17, 0.2);
+      part(body, G.cyl, '#3a4348', s * 0.13, 0.09, z + 0.12, 0.15, 0.08, 0.15);
+      part(body, G.cone, glow('#ffb12e'), s * 0.13, -0.02, z + 0.12, 0.12, 0.17, 0.12, [Math.PI, 0, 0]);
+    }
+    part(body, b, '#3a4348', 0, 0.38, z + 0.05, 0.3, 0.12, 0.08);
   }
   const vest = new T3.Group();
-  part(vest, b, '#39474d', 0, 0.37, 0, 0.58, 0.46, 0.36);
-  for (const s of [-1, 0, 1]) part(vest, b, '#28343a', s * 0.17, 0.26, -0.19, 0.14, 0.17, 0.07);
+  part(vest, b, '#39474d', 0, 0.37, 0, om + 0.05, 0.46, P_ + 0.08);
+  for (const s of [-1, 0, 1]) part(vest, b, '#28343a', s * 0.16, 0.26, -P_ / 2 - 0.045, 0.13, 0.17, 0.07);
   bake(vest);
   body.add(vest);
   bake(body);
@@ -278,24 +421,8 @@ function buildChar(o) {
   c.position.y = 0.255;
   head.add(c);
   part(c, b, o.skin, 0, 0, 0, 0.51, 0.51, 0.5);
-  part(c, b, sk, 0, -0.05, -0.26, 0.09, 0.09, 0.03);
-  for (const s of [-1, 1]) {
-    part(c, b, '#ffffff', s * 0.13, 0.03, -0.248, 0.13, 0.1, 0.02);
-    part(c, b, '#1d1a1a', s * 0.105, 0.03, -0.254, 0.065, 0.1, 0.02);
-    part(c, b, o.hair === 'careca' ? sk : o.hcol, s * 0.13, 0.115, -0.25, 0.15, 0.035, 0.03);
-  }
-  part(c, b, '#8a3f35', 0, -0.15, -0.248, 0.16, 0.035, 0.02);
-  if (o.hair && o.hair !== 'careca') {
-    const h = o.hcol;
-    if (o.hair === 'moicano')
-      for (let i = 0; i < 4; i++) part(c, b, h, 0, 0.32 + (i % 2) * 0.03, -0.17 + i * 0.13, 0.11, 0.24, 0.14);
-    else {
-      part(c, b, h, 0, 0.235, 0.012, 0.55, 0.11, 0.57);
-      part(c, b, h, 0, 0.07, 0.235, 0.55, 0.38, 0.09);
-      for (const s of [-1, 1]) part(c, b, h, s * 0.262, 0.1, 0.09, 0.04, 0.22, 0.26);
-      if (o.hair === 'longo') part(c, b, h, 0, -0.2, 0.255, 0.5, 0.42, 0.1);
-    }
-  }
+  buildFace(c, o, F, sk);
+  buildHair(c, o.hair, o.hcol, o.hat && o.hat !== 'nenhum');
   buildHat(c, o.hat);
   bake(c);
   const hand = new T3.Group();
@@ -304,17 +431,145 @@ function buildChar(o) {
   g.userData = { leg, arm, head, body, hand, vest, tronco, ph: 0 };
   return g;
 }
-const lookOpts = L => {
-  const f = FITS[L.fit] || FITS.recruta;
+function buildFace(c, o, F, sk) {
+  const b = G.box,
+    f = o.face,
+    pele = o.hair === 'careca' && !F ? sk : shade(o.hcol, 0.85);
+  part(c, b, sk, 0, -0.05, -0.26, F ? 0.07 : 0.09, F ? 0.07 : 0.09, 0.03);
+  for (const s of [-1, 1]) {
+    part(c, b, '#ffffff', s * 0.13, 0.03, -0.248, 0.13, F ? 0.115 : 0.1, 0.02);
+    part(c, b, o.eye || '#1d1a1a', s * 0.105, 0.03, -0.254, 0.065, F ? 0.115 : 0.1, 0.02);
+    if (F) {
+      // cílios e sobrancelha fina
+      part(c, b, '#1d1a1a', s * 0.135, 0.097, -0.256, 0.15, 0.022, 0.024);
+      part(c, b, '#1d1a1a', s * 0.212, 0.112, -0.256, 0.03, 0.03, 0.024);
+      part(c, b, pele, s * 0.13, 0.15, -0.25, 0.13, 0.022, 0.025);
+    } else part(c, b, pele, s * 0.13, 0.115, -0.25, 0.15, 0.035, 0.03);
+    if (f === 'blush') part(c, b, '#f08a8a', s * 0.185, -0.07, -0.249, 0.09, 0.045, 0.01);
+    if (f === 'sardas')
+      for (let i = 0; i < 3; i++)
+        part(c, b, shade(o.skin, 0.66), s * (0.12 + i * 0.04), -0.06 - (i % 2) * 0.035, -0.249, 0.018, 0.018, 0.01);
+    if (f === 'pintura') part(c, b, o.det || '#c5372c', s * 0.17, -0.065, -0.25, 0.14, 0.03, 0.012);
+    if (f === 'oculos') {
+      for (const [x, y, w, h] of [
+        [0, 0.075, 0.19, 0.02],
+        [0, -0.075, 0.19, 0.02],
+        [0.095, 0, 0.02, 0.17],
+        [-0.095, 0, 0.02, 0.17],
+      ])
+        part(c, b, '#23262c', s * 0.13 + x, 0.03 + y, -0.27, w, h, 0.02);
+      part(c, b, '#23262c', s * 0.26, 0.06, -0.13, 0.015, 0.025, 0.27);
+    }
+    if (f === 'escuros') {
+      part(c, b, '#15171b', s * 0.13, 0.035, -0.272, 0.2, 0.13, 0.03);
+      part(c, b, '#15171b', s * 0.262, 0.07, -0.13, 0.015, 0.03, 0.28);
+    }
+  }
+  if (f === 'oculos' || f === 'escuros') part(c, b, '#15171b', 0, 0.06, -0.272, 0.08, 0.025, 0.02);
+  if (f === 'batom') part(c, b, '#d8304a', 0, -0.15, -0.25, 0.15, 0.055, 0.022);
+  else part(c, b, F ? '#b5564e' : '#8a3f35', 0, -0.15, -0.248, F ? 0.13 : 0.16, 0.035, 0.02);
+  if (f === 'barba') {
+    part(c, b, pele, 0, -0.215, -0.13, 0.525, 0.1, 0.27);
+    for (const s of [-1, 1]) part(c, b, pele, s * 0.215, -0.1, -0.14, 0.095, 0.16, 0.25);
+    part(c, b, pele, 0, -0.1, -0.252, 0.24, 0.035, 0.03);
+  }
+  if (f === 'bigode')
+    for (const s of [-1, 1]) part(c, b, pele, s * 0.065, -0.105, -0.258, 0.14, 0.045, 0.03, [0, 0, s * 0.18]);
+}
+function buildHair(c, k, h, chapeu) {
+  if (!k || k === 'careca') return;
+  const b = G.box,
+    h2 = shade(h, 0.8),
+    H = (cor, ...a) => part(c, b, cor, ...a),
+    lados = (y, t, z = 0.09, p = 0.26) => {
+      for (const s of [-1, 1]) H(h, s * 0.262, y, z, 0.04, t, p);
+    };
+  if (k === 'moicano') {
+    for (let i = 0; i < 4; i++) H(h, 0, 0.32 + (i % 2) * 0.03, -0.17 + i * 0.13, 0.11, 0.24, 0.14);
+    return;
+  }
+  // o volume do topo some debaixo do chapéu
+  if (k === 'afro') {
+    if (!chapeu) {
+      H(h, 0, 0.34, 0.04, 0.68, 0.3, 0.64);
+      H(h, 0, 0.44, 0.04, 0.5, 0.2, 0.48);
+    } else H(h, 0, 0.235, 0.012, 0.55, 0.11, 0.57);
+    H(h, 0, 0.08, 0.28, 0.66, 0.44, 0.16);
+    for (const s of [-1, 1]) H(h, s * 0.315, 0.08, 0.1, 0.13, 0.42, 0.36);
+    return;
+  }
+  H(h, 0, 0.235, 0.012, 0.55, 0.11, 0.57);
+  H(h, 0, 0.07, 0.235, 0.55, 0.38, 0.09);
+  if (k === 'curto') lados(0.1, 0.22);
+  if (k === 'longo' || k === 'franja') {
+    lados(0.0, 0.42, 0.1, 0.3);
+    H(h, 0, -0.2, 0.255, 0.5, 0.42, 0.1);
+    H(h2, 0, -0.42, 0.255, 0.44, 0.06, 0.09);
+  }
+  if (k === 'franja') {
+    H(h, 0, 0.185, -0.262, 0.5, 0.1, 0.05);
+    for (const s of [-1, 1]) H(h, s * 0.215, 0.06, -0.255, 0.08, 0.22, 0.045);
+  }
+  if (k === 'rabo') {
+    lados(0.11, 0.2);
+    H('#d8304a', 0, 0.17, 0.31, 0.13, 0.12, 0.08);
+    H(h, 0, 0.1, 0.4, 0.2, 0.26, 0.17, [0.35, 0, 0]);
+    H(h, 0, -0.13, 0.44, 0.17, 0.34, 0.14, [0.06, 0, 0]);
+    H(h2, 0, -0.33, 0.44, 0.11, 0.12, 0.1);
+  }
+  if (k === 'coque') {
+    lados(0.12, 0.18);
+    H(h, 0, chapeu ? 0.1 : 0.37, chapeu ? 0.34 : 0.1, 0.26, 0.24, 0.26);
+    H(h2, 0, chapeu ? 0.1 : 0.27, chapeu ? 0.3 : 0.1, 0.2, 0.06, 0.2);
+  }
+  if (k === 'chanel') {
+    lados(0.0, 0.42, 0.02, 0.46);
+    H(h, 0, -0.05, 0.255, 0.56, 0.36, 0.1);
+    H(h, 0, 0.2, -0.26, 0.5, 0.08, 0.045);
+  }
+  if (k === 'trancas' || k === 'maria')
+    for (const s of [-1, 1]) {
+      H(h, s * 0.262, 0.1, 0.09, 0.04, 0.22, 0.3);
+      if (k === 'trancas')
+        for (let i = 0; i < 5; i++) H(i % 2 ? h2 : h, s * 0.25, -0.06 - i * 0.105, 0.21, 0.11 - i * 0.007, 0.11, 0.11);
+      else {
+        H('#e85fa8', s * 0.3, 0.17, 0.12, 0.07, 0.11, 0.11);
+        H(h, s * 0.4, 0.07, 0.14, 0.17, 0.26, 0.17, [0, 0, s * 0.35]);
+        H(h, s * 0.45, -0.13, 0.14, 0.13, 0.24, 0.13);
+      }
+      if (k === 'trancas') H('#ffc72e', s * 0.25, -0.57, 0.21, 0.09, 0.04, 0.09);
+    }
+  if (k === 'cacheado') {
+    for (const s of [-1, 1])
+      for (let i = 0; i < 5; i++)
+        H(i % 2 ? h2 : h, s * (0.29 + (i % 2) * 0.03), 0.17 - i * 0.12, 0.08 + (i % 2) * 0.05, 0.13, 0.13, 0.26);
+    for (let i = 0; i < 4; i++)
+      for (let j = 0; j < 3; j++) H((i + j) % 2 ? h : h2, -0.21 + i * 0.14, 0.12 - j * 0.17, 0.29, 0.15, 0.17, 0.12);
+    if (!chapeu)
+      for (let i = 0; i < 4; i++) H(i % 2 ? h : h2, -0.2 + i * 0.133, 0.3, -0.12 + (i % 2) * 0.1, 0.16, 0.12, 0.22);
+  }
+}
+const lookOpts = l => {
+  const L = limpaLook(l),
+    f = FITS[L.fit],
+    q = FITS[L.fitb];
   return {
+    corpo: L.body || 'm',
     skin: SKINS[L.skin],
     hair: L.hair,
     hcol: HCOL[L.hc],
+    eye: EYES[L.eye],
+    face: L.face,
     hat: L.hat,
+    top: L.top,
     shirt: f[1],
-    pants: f[2],
     det: f[3],
-    bag: L.bag,
+    cost: L.cost,
+    low: L.low,
+    pants: q[2],
+    detb: q[3],
+    shoe: L.shoe,
+    sapato: SAPC[L.sc],
   };
 };
 const CURTAS = new Set(['pistola', 'deagle', 'r38']);

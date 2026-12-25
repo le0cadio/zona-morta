@@ -67,8 +67,8 @@ try:
         chapeu = b.evaluate("S.look.hat")
         until(a, f"(v=>v[0]==='Bruno'&&v[1]==='{chapeu}'&&v[3])({ver})")
         assert a.evaluate("S.friends[0].n") == "Bruno"
-        a.evaluate("act('look',{k:'hair',v:'careca' in HAIRS?'careca':Object.keys(HAIRS)[1]});S.name='Ana Clara'")
-        until(b, f"{ver}[0]==='Ana Clara'&&[...net.all().values()][0].look.hair==='careca'")
+        a.evaluate("act('wear',{k:'hair',v:'careca'});act('wear',{k:'body',v:'f'});act('wear',{k:'top',v:'vestido'});S.name='Ana Clara'")
+        until(b, f"{ver}[0]==='Ana Clara'&&[...net.all().values()][0].look.hair==='careca'&&(l=>l.body==='f'&&l.top==='vestido')([...net.all().values()][0].look)")
         b.evaluate("closeP()"), a.evaluate("closeP()")
         # as setas apontam um para o outro
         a.evaluate("P.x=0;P.z=12")

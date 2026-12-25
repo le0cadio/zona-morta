@@ -1,4 +1,9 @@
 const scoped = () => inp.aim && S.cam < 2 && !!WEAP[gun().w.k].scope && mode !== 'lobby' && P.rel <= 0;
+// fração da tela, do centro para a direita, que o painel do vestiário ocupa
+function ladoVest() {
+  const r = $('panel').getBoundingClientRect?.();
+  return r && r.width ? clamp((innerWidth - r.left) / innerWidth, 0, 0.7) : 0.4;
+}
 function updCam(dt) {
   const vest = ui === 'vest';
   if (mode === 'title') {
@@ -16,20 +21,29 @@ function updCam(dt) {
     return;
   }
   if (vest) {
-    const wide = innerWidth > 760;
-    cam.fov = 45;
-    cam.updateProjectionMatrix();
-    const v = vdir(P.yaw, 0),
+    // chega perto da parte escolhida; de costas quando é a mochila
+    const wide = innerWidth > innerHeight,
+      [fy, fd, fg] = PARTES[parte].foco,
+      v = vdir(P.yaw, 0),
       sx = Math.cos(P.yaw),
       sz = -Math.sin(P.yaw),
-      o = wide ? -1.15 : 0,
-      D = wide ? 4.3 : 6.8;
-    cam.position.set(P.x + v.x * D + sx * o, P.y + 1.5, P.z + v.z * D + sz * o);
-    cam.lookAt(P.x + sx * o, P.y + (wide ? 1.05 : -0.3), P.z + sz * o);
+      K = Math.min(1, dt * 6),
+      F = (P.foco ||= [fy, fd, fg]);
+    F[0] += (fy - F[0]) * K;
+    F[1] += (fd - F[1]) * K;
+    F[2] += (fg - F[2]) * K;
+    cam.fov = 45;
+    // o boneco fica no meio do espaço que a janela deixa livre
+    const D = F[1] * (wide ? 1 : 1.55),
+      o = wide ? -D * 0.414 * cam.aspect * ladoVest() : 0,
+      b = wide ? 0 : -D * 0.2;
+    cam.updateProjectionMatrix();
+    cam.position.set(P.x + v.x * D + sx * o, P.y + F[0] + b + 0.12, P.z + v.z * D + sz * o);
+    cam.lookAt(P.x + sx * o, P.y + F[0] + b, P.z + sz * o);
     me.visible = true;
     vm.visible = false;
     me.position.set(P.x, P.y, P.z);
-    me.rotation.y = P.yaw + Math.sin(time * 0.7) * 0.35;
+    me.rotation.y = P.yaw + F[2] + Math.sin(time * 0.8) * 0.28;
     animChar(me, 0, dt, false);
     sunAt();
     return;
@@ -117,7 +131,19 @@ function updCam(dt) {
       m.rotation.set(-0.35, 0, 0.12);
     }
     vm.add(m);
-    part(vm, G.box, FITS[S.look.fit][1], 0.09, -0.23, 0.3, 0.16, 0.16, 0.42, [-0.32, 0.12, 0]);
+    const nu = S.look.top === 'regata' || (S.look.top === 'vestido' && S.look.body === 'f');
+    part(
+      vm,
+      G.box,
+      nu ? SKINS[S.look.skin] : FITS[S.look.fit][1],
+      0.09,
+      -0.23,
+      0.3,
+      0.16,
+      0.16,
+      0.42,
+      [-0.32, 0.12, 0],
+    );
     part(vm, G.box, SKINS[S.look.skin], 0.03, -0.12, 0.06, 0.145, 0.15, 0.16, [-0.32, 0.12, 0]);
     vm.traverse(o => (o.castShadow = false));
     setGun(me, mode === 'lobby' ? '' : g.w.k, g.w.r);

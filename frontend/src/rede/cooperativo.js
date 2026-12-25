@@ -35,14 +35,7 @@ const net = (() => {
       .trim()
       .slice(0, 16) || 'Jogador';
   const own = (o, k) => typeof k === 'string' && Object.hasOwn(o, k);
-  const cleanLook = l => ({
-    skin: num(l?.skin, 0, SKINS.length - 1) | 0,
-    hc: num(l?.hc, 0, HCOL.length - 1) | 0,
-    hair: own(HAIRS, l?.hair) ? l.hair : 'curto',
-    hat: own(HATS, l?.hat) ? l.hat : 'nenhum',
-    fit: own(FITS, l?.fit) ? l.fit : 'recruta',
-    bag: l?.bag ? 1 : 0,
-  });
+  const cleanLook = limpaLook;
   const random = n => {
     const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789',
       b = crypto.getRandomValues(new Uint8Array(n));

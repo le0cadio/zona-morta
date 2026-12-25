@@ -161,7 +161,8 @@ function genIlha() {
     W.uses.push({ x: x - Math.sin(ry) * 1.7, z: z - Math.cos(ry) * 1.7, r: 3, t: 'Abrir ' + t.toLowerCase(), go });
     return g;
   };
-  const N = (s, h, sh, d, hat) => ({
+  const N = (s, h, sh, d, hat, corpo = 'm') => ({
+    corpo,
     skin: SKINS[s],
     hair: h,
     hcol: HCOL[1],
@@ -428,7 +429,14 @@ function genIlha() {
   };
   for (let i = 0; i < 3; i++) {
     const c = buildChar(
-      N(i + 1, ['longo', 'curto', 'moicano'][i], ['#c98a3a', '#7a5aa8', '#3f8a5a'][i], '#fff6e4', 'nenhum'),
+      N(
+        i + 1,
+        ['trancas', 'curto', 'cacheado'][i],
+        ['#c98a3a', '#7a5aa8', '#3f8a5a'][i],
+        '#fff6e4',
+        'nenhum',
+        i === 1 ? 'm' : 'f',
+      ),
     );
     W.g.add(c);
     const nm = sign(nomeNpc(i), '#0d3038'),

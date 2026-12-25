@@ -94,14 +94,7 @@ function conserta(d) {
   d.friends = d.friends.filter(f => o(f) && typeof f.c === 'string');
   d.qs = [0, 1, 2].map(i => (o(d.qs[i]) && QUEST[d.qs[i].k] ? d.qs[i] : null));
   d.own = [...new Set([...b.own, ...d.own])];
-  for (const [k, l] of [
-    ['hat', HATS],
-    ['fit', FITS],
-    ['hair', HAIRS],
-  ])
-    if (!l[d.look[k]]) d.look[k] = b.look[k];
-  d.look.skin = clamp0(num(d.look.skin, 2), 0, SKINS.length - 1);
-  d.look.hc = clamp0(num(d.look.hc, 0), 0, HCOL.length - 1);
+  d.look = limpaLook(d.look);
   return d;
 }
 const clamp0 = (v, a, b) => Math.min(b, Math.max(a, Math.floor(v)));

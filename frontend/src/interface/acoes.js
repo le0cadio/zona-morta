@@ -12,6 +12,8 @@ function act(a, d = {}) {
           net.request(m[1]);
           amigos();
         }
+        // pergunta o corpo uma única vez; os testes entram com `hold`
+        else if (!S.look.body && !hold) escolheCorpo();
       }
       break;
     case 'inv':
@@ -395,24 +397,18 @@ function act(a, d = {}) {
       swap(+d.i);
       break;
     case 'look':
-      S.look[d.k] = isNaN(+d.v) ? d.v : +d.v;
-      store.save();
-      dress();
-      vest();
+      corPeca(d.k, d.v);
       break;
     case 'wear':
-      if (!S.own.includes(d.v)) {
-        if (HATS[d.v]?.[3]) break;
-        if (S.silver < +d.s || S.gold < +d.g) break;
-        S.silver -= +d.s;
-        S.gold -= +d.g;
-        S.own.push(d.v);
-        snd.play('item');
-      }
-      S.look[d.k] = d.v;
-      store.save();
-      dress();
-      vest();
+      veste(d.k, d.v);
+      break;
+    case 'parte':
+      vest(d.k);
+      break;
+    case 'corpo1':
+      veste('body', d.v);
+      closeP();
+      toast('Pronto, ' + S.name);
       break;
     case 'cam':
       camera();

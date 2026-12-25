@@ -1,43 +1,205 @@
-function vest() {
-  const L = S.look,
-    sw = (k, a) =>
-      a
-        .map(
-          (c, i) =>
-            `<button class="sw" aria-label="Cor ${i + 1}" aria-pressed="${L[k] === i}" style="background:${c}" data-a="look" data-k="${k}" data-v="${i}"></button>`,
-        )
-        .join('');
-  const own = (id, v, k) => {
-    const h = S.own.includes(id),
-      s = k === 'hat' ? v[1] : v[4],
-      g = k === 'hat' ? v[2] : v[5],
-      on = L[k] === id,
-      c = k === 'hat' && v[3] && !h && ACH.find(a => a.id === v[3]);
-    if (c) return `<button class="opt" disabled>${v[0]} <small>Conquista: ${c.n}</small></button>`;
-    return `<button class="opt" aria-pressed="${on}" data-a="wear" data-k="${k}" data-v="${id}" data-s="${s}" data-g="${g}" ${h || (S.silver >= s && S.gold >= g) ? '' : 'disabled'}>${k === 'fit' ? `<i style="background:linear-gradient(${v[1]} 55%,${v[2]} 55%)"></i>` : ''}${v[0]}${h ? '' : s ? ` <span class="sv">${s}</span>` : ` <span class="gd">${g}</span>`}</button>`;
-  };
-  const y = document.querySelector('#panel .body')?.scrollTop || 0,
-    same = ui === 'vest';
+// ---------- vestiário ----------
+// Uma parte do corpo por vez: a aba escolhe a parte, a câmera chega perto dela e só aparecem as peças dela.
+// foco: altura, distância e giro do boneco
+const PARTES = {
+  corpo: { n: 'Corpo', foco: [0.95, 4.3, 0] },
+  rosto: { n: 'Rosto', foco: [1.62, 2, 0] },
+  cabelo: { n: 'Cabelo', foco: [1.5, 2.5, 2.1] },
+  cabeca: { n: 'Cabeça', foco: [1.72, 2.5, 0.25] },
+  cima: { n: 'Cima', foco: [1.12, 2.7, 0.2] },
+  costas: { n: 'Costas', foco: [1.1, 3, 2.6] },
+  baixo: { n: 'Baixo', foco: [0.6, 2.8, 0.25] },
+  pes: { n: 'Pés', foco: [0.25, 2.1, 0.5] },
+};
+let parte = 'corpo';
+const ownC = k => 'c-' + k;
+// o que cada peça custa e se já é sua; a conta é feita aqui, nunca lida do botão
+function peca(k, v) {
+  if (k === 'hat') {
+    const h = HATS[v];
+    return { n: h[0], s: h[1], g: h[2], id: v, ach: h[3] && !S.own.includes(v) ? ACH.find(a => a.id === h[3]) : null };
+  }
+  if (k === 'fit' || k === 'fitb') {
+    const f = FITS[v];
+    return { n: f[0], s: f[4], g: f[5], id: v };
+  }
+  if (k === 'cost') return { n: COSTAS[v][0], s: COSTAS[v][1], g: COSTAS[v][2], id: ownC(v) };
+  const n = { body: CORPO, hair: HAIRS, face: ROSTO, top: CIMA, low: BAIXO, shoe: PES }[k];
+  return n && Object.hasOwn(n, v) ? { n: n[v], s: 0, g: 0, id: '' } : null;
+}
+const temPeca = q => !q.ach && ((!q.s && !q.g) || S.own.includes(q.id));
+function veste(k, v) {
+  const q = peca(k, v);
+  if (!q || q.ach) return;
+  if (!temPeca(q)) {
+    if (S.silver < q.s || S.gold < q.g) return tip('Falta ' + (q.g ? 'ouro' : 'prata') + ' para ' + q.n);
+    S.silver -= q.s;
+    S.gold -= q.g;
+    S.own.push(q.id);
+    snd.play('item');
+  }
+  S.look[k] = v;
+  if (k === 'body' && v === 'f' && S.look.hair === 'curto') S.look.hair = 'rabo';
+  if (k === 'body' && v === 'm' && S.look.hair === 'rabo') S.look.hair = 'curto';
+  S.look = limpaLook(S.look);
+  store.save();
+  dress();
+  vest();
+}
+function corPeca(k, i) {
+  S.look[k] = +i;
+  S.look = limpaLook(S.look);
+  store.save();
+  dress();
+  vest();
+}
+
+// ---------- miniaturas: o próprio boneco com a peça, desenhadas aos poucos ----------
+const minis = new Map(),
+  filaMini = [];
+const RECORTE = {
+  body: [1.2, 3.9, 0.35],
+  hair: [1.52, 2.4, 2.15],
+  face: [1.6, 1.75, 0],
+  hat: [1.78, 2.6, 0.45],
+  top: [1.12, 2.7, 0.35],
+  fit: [1.12, 2.7, 0.35],
+  cost: [1.08, 3.1, 2.55],
+  low: [0.62, 2.7, 0.35],
+  fitb: [0.62, 2.7, 0.35],
+  shoe: [0.2, 1.9, 0.6],
+};
+function chaveMini(k, v) {
+  const L = { ...S.look, [k]: v };
+  // só entra na chave o que aparece no recorte
+  const usa = {
+    body: ['body', 'skin', 'hair', 'hc', 'top', 'fit', 'low', 'fitb'],
+    hair: ['body', 'skin', 'hair', 'hc'],
+    face: ['body', 'skin', 'face', 'hc', 'eye'],
+    hat: ['hat'],
+    top: ['body', 'skin', 'top', 'fit'],
+    fit: ['body', 'top', 'fit'],
+    cost: ['body', 'cost', 'fit'],
+    low: ['body', 'skin', 'low', 'fitb'],
+    fitb: ['body', 'low', 'fitb'],
+    shoe: ['body', 'skin', 'shoe', 'sc'],
+  }[k];
+  return k + ':' + usa.map(q => L[q]).join(',');
+}
+function mini(k, v) {
+  const id = chaveMini(k, v);
+  if (minis.has(id)) return `<img alt="" src="${minis.get(id)}">`;
+  if (!filaMini.some(q => q.id === id)) filaMini.push({ id, k, v });
+  return `<img alt="" data-mini="${id}">`;
+}
+function fazMini() {
+  if (ui !== 'vest' && ui !== 'escolhe') {
+    filaMini.length = 0;
+    return;
+  }
+  const q = filaMini.shift();
+  if (!q || minis.has(q.id)) return;
+  const L = limpaLook({ ...S.look, body: S.look.body || 'm', [q.k]: q.v });
+  if (q.k === 'body') L.hair = q.v === 'f' ? 'rabo' : 'curto';
+  if (q.k !== 'hat') L.hat = 'nenhum';
+  if (q.k === 'fitb' || q.k === 'low') L.top = L.top === 'vestido' ? 'camiseta' : L.top;
+  if (q.k !== 'cost') L.cost = 'nada';
+  if (minis.size > 400) minis.clear();
+  thumb('pistola', 0); // garante o desenhista
+  const g = buildChar(lookOpts(L)),
+    [y, D, giro] = RECORTE[q.k];
+  g.rotation.y = Math.PI + giro;
+  tS.add(g);
+  tR.setSize(112, 112);
+  tC.aspect = 1;
+  tC.position.set(0, y, D);
+  tC.lookAt(0, y, 0);
+  tC.updateProjectionMatrix();
+  tR.render(tS, tC);
+  const u = tR.domElement.toDataURL();
+  tS.remove(g);
+  free3(g);
+  tR.setSize(240, 120);
+  tC.aspect = 2;
+  tC.updateProjectionMatrix();
+  minis.set(q.id, u);
+  for (const e of document.querySelectorAll('[data-mini]'))
+    if (e.dataset.mini === q.id) {
+      e.src = u;
+      e.removeAttribute('data-mini');
+    }
+}
+
+// ---------- tela ----------
+const gradeV = (k, l) =>
+  `<div class="pecas">${Object.keys(l)
+    .map(v => {
+      const q = peca(k, v),
+        on = S.look[k] === v,
+        tem = temPeca(q),
+        preco = q.ach
+          ? `<small>${q.ach.n}</small>`
+          : tem
+            ? ''
+            : q.s
+              ? `<small class="${S.silver < q.s ? 'falta' : ''}"><span class="sv">${q.s}</span></small>`
+              : `<small class="${S.gold < q.g ? 'falta' : ''}"><span class="gd">${q.g}</span></small>`;
+      return `<button class="peca${q.ach ? ' tranca' : ''}" aria-pressed="${on}" data-a="wear" data-k="${k}" data-v="${v}" ${q.ach ? 'disabled' : ''}>${mini(k, v)}<b>${q.n}</b>${preco}</button>`;
+    })
+    .join('')}</div>`;
+const cores = (k, a, nome) =>
+  `<div class="sws" role="group" aria-label="${nome}">${a
+    .map(
+      (c, i) =>
+        `<button class="sw" aria-label="${nome} ${i + 1}" aria-pressed="${S.look[k] === i}" style="background:${c}" data-a="look" data-k="${k}" data-v="${i}"></button>`,
+    )
+    .join('')}</div>`;
+const sec = t => `<h3 class="sec">${t}</h3>`;
+const TELA = {
+  corpo: () =>
+    `<div class="nome"><label for="nick">Nome</label><input id="nick" maxlength="16" autocomplete="off" value="${esc(S.name)}"></div>${gradeV('body', CORPO)}${sec('Pele')}${cores('skin', SKINS, 'Pele')}`,
+  rosto: () => `${sec('Olhos')}${cores('eye', EYES, 'Olhos')}${gradeV('face', ROSTO)}`,
+  cabelo: () => `${cores('hc', HCOL, 'Cor do cabelo')}${gradeV('hair', HAIRS)}`,
+  cabeca: () => gradeV('hat', HATS),
+  cima: () => `${sec('Modelo')}${gradeV('top', CIMA)}${sec('Cor')}${gradeV('fit', FITS)}`,
+  costas: () => gradeV('cost', COSTAS),
+  baixo: () =>
+    S.look.top === 'vestido'
+      ? '<p>O vestido já cobre a parte de baixo. Troque a peça de cima para usar calça, short ou saia.</p>'
+      : `${sec('Modelo')}${gradeV('low', BAIXO)}${sec('Cor')}${gradeV('fitb', FITS)}`,
+  pes: () => `${cores('sc', SAPC, 'Cor do calçado')}${gradeV('shoe', PES)}`,
+};
+let parteAnt = '';
+function vest(p) {
+  if (p && PARTES[p]) parte = p;
+  const y = document.querySelector('#panel .miolo')?.scrollTop || 0,
+    same = ui === 'vest' && parteAnt === parte;
+  parteAnt = parte;
   panel(
     'Vestiário',
-    `<label for="nick">Nome</label><input id="nick" maxlength="16" autocomplete="off" value="${esc(S.name)}"><h3>Pele</h3><div class="sws">${sw('skin', SKINS)}</div><h3>Cabelo</h3><div class="opts">${Object.entries(
-      HAIRS,
-    )
+    `<nav class="partes" role="tablist" aria-label="Parte do corpo">${Object.entries(PARTES)
       .map(
-        ([k, n]) =>
-          `<button class="opt" aria-pressed="${L.hair === k}" data-a="look" data-k="hair" data-v="${k}">${n}</button>`,
+        ([k, v]) =>
+          `<button role="tab" aria-selected="${k === parte}" data-a="parte" data-k="${k}">${svg('p_' + k)}<span>${v.n}</span></button>`,
       )
-      .join('')}</div><div class="sws">${sw('hc', HCOL)}</div><h3>Chapéu</h3><div class="opts">${Object.entries(HATS)
-      .map(([k, v]) => own(k, v, 'hat'))
-      .join('')}</div><h3>Roupa</h3><div class="opts">${Object.entries(FITS)
-      .map(([k, v]) => own(k, v, 'fit'))
-      .join(
-        '',
-      )}</div><h3>Mochila</h3><div class="opts"><button class="opt" aria-pressed="${!!L.bag}" data-a="look" data-k="bag" data-v="1">Com</button><button class="opt" aria-pressed="${!L.bag}" data-a="look" data-k="bag" data-v="0">Sem</button></div>`,
+      .join('')}</nav><div class="miolo">${TELA[parte]()}</div>`,
     false,
     'vest',
   );
-  if (same) document.querySelector('#panel .body').scrollTop = y;
+  if (same) document.querySelector('#panel .miolo').scrollTop = y;
+}
+// primeira vez com escolha de corpo: pergunta uma vez, para quem já jogava também
+function escolheCorpo() {
+  panel(
+    'Quem é você?',
+    `<div class="nome"><label for="nick">Nome</label><input id="nick" maxlength="16" autocomplete="off" value="${esc(S.name)}"></div><div class="pecas dois">${Object.keys(
+      CORPO,
+    )
+      .map(v => `<button class="peca" data-a="corpo1" data-v="${v}">${mini('body', v)}<b>${CORPO[v]}</b></button>`)
+      .join('')}</div><p class="fine">Dá para mudar tudo depois no Vestiário.</p>`,
+    true,
+    'escolhe',
+  );
 }
 function reset() {
   ui = null;

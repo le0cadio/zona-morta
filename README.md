@@ -32,7 +32,7 @@ Você entra em uma fase, limpa casas, abre baús, enfrenta o chefe e decide: sai
 - Arena em grupo, pausa que vale para todos e resgate de amigos caídos
 - Atualiza sozinho: o jogo procura versão nova a cada 10 minutos e recarrega quando você está na ilha
 - Ilha com arena de ondas, escalada, pesca, cristais, treino e missões
-- Personagem com roupas e chapéus
+- Personagem masculino ou feminino, com 12 cabelos, rostos, roupas de cima e de baixo, calçados, chapéus e peças de costas, escolhidos por parte do corpo
 - Progresso salvo no aparelho, com cópia de segurança e código para levar a outro
 
 ## Para onde vai

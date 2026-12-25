@@ -250,8 +250,9 @@ function spawn(ty, x, z, n, bm) {
       sp ||
       (mor && (ty === 'reflexo' ? buildReflexo() : buildInfectado(ty))) ||
       buildChar({
+        corpo: E.length % 2 ? 'f' : 'm',
         skin: pick(SKINS),
-        hair: 'curto',
+        hair: E.length % 2 ? ['rabo', 'coque', 'chanel'][E.length % 3] : 'curto',
         hcol: pick(HCOL),
         hat:
           { chefe: 'coroa', espreitador: 'capuz', capitao: 'viking', granadeiro: 'capacete' }[ty] ||

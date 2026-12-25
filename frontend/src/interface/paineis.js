@@ -53,7 +53,7 @@ function panel(t, html, small, k = 'panel') {
   ui = k;
   const p = $('panel');
   p.className = (small ? 'small ' : '') + k;
-  p.innerHTML = `<header><h2>${t}</h2>${['inv', 'loja'].includes(k) ? purse() : ''}${small && !['pausa', 'bau', 'quest'].includes(k) ? '' : '<button class="x" data-a="fechar" aria-label="Fechar">' + svg('x') + '</button>'}</header><div class="body">${k === 'vest' ? purse() : ''}${html}</div>`;
+  p.innerHTML = `<header><h2>${t}</h2>${['inv', 'loja', 'vest'].includes(k) ? purse() : ''}${small && !['pausa', 'bau', 'quest'].includes(k) ? '' : '<button class="x" data-a="fechar" aria-label="Fechar">' + svg('x') + '</button>'}</header><div class="body">${html}</div>`;
   const mesma = !$('wrap').hidden && $('wrap').dataset.k === k;
   $('wrap').dataset.k = k;
   $('wrap').hidden = false;

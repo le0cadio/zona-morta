@@ -31,6 +31,7 @@ function buildInfectado(ty) {
       reflexo: {},
     }[ty],
     g = buildChar({
+      corpo: E.length % 2 ? 'f' : 'm',
       skin: pick(PELES2),
       hair: RND() < 0.4 ? 'careca' : 'curto',
       hcol: '#2a2622',
