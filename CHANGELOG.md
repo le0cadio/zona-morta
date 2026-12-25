@@ -2,6 +2,10 @@
 
 A versão tem quatro números: `lançamento.mundo.feature.fix`. Cada um sobe quando sai aquele tipo de mudança e zera os que vêm depois. A versão aparece no menu de pausa.
 
+## 0.2.10.4 (25/12/2026)
+
+- Conta de dono com o nome branco e a placa normal, sem coroa nem brilho
+
 ## 0.2.10.3 (25/12/2026)
 
 - Coroa dourada de verdade e nome com cedilha inteiro

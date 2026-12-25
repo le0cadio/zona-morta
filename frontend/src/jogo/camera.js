@@ -235,7 +235,6 @@ function updCam(dt) {
   me.position.set(P.x, P.y, P.z);
   me.rotation.set(P.down ? 1.4 : 0, S.cam === 2 ? P.face : P.yaw, 0);
   me.userData.vest.visible = P.vest > 0;
-  if (me.userData.placa) me.userData.placa.visible = mode === 'lobby' && !ui;
   if (P.dance != null && !P.down && P.gr && sp < 0.4 && !inp.fire) {
     P.dt = (P.dt || 0) + dt;
     danceChar(me, P.dt, P.dance);

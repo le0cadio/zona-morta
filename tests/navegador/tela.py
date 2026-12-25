@@ -88,10 +88,10 @@ with sync_playwright() as pw:
             page.evaluate("saiTroca(); closeP()")
         # conta de dono: o que ela vê, e o que uma conta comum não vê
         for dono in (False, True):
-            page.evaluate("d => {act('lobby'); S.code = DONO.c; ehDono = d; if (d) viraDono(); else document.body.classList.remove('dono'); hud(); act('amigos')}", dono)
+            page.evaluate("d => {act('lobby'); S.code = DONO.c; ehDono = d; if (d) viraDono(); hud(); act('amigos')}", dono)
             page.wait_for_timeout(200)
-            v = page.evaluate("[$('sv').textContent, $('gd').textContent, !!document.querySelector('#panel i.divino'), !!me.userData.placa]")
-            assert (v == ["∞", "∞", True, True]) if dono else ("∞" not in v[0] and v[2:] == [False, False]), (nome, dono, v)
+            v = page.evaluate("[$('sv').textContent, $('gd').textContent, !!document.querySelector('#panel .mycode i')]")
+            assert (v == ["∞", "∞", True]) if dono else ("∞" not in v[0] and v[2:] == [False]), (nome, dono, v)
             page.evaluate("closeP(); aba = 'mel'; loja()")
             assert ("∞" in page.evaluate("document.querySelector('#panel .purse').textContent + document.querySelector('#panel .mats').textContent")) == dono, (nome, dono)
             page.evaluate("closeP(); T = null; abreTroca({code: 'AAAAAA', name: 'Ana'}, 'dono')")

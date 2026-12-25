@@ -136,20 +136,6 @@ test('o dono não consegue passar o infinito para ninguém na troca', async () =
   assert.deepEqual(r, [nada, { ...nada, b: {} }]);
 });
 
-test('a resposta do dono serve só para quem perguntou e só uma vez', async () => {
-  const { roda } = await comDono();
-  const r = await espera(roda, async () => {
-    const s = await assinaDono('n1', 'AAAAAA');
-    return [
-      await confereDono(s, 'n1', 'AAAAAA'),
-      await confereDono(s, 'n2', 'AAAAAA'),
-      await confereDono(s, 'n1', 'BBBBBB'),
-      await confereDono('lixo', 'n1', 'AAAAAA'),
-    ];
-  });
-  assert.deepEqual(r, [true, false, false, false]);
-});
-
 test('a chave não está no repositório nem vai junto com o save', async () => {
   const { roda, k } = await comDono();
   assert.ok(!roda(() => atob(saveCode())).includes(k.d));

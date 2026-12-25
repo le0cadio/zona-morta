@@ -506,7 +506,6 @@ addEventListener('input', e => {
     e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '');
   if (e.target.id === 'nick') {
     S.name = e.target.value.trim() || 'Recruta';
-    if (ehDono) dress();
     store.save();
   }
   if (e.target.id === 'sens') {

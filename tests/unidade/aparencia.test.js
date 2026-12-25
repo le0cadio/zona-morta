@@ -127,16 +127,13 @@ test('escolher o corpo dá um visual próprio a quem nunca mexeu e respeita quem
   assert.deepEqual([meu.body, meu.hat, meu.hair, meu.fit], ['f', 'coroa', 'moicano', 'lava']);
 });
 
-test('a placa da conta de dono é diferente da placa dos amigos', () => {
+test('a conta de dono tem a mesma aparência das outras: nada de placa ou nome especial', () => {
   const { roda } = abre();
   const r = roda(() => {
-    const usa = [];
-    const antigo = letraDeOuro;
-    letraDeOuro = (...a) => (usa.push(a[1]), antigo(...a));
-    const a = placaNome('Ana', false),
-      d = placaNome('Leo', true);
-    letraDeOuro = antigo;
-    return [usa, d.scale.x > a.scale.x, d.position.y > a.position.y];
+    const conta = () => (dress(), me.children.length);
+    const antes = conta();
+    ehDono = true;
+    return [conta() === antes, placaNome.length, typeof net.divino];
   });
-  assert.deepEqual(r, [['Leo'], true, true]);
+  assert.deepEqual(r, [true, 1, 'undefined']);
 });
