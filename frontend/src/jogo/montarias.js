@@ -394,13 +394,20 @@ function rideOff(caiu) {
     tip('Você caiu. Ele ainda está tonto: suba de novo.');
   }
 }
+// quem montava saiu do jogo ou voltou a pé: o bicho fica livre de novo
+function livraBicho(c) {
+  for (const w of W?.worms || []) if (w.ride === c && !w.fim) solta3(w);
+}
 // equilíbrio: 5 segundos, com trancos que crescem devagar e uma escorregada perdoada
 const RODEIO = 5;
 function rodeo(dt, mx) {
   P.rodeo -= dt;
   const k = 1 + (RODEIO - P.rodeo) * 0.05,
     t = time + P.balS;
-  P.bal += (P.bal * 0.35 + (Math.sin(t * 1.7) * 0.7 + Math.sin(t * 3.1 + 1) * 0.45) * k * 1.2) * dt + mx * 2.2 * dt;
+  P.bal += (P.bal * 0.1 + (Math.sin(t * 1.05) * 0.7 + Math.sin(t * 1.9 + 1) * 0.45) * k * 1.2) * dt;
+  // corrigir para o lado certo sempre ajuda e nunca passa do meio, mesmo para quem reage devagar
+  if (mx * P.bal < 0) P.bal = Math.sign(P.bal) * Math.max(0, Math.abs(P.bal) - Math.abs(mx) * 2.2 * dt);
+  else P.bal += mx * 0.12 * dt;
   if (Math.abs(P.bal) >= 1 && !P.escorrega) {
     P.escorrega = 1;
     P.bal = Math.sign(P.bal) * 0.35;

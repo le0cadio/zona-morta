@@ -1,6 +1,7 @@
 // ---------- arena: ondas sem fim ----------
 function arena(o = {}) {
   const seed = o.seed ?? newSeed();
+  guardaVitoria();
   run = {
     n: 1,
     arena: 1,

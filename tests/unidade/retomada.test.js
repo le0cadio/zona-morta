@@ -105,3 +105,74 @@ test('partida guardada estragada não trava o jogo nem perde a mochila', () => {
   });
   assert.deepEqual(r, ['lobby', 70, true]);
 });
+
+test('arena guardada volta com a onda, a mochila e os inimigos; sair dela não perde nada', () => {
+  const { roda } = abre();
+  const r = roda(() => {
+    S.silver = 0;
+    arena({ seed: 4 });
+    for (let i = 0; i < 80; i++) step(0.05);
+    run.silver = 500;
+    run.wave = 7;
+    const ve = () => [run.arena, run.wave, run.silver, E.filter(e => !e.dead).length, mode];
+    const a = ve();
+    store.save();
+    const d = JSON.stringify(S);
+    lobby();
+    S = migrate(JSON.parse(d));
+    voltaSessao();
+    const b = ve();
+    S = migrate(JSON.parse(d));
+    mode = 'title';
+    largaSessao();
+    return [a, b, S.silver];
+  });
+  assert.deepEqual(r[1], r[0]);
+  assert.equal(r[2], 500);
+});
+
+test('chefe ferido volta com a mesma vida', () => {
+  const { roda } = abre();
+  const r = roda(() => {
+    const L = [];
+    for (let n = 1; n <= 16; n++) {
+      if (bossTipo.call(null, phase(n, false, { seed: 5 })) === 'maquina') continue;
+      const e = spawn(bossTipo(), 0, -10, run.n, biomeOf(run.n));
+      run.b = 1;
+      bossIn(e);
+      e.hp = Math.round(e.mh * 0.3);
+      const hp = e.hp;
+      store.save();
+      const d = JSON.stringify(S);
+      lobby();
+      S = migrate(JSON.parse(d));
+      voltaSessao();
+      if (!boss || Math.abs(boss.hp - hp) > 1) L.push([n, hp, boss?.hp]);
+      lobby();
+      S.sess = null;
+    }
+    return L;
+  });
+  assert.deepEqual(r, []);
+});
+
+test('fase vencida e não guardada nunca se perde ao entrar em outra', () => {
+  const { roda } = abre();
+  const r = roda(() =>
+    [() => phase(2, false, { seed: 3 }), () => arena({ seed: 3 }), () => lobby()].map(vai => {
+      S.silver = 0;
+      S.inv = START();
+      phase(1, false, { seed: 3 });
+      run.silver = 321;
+      run.items.push({ id: S.nid++, k: 'akm', r: 2, l: 3 });
+      win(true);
+      vai();
+      return [S.silver >= 321, S.inv.some(w => w.k === 'akm')];
+    }),
+  );
+  assert.deepEqual(r, [
+    [true, true],
+    [true, true],
+    [true, true],
+  ]);
+});

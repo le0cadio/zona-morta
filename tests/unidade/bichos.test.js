@@ -59,7 +59,7 @@ test('todos os bichos, em todas as fases: derruba, monta sem tempo, desce, e som
 test('domar é fácil para quem reage, e difícil só para quem não faz nada', () => {
   const r = roda(() => {
     phase(1, false, { seed: 3 });
-    const tenta = reage => {
+    const tenta = (reage, lento = 0.3) => {
       let ok = 0;
       for (let s = 0; s < 60; s++) {
         const w = W.worms[0];
@@ -74,7 +74,7 @@ test('domar é fácil para quem reage, e difícil só para quem não faz nada', 
           // reação humana de 0,3 s, com o controle todo para o lado
           atraso -= 1 / 30;
           if (atraso < 0) {
-            atraso = 0.3;
+            atraso = lento;
             mx = reage && Math.abs(P.bal) > 0.3 ? -Math.sign(P.bal) : 0;
           }
           time += 1 / 30;
@@ -85,10 +85,12 @@ test('domar é fácil para quem reage, e difícil só para quem não faz nada', 
       }
       return ok / 60;
     };
-    return [tenta(true), tenta(false)];
+    return [tenta(true), tenta(false), tenta(true, 0.45), tenta(true, 0.6)];
   });
-  assert.ok(r[0] >= 0.9, 'quem reage doma: ' + r[0]);
-  assert.ok(r[1] <= 0.85, 'sem fazer nada não pode ser garantido: ' + r[1]);
+  assert.ok(r[0] >= 0.95, 'quem reage doma: ' + r[0]);
+  assert.ok(r[2] >= 0.9, 'quem reage devagar também: ' + r[2]);
+  assert.ok(r[3] >= 0.6, 'e quem reage muito devagar, na maioria: ' + r[3]);
+  assert.ok(r[1] <= 0.4, 'sem fazer nada não pode ser garantido: ' + r[1]);
 });
 
 test('cair do rodeio deixa tentar de novo na hora', () => {

@@ -503,7 +503,7 @@ const net = (() => {
     if (L.name && f.n !== L.name) f.n = L.name;
     store.save();
     raw(L, quemSou()); // pode ter mudado de roupa enquanto conectava
-    raw(L, { t: 'gr', h: host || '', s: run?.coop ? run.seed : 0 });
+    raw(L, { t: 'gr', h: host || '', s: run?.coop ? run.seed : 0, m: P.ride != null ? 1 : 0 });
     if (L.ver !== VERSAO) {
       tip(L.name + ' está com outra versão. O jogo se atualiza sozinho na ilha.');
       window.upd?.checar();
@@ -571,6 +571,7 @@ const net = (() => {
       const voltou = p.queda;
       p.queda = p.longe = 0;
       if (!voltou) return;
+      if (!d.m && mode === 'play') livraBicho(from);
       raw(L, { t: 'sy', r: roster(), w: late(true), m: mode });
       // a pergunta da votação pode ter se perdido na queda
       if (vote && !vote.yes.has(from)) {
@@ -592,7 +593,8 @@ const net = (() => {
     } else if (d.w && d.w.s === ultima) {
       // já tinha saído ou caído nesta fase ou arena: não puxa de volta
     } else if (d.w && Number.isFinite(+d.w.n)) {
-      if (mode === 'play' && run && !run.arena) bank(1);
+      // tela de vitória ou outra fase: a mochila vai para o inventário antes de entrar na nova
+      if (mode === 'play' && run && !run.guardada) bank(1);
       enter(d.w);
     } else if (d.m === 'end' && mode === 'play' && run?.coop) win(true);
     else if (d.m === 'lobby' && mode === 'play' && run?.coop) {
@@ -677,6 +679,7 @@ const net = (() => {
       name = p?.name || friend(code)?.n || 'Amigo';
     if (p) {
       kill(p);
+      if (mode === 'play') livraBicho(code);
       others.delete(code);
     }
     if (code === host) {
@@ -762,6 +765,17 @@ const net = (() => {
   function propose(n, keep) {
     if (!inParty()) return n === 0 ? arena() : phase(n, keep);
     if (!isHost()) {
+      const h = others.get(host);
+      if (h?.queda || h?.longe)
+        return ask(
+          `${h.name} é dono do grupo e está ${h.longe ? 'com a tela desligada' : 'sem conexão'}. Seguir sem o grupo?`,
+          () => {
+            leave();
+            propose(n, keep);
+          },
+          () => tip('Tudo bem. O grupo continua guardado.'),
+          25,
+        );
       raw(links.get(host), { t: 'prop', n, k: keep ? 1 : 0 });
       tip('Proposta enviada ao grupo');
       return;
@@ -840,6 +854,7 @@ const net = (() => {
       x: extract ? 1 : 0,
       f: run.b,
       z: run.pz ? 1 : 0,
+      ar: boss?.arm,
       c: (W.casas || []).map((h, i) => (h.fim ? i : -1)).filter(i => i >= 0),
     };
   }
@@ -857,7 +872,8 @@ const net = (() => {
         alive.delete(e.id);
       }
     if (run.arena) run.wave = num(w.wv, 0, 9999) | 0;
-    for (const a of alive.values()) born({ i: a[0], ty: a[1], x: a[2], z: a[3], n: w.n });
+    for (const a of alive.values()) born({ i: a[0], ty: a[1], x: a[2], z: a[3], n: w.n, h: a[4] });
+    if (boss && w.ar != null) boss.arm = num(w.ar, 0, 3) | 0;
     for (const i of (w.b || []).slice(0, 200)) {
       const b = W.breaks[i];
       if (b && !b.dead) {
@@ -885,6 +901,7 @@ const net = (() => {
     const e = spawn(d.ty, pos(d.x), pos(d.z), run.n, biomeOf(run.n));
     e.id = num(d.i, 0, 9999);
     e.st = 'fight';
+    if (d.h > 0) e.hp = Math.min(e.mh, num(d.h, 0, 1e6));
     if (isBoss(e)) {
       run.b = 1;
       bossIn(e);

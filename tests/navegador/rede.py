@@ -690,6 +690,76 @@ def celular_encerra_o_jogo_com_a_tela_desligada(br):
 
 
 @caso
+def grupo_segue_enquanto_a_pessoa_esta_na_tela_de_vitoria(br):
+    for morre in (False, True):
+        dono, conv, _ = preparado(br)
+        for x in (dono, conv):
+            x.ev("win(true)")
+        antes = conv.ev("S.silver")
+        if morre:
+            conv.ev(ESCONDE + "void 0"), conv.mata()
+        else:
+            congela(conv)
+        ate(dono, "[...net.all().values()][0].queda>0", 30)
+        dono.ev("act('seguir')")
+        ate(dono, "mode==='play'&&run.n===2", 30)
+        conv.abre(online=False) if morre else descongela(conv)
+        ate(conv, "mode==='play'&&run.n===2&&net.mates().length===1", 40)
+        assert conv.ev("S.silver+run.silver") >= antes + 321 and conv.ev("[...S.inv,...run.items].some(w=>w.k==='akm')")
+
+
+@caso
+def arena_em_grupo_volta_com_o_celular_encerrando(br):
+    for quem in (1, 0):
+        a, b = dupla(br, 0)
+        dono, conv = (a, b) if a.ev("net.isHost()") else (b, a)
+        dono.ev("net.propose(0)")
+        ate(conv, "askF")
+        conv.ev("act('asksim')")
+        for x in (a, b):
+            ate(x, "mode==='play'&&run.arena")
+            x.ev("P.inv=1e9;run.silver=200")
+        ate(conv, "E.length>0", 20)
+        cai, fica = (conv, dono) if quem else (dono, conv)
+        cai.ev(ESCONDE + "void 0"), cai.mata()
+        ate(fica, "[...net.all().values()][0].queda>0", 30)
+        cai.abre(online=False)
+        for x in (fica, cai):
+            ate(x, JUNTOS, 40)
+            assert x.ev("run.arena&&run.silver>=200"), x.ev("[mode,run?.silver]")
+
+
+@caso
+def bicho_de_quem_saiu_fica_livre(br):
+    for jeito in ("sai", "encerra"):
+        dono, conv, _ = preparado(br)
+        dono.ev("W.worms[0].dorme=0;wormHurt(0,1e5)")
+        ate(conv, "podeMontar(W.worms[0])", 10)
+        conv.ev("P.x=W.worms[0].x;P.z=W.worms[0].z;rideOn(0);domou()")
+        ate(dono, f"W.worms[0].ride==='{conv.cod}'", 10)
+        if jeito == "sai":
+            conv.ev("net.leave()")
+        else:
+            conv.ev(ESCONDE + "void 0"), conv.mata(), conv.abre(online=False)
+            ate(conv, JUNTOS, 40)
+        ate(dono, "!W.worms[0].ride", 20, jeito)
+
+
+@caso
+def propor_fase_com_o_dono_ausente_oferece_seguir(br):
+    a, b = dupla(br, 0)
+    dono, conv = (a, b) if a.ev("net.isHost()") else (b, a)
+    congela(dono)
+    ate(conv, "[...net.all().values()][0].longe", 10)
+    conv.ev("net.propose(1)")
+    ate(conv, "askF&&/tela desligada/.test(askF.q.text)", 5)
+    conv.ev("act('asksim')")
+    ate(conv, "mode==='play'&&!net.party()", 10)
+    descongela(dono)
+    ate(dono, "!net.party()", 30)
+
+
+@caso
 def sair_de_verdade_sai(br):
     for jeito in ("botao", "fechar", "sair ao reabrir"):
         dono, conv, _ = preparado(br)

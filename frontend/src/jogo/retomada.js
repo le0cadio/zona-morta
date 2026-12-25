@@ -9,8 +9,7 @@ const simples = o =>
     Object.entries(o).filter(([, v]) => v === null || ['number', 'string', 'boolean'].includes(typeof v)),
   );
 function fotoFase() {
-  if (!run || run.arena || run.guardada || (mode !== 'play' && mode !== 'end') || (mode === 'end' && !P.venceu))
-    return null;
+  if (!run || run.guardada || (mode !== 'play' && mode !== 'end') || (mode === 'end' && !P.venceu)) return null;
   const g = q => [q.w.id, q.am, q.res],
     st = new Map(Object.values(run.st).map(q => [q.w.id, g(q)]));
   for (const q of P.guns) st.set(q.w.id, g(q));
@@ -41,7 +40,8 @@ const temSessao = () => {
   return s && Date.now() - s.t < VALE && (s.f || s.g) ? s : null;
 };
 function refazFase(f) {
-  phase(f.r.n, false, { seed: f.r.seed, pc: f.r.pc });
+  const o = { seed: f.r.seed, pc: f.r.pc };
+  f.r.arena ? arena(o) : phase(f.r.n, false, o);
   Object.assign(run, { items: f.items, mat: f.mat || undefined });
   if (f.w) net.aplicaFoto(f.w);
   Object.assign(run, f.r, { pz: 0, pzBy: '' });
@@ -101,7 +101,15 @@ function voltaSessao() {
   restaurando = false;
   net.start();
   store.save();
-  toast(ok ? (s.f ? 'De volta à fase' : 'De volta à ilha') : 'Mochila guardada no inventário');
+  toast(
+    ok
+      ? s.f?.r.arena
+        ? 'De volta à arena'
+        : s.f
+          ? 'De volta à fase'
+          : 'De volta à ilha'
+      : 'Mochila guardada no inventário',
+  );
   hud();
   lock();
   return true;
@@ -109,22 +117,29 @@ function voltaSessao() {
 // "Sair" na tela de início: vale como sair da fase e do grupo
 function largaSessao() {
   const s = temSessao();
+  let resumo = '';
   if (s?.f) {
     restaurando = true;
     try {
       refazFase(s.f);
-      if (s.f.fim) {
-        bank(1);
-      } else bank(0.5);
+      // na arena e depois da vitória não se perde nada; no meio da fase vale como abandonar
+      const tudo = s.f.fim || s.f.r.arena,
+        b = bank(tudo ? 1 : 0.5);
+      resumo = tudo
+        ? 'Tudo o que você juntou está no inventário'
+        : `Você saiu da fase: perdeu ${b.l.silver} de prata e ficou com o resto`;
     } catch (e) {
       console.error(e);
     }
     restaurando = false;
   }
   S.sess = null;
+  mode = 'lobby';
   lobby();
   net.start();
   store.save();
+  $('toast').className = '';
+  if (resumo) tip(resumo);
 }
 // ---------- tela acesa ----------
 // Jogando ou em grupo, o celular não apaga a tela sozinho. O botão de bloquear continua funcionando.

@@ -8,9 +8,18 @@ function resumo() {
   $('go3').hidden = !s;
   if (!s) return;
   const gente = (s.g?.r || []).map(p => p.n).join(' e ');
-  $('go').textContent = s.f ? 'Voltar para a fase' : 'Voltar para o grupo';
+  $('go').textContent = s.f?.r.arena ? 'Voltar para a arena' : s.f ? 'Voltar para a fase' : 'Voltar para o grupo';
+  $('go3').textContent = !s.f
+    ? 'Sair do grupo'
+    : s.f.fim || s.f.r.arena
+      ? 'Sair e guardar tudo'
+      : 'Sair (perde metade da mochila)';
   $('ld').textContent =
-    (s.f ? 'Você parou na ' + nomeFase(s.f.r.n).toLowerCase() : 'Você estava na ilha') + (gente ? ' com ' + gente : '');
+    (s.f?.r.arena
+      ? 'Você parou na arena, onda ' + s.f.r.wave
+      : s.f
+        ? 'Você parou na ' + nomeFase(s.f.r.n).toLowerCase()
+        : 'Você estava na ilha') + (gente ? ' com ' + gente : '');
 }
 function start(d) {
   try {

@@ -276,6 +276,12 @@ const bestItems = a =>
     .slice()
     .sort((x, y) => y.r - x.r || WEAP[y.k].dmg - WEAP[x.k].dmg)
     .slice(0, KEEP);
+// fase vencida que ainda não foi guardada: nada que está na mochila pode se perder ao começar outra coisa
+function guardaVitoria() {
+  if (mode !== 'end' || !P.venceu || !run || run.guardada) return;
+  bank(1);
+  feed('Mochila da fase guardada no inventário', '#bfe08a');
+}
 function bank(f) {
   const lose = v => (f === 1 ? 0 : Math.ceil(v / 2)),
     r = run,
@@ -372,6 +378,7 @@ function vence() {
 }
 // com amigos na fase, cair não é o fim: alguém pode te levantar
 function goDown() {
+  if (ui === 'mapa') closeP(); // caído precisa ver a contagem e quem vem ajudar
   ajusta(-0.05);
   soltar();
   if (P.ride != null) rideOff();

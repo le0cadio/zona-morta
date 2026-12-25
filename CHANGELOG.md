@@ -2,6 +2,10 @@
 
 A versão tem quatro números: `lançamento.mundo.feature.fix`. Cada um sobe quando sai aquele tipo de mudança e zera os que vêm depois. A versão aparece no menu de pausa.
 
+## 0.2.4.1 (25/12/2026)
+
+- Fase vencida nunca se perde quando o grupo segue sem você, arena também volta de onde parou, chefe volta com a vida que tinha, bicho de quem saiu fica livre, e propor fase com o dono ausente avisa e oferece seguir. Rodeio mais lento: corrigir sempre ajuda
+
 ## 0.2.4.0 (25/12/2026)
 
 - Tela desligada não tira mais ninguém do grupo: o lugar e o progresso ficam guardados, e só sai quem aperta em sair ou fecha o jogo. Se o celular encerrar o jogo sozinho, o botão Voltar para a fase continua de onde parou, no mesmo grupo. A votação não trava com alguém ausente, e a tela não apaga sozinha durante o jogo

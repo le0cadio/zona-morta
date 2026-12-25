@@ -3,6 +3,7 @@ function lobby(pronto) {
   setTimeout(() => window.upd?.tentar(), 1500);
   music.stop();
   climb = fish = null;
+  guardaVitoria();
   store.adopt();
   run = null;
   tr = null;
@@ -35,6 +36,7 @@ function phase(n, keep, o = {}) {
     pc = o.pc || 1;
   keep = keep && !!run;
   if (!keep) {
+    guardaVitoria();
     run = { n, silver: 0, gold: 0, items: [], kills: 0, st: {} };
     loadout();
     P.hp = maxHp();

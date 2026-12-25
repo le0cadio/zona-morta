@@ -117,7 +117,10 @@ function pintaMapa() {
     x.fillRect(Math.min(a0, a1), Math.min(b0, b1), Math.abs(a1 - a0), Math.abs(b1 - b0));
   };
   if (W.kind === 'sub') for (const b of W.boxes) b.y0 < 1 && b.y1 > 2 && cx0(b, '#4f7f89');
-  else for (const h of W.houses || []) cx0(h, '#4f7f89');
+  else {
+    if (!W.houses?.length) for (const b of W.boxes) b.y0 < 1 && b.y1 > 0.7 && cx0(b, '#4f7f89');
+    for (const h of W.houses || []) cx0(h, '#4f7f89');
+  }
   const r = clamp(Math.min(cw, ch) / dpr / 60, 4.5, 8) * dpr,
     L = itensMapa(),
     ct = {};
@@ -129,29 +132,37 @@ function pintaMapa() {
   }
   x.font = `700 ${12 * dpr}px system-ui, sans-serif`;
   x.textAlign = 'center';
-  const seta = (o, cor, nome, R) => {
-    const [a, b] = T(o.x, o.z);
-    x.save();
-    x.translate(a, b);
-    x.rotate(-(o.yaw || 0) + (deita ? Math.PI / 2 : 0));
-    x.beginPath();
-    x.moveTo(0, -R * 1.5);
-    x.lineTo(R, R);
-    x.lineTo(0, R * 0.45);
-    x.lineTo(-R, R);
-    x.closePath();
-    x.lineWidth = 3 * dpr;
-    x.strokeStyle = '#0a2a31';
-    x.stroke();
-    x.fillStyle = cor;
-    x.fill();
-    x.restore();
-    const y = b > ch - 30 * dpr ? b - R * 2 : b + R * 1.6 + 11 * dpr,
-      w = x.measureText(nome).width / 2 + 3 * dpr,
-      q = clamp(a, w, cw - w);
-    x.strokeText(nome, q, y);
-    x.fillText(nome, q, y);
-  };
+  const nomes = [], // caixas já escritas, para um nome não cair em cima do outro
+    seta = (o, cor, nome, R) => {
+      const [a, b] = T(o.x, o.z);
+      x.save();
+      x.translate(a, b);
+      x.rotate(-(o.yaw || 0) + (deita ? Math.PI / 2 : 0));
+      x.beginPath();
+      x.moveTo(0, -R * 1.5);
+      x.lineTo(R, R);
+      x.lineTo(0, R * 0.45);
+      x.lineTo(-R, R);
+      x.closePath();
+      x.lineWidth = 3 * dpr;
+      x.strokeStyle = '#0a2a31';
+      x.stroke();
+      x.fillStyle = cor;
+      x.fill();
+      x.restore();
+      const w = x.measureText(nome).width / 2 + 3 * dpr,
+        q = clamp(a, w, cw - w),
+        cima = b - R * 2,
+        baixo = b + R * 1.6 + 11 * dpr,
+        livre = y =>
+          y > 12 * dpr &&
+          y < ch - 3 * dpr &&
+          !nomes.some(n => Math.abs(n[0] - q) < n[2] + w && Math.abs(n[1] - y) < 14 * dpr),
+        y = [baixo, cima, baixo + 14 * dpr, cima - 14 * dpr, baixo + 28 * dpr, cima - 28 * dpr].find(livre) ?? cima;
+      nomes.push([q, y, w]);
+      x.strokeText(nome, q, y);
+      x.fillText(nome, q, y);
+    };
   x.lineJoin = 'round';
   for (const m of net.mates()) {
     x.fillStyle = m.down ? '#ff5a4a' : corAmigo(m.code);
