@@ -39,6 +39,7 @@ function solta3(w, calma = 14) {
   w.brava = 0;
   w.m = '';
   w.calma = calma;
+  w.arma = 0;
   if (!w.tipo) w.dorme = calma;
 }
 function someBicho(w) {
@@ -213,14 +214,22 @@ function updMonta(w, i, dt, guest) {
         w.brava = 7;
       w.brava = Math.max(0, (w.brava || 0) - dt);
       if (w.brava > 0 && F) {
-        w.yaw += clamp(a * 4, -3, 3) * dt;
-        sp = d > 2.3 && w.cd < 1.1 ? 6.6 : 0;
-        if (d < 2.7 && w.cd < 0) {
-          w.cd = 1.9;
-          w.at = 1;
-          hitT(F, w, MONTA[w.tipo].d + run.n);
+        // o golpe avisa: ela para, se ergue e só então morde. Quem sai da frente nessa hora não leva nada
+        if (w.arma > 0) {
+          w.arma -= dt;
+          if (w.arma <= 0) {
+            w.at = 1;
+            w.cd = 2.2;
+            const r = Math.hypot(F.x - w.x, F.z - w.z);
+            if (r < 3 && Math.abs(a) < 0.75) hitT(F, w, MONTA[w.tipo].d + run.n);
+          }
+        } else {
+          w.yaw += clamp(a * 4, -3, 3) * dt;
+          sp = d > 2.3 && w.cd < 1.1 ? 6.6 : 0;
+          if (d < 2.7 && w.cd < 0) w.arma = 0.6;
         }
       } else {
+        w.arma = 0;
         w.ph -= dt;
         if (w.ph < 0) {
           w.ph = rnd(2, 5);
@@ -289,7 +298,11 @@ function updMonta(w, i, dt, guest) {
     w.y += (t - w.y) * Math.min(1, dt * (t > w.y ? 12 : 7));
   }
   w.g.position.set(w.x, w.y, w.z);
-  w.g.rotation.set(0, w.yaw, w.stun > 0 ? 1.2 : w.rod ? Math.sin(time * 13) * 0.18 : 0);
+  const erg = w.arma > 0 && !w.ride && !(w.stun > 0);
+  if (erg && !w.avisou) alerta(w);
+  w.avisou = erg;
+  w.erg = (w.erg || 0) + ((erg ? 0.38 : 0) - (w.erg || 0)) * Math.min(1, dt * 12);
+  w.g.rotation.set(w.erg, w.yaw, w.stun > 0 ? 1.2 : w.rod ? Math.sin(time * 13) * 0.18 : 0);
   animFera(w.g, w.stun > 0 ? 0 : w.rod ? 9 : w.mv, dt, w.at);
   const s = Math.sin(w.yaw) * 0.6,
     c = Math.cos(w.yaw) * 0.6;
@@ -390,7 +403,7 @@ function rideOff(caiu) {
   }
   if (net.guest()) net.host({ t: 'wr', i, o: caiu === true ? 3 : 0 });
   if (caiu === true) {
-    hurtP(10 + run.n, P.x, P.z);
+    hurtP(10 + run.n, P.x, P.z, 'rodeio');
     tip('Você caiu. Ele ainda está tonto: suba de novo.');
   }
 }
@@ -429,8 +442,9 @@ function updWorms(dt) {
       const k = 1 - Math.exp(-dt * 10);
       w.rod = w.n[5] === 2 ? 1 : 0;
       w.stun = w.n[5] === 1 ? 1 : 0;
-      w.brava = w.n[5] === 3 ? 1 : 0;
+      w.brava = w.n[5] === 3 || (w.tipo && w.n[5] === 4) ? 1 : 0;
       if (!w.tipo) w.m = w.n[5] === 4 ? 'aviso' : '';
+      else w.arma = w.n[5] === 4 ? 1 : 0;
       w.hp = w.n[6];
       w.x += (w.n[0] - w.x) * k;
       w.y += (w.n[1] - w.y) * k;
@@ -601,7 +615,7 @@ function updWorms(dt) {
       !(w.stun > 0)
     ) {
       w.cd = 2.2;
-      hurtP((Math.hypot(w.x - P.x, w.z - P.z) < 2.6 ? 36 : 22) + run.n * 3, w.x, w.z);
+      hurtP((Math.hypot(w.x - P.x, w.z - P.z) < 2.6 ? 36 : 22) + run.n * 3, w.x, w.z, 'minhoca');
       P.vy = 8;
       P.gr = false;
     }

@@ -201,7 +201,7 @@ const ETY = {
   corredor: { hp: 55, sp: 5.4, r: 28, want: 1.2, k: 'machado', rate: 1, dmg: 15, sv: 8, xp: 18 },
   atirador: { hp: 45, sp: 2.6, r: 50, want: 30, k: 'winchester', rate: 4.6, dmg: 34, sv: 12, xp: 30 },
   pesado: { hp: 170, sp: 2.3, r: 26, want: 7, k: 'doze', rate: 2.6, pel: 5, dmg: 8, sv: 17, xp: 45 },
-  cavaleiro: { hp: 820, sp: 15, r: 90, want: 0, k: '', rate: 1, dmg: 60, sv: 120, xp: 320 },
+  cavaleiro: { hp: 820, sp: 15, r: 90, want: 0, k: '', rate: 1, dmg: 50, sv: 120, xp: 320 },
   yeti: { hp: 900, sp: 4.3, r: 90, want: 0, k: '', rate: 1, dmg: 52, sv: 120 },
   colosso: { hp: 760, sp: 10, r: 200, want: 0, k: '', rate: 1, dmg: 52, sv: 120 },
   maquina: { hp: 1e7, sp: 5.5, r: 90, want: 0, k: '', rate: 1, dmg: 75, sv: 120, xp: 320 },
@@ -364,6 +364,10 @@ function spawn(ty, x, z, n, bm) {
     e.ks = 'fundo';
     e.kt = 2.4;
     e.oculto = true;
+  }
+  if (bm.inv) {
+    g.userData.inv = 1;
+    g.traverse(m => m.isMesh && m.material === VC && (m.material = VCE));
   }
   E.push(e);
   return e;

@@ -59,7 +59,7 @@ function derrubaJa(i, remote) {
   navGrid(W);
   const d = Math.hypot(h.cx - P.x, h.cz - P.z);
   P.shake = Math.max(P.shake || 0, 0.9 - d * 0.014);
-  if (P.x > x0 - 0.5 && P.x < x1 + 0.5 && P.z > z0 - 0.5 && P.z < z1 + 0.5) hurtP(40, h.cx, h.cz);
+  if (P.x > x0 - 0.5 && P.x < x1 + 0.5 && P.z > z0 - 0.5 && P.z < z1 + 0.5) hurtP(40, h.cx, h.cz, 'desabou');
   (W.objs || []).forEach((o, j) => {
     if (o.k === 'pintar')
       o.pts.forEach((p, i) => {

@@ -171,9 +171,10 @@ function updFire(dt) {
     P.burn < 0 &&
     P.y < 1.1 &&
     P.ride == null &&
-    W.fires.some(f => Math.hypot(f.x - P.x, f.z - P.z) < 0.95 * f.s)
+    // fogo que acabou de nascer ainda não queima: dá tempo de sair de cima
+    W.fires.some(f => f.l - f.t > 0.6 && Math.hypot(f.x - P.x, f.z - P.z) < 0.95 * f.s)
   ) {
     P.burn = 0.55;
-    hurtP(6, P.x, P.z);
+    hurtP(5, P.x, P.z, 'fogo');
   }
 }

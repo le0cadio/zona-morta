@@ -19,13 +19,13 @@ function updShots(dt) {
           else if (!e.dead && Math.hypot(e.x - s.x, e.z - s.z) < 0.6 * e.s && s.y < e.y + 2 * e.s && s.y > e.y)
             hit = true;
       } else if (Math.hypot(P.x - s.x, P.z - s.z) < 0.42 && s.y > P.y && s.y < P.y + (P.cr ? 1.1 : 1.85)) {
-        if (!s.aoe) hurtP(s.dmg, s.x - s.vx, s.z - s.vz);
+        if (!s.aoe) hurtP(s.dmg, s.x - s.vx, s.z - s.vz, s.src);
         hit = true;
       }
       if (hit) {
         s.l = 0;
         if (s.ac) acido(s.x, s.z, s.dmg);
-        else if (s.aoe) boom(s.x, Math.max(0.3, s.y), s.z, s.aoe, s.dmg, !!s.mine, s.fx);
+        else if (s.aoe) boom(s.x, Math.max(0.3, s.y), s.z, s.aoe, s.dmg, !!s.mine, s.fx, s.src);
         else burst(s.x, s.y, s.z, '#ffb070', 3, 2, 0.07);
       }
     }

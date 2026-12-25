@@ -87,7 +87,7 @@ function die() {
   snd.play('boom');
   panel(
     'Você caiu',
-    `<p>${nomeFase(r.n)}, ${r.kills} ${r.kills === 1 ? 'inimigo eliminado' : 'inimigos eliminados'}. Metade da mochila ficou para trás.</p>${rows(
+    `<p>${nomeFase(r.n)}, ${r.kills} ${r.kills === 1 ? 'inimigo eliminado' : 'inimigos eliminados'}. Metade da mochila ficou para trás.</p>${textoQueda()}${rows(
       [
         ['Prata perdida', '-' + b.l.silver],
         ['Ouro perdido', '-' + b.l.gold],

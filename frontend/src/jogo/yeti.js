@@ -141,12 +141,12 @@ function coluna(x, z) {
   burst(x, 0.3, z, '#d8f2ff', 14, 4.5, 0.2);
   snd.tone(500, 1500, 0.25, 0.09, 'triangle');
 }
-function anel(x, z, d) {
+function anel(x, z, d, src = boss?.ty || 'guardiao') {
   const m = new T3.Mesh(G.torus, glow('#bfeaff', 0.85));
   m.rotation.x = -Math.PI / 2;
   m.position.set(x, 0.18, z);
   scene.add(m);
-  aneis.push({ m, x, z, r: 1.2, d, ok: 0 });
+  aneis.push({ m, x, z, r: 1.2, d, ok: 0, src });
   snd.play('boom');
   burst(x, 0.3, z, '#ffffff', 24, 6, 0.24);
   P.shake = Math.max(P.shake || 0, 0.6 - Math.hypot(P.x - x, P.z - z) * 0.02);
@@ -174,7 +174,7 @@ function updGelo(dt) {
     if (!q.ok && l < q.r + 0.4 && q.r > 1.5) {
       q.ok = 1;
       if (l > q.r - 1.6) {
-        if (P.y < 0.5) hurtP(q.d, q.x, q.z);
+        if (P.y < 0.5) hurtP(q.d, q.x, q.z, q.src);
         else {
           ct('desvio');
           feed('Desviou!', '#bfeaff');
@@ -201,7 +201,7 @@ function updGelo(dt) {
       // o telhado segura a pedra
       if (!q.teto) {
         if (fogo) addFire(q.x, q.z, 6);
-        if (Math.hypot(P.x - q.x, P.z - q.z) < 2.2 && P.y < 2.4) hurtP(q.d, q.x, q.z);
+        if (Math.hypot(P.x - q.x, P.z - q.z) < 2.2 && P.y < 2.4) hurtP(q.d, q.x, q.z, 'pedra');
       }
     }
   }

@@ -768,7 +768,7 @@ const net = (() => {
       const h = others.get(host);
       if (h?.queda || h?.longe)
         return ask(
-          `${h.name} está ${h.longe ? 'com a tela desligada' : 'sem conexão'}, e o grupo é de ${h.name}`,
+          `${h.name} está ${h.longe ? 'com a tela desligada' : 'sem conexão'}, mas o lugar está guardado. Esperar ou seguir sozinho?`,
           () => {
             leave();
             propose(n, keep);
@@ -1396,7 +1396,7 @@ const net = (() => {
         const a = vec(d.a),
           v = vec(d.v);
         if (!a || !v || shots.length > 150) return;
-        if (d.c) return solta(a, v, num(d.d, 0, 400));
+        if (d.c) return solta(a, v, num(d.d, 0, 400), culpaDe(d.s));
         const aoe = num(d.r, 0, 9),
           m = new T3.Mesh(G.ball, glow(aoe ? '#ff5a2e' : '#ff9a4a'));
         m.scale.setScalar(aoe ? 0.42 : 0.16);
@@ -1414,12 +1414,13 @@ const net = (() => {
           dmg: num(d.d, 0, 400),
           aoe,
           g: num(d.g, 0, 30),
+          src: culpaDe(d.s),
         });
         snd.play('enemy');
         return;
       }
       case 'm':
-        hurtP(num(d.d, 0, 400), pos(d.x), pos(d.z));
+        hurtP(num(d.d, 0, 400), pos(d.x), pos(d.z), culpaDe(d.s));
         return;
     }
   }
@@ -1520,7 +1521,7 @@ const net = (() => {
           R2(w.z),
           R2(w.yaw),
           w.ride || 0,
-          w.fim ? 5 : w.rod ? 2 : w.stun > 0 ? 1 : w.brava > 0 ? 3 : w.m === 'aviso' ? 4 : 0,
+          w.fim ? 5 : w.rod ? 2 : w.stun > 0 ? 1 : w.m === 'aviso' || w.arma > 0 ? 4 : w.brava > 0 ? 3 : 0,
           R2(w.hp),
           w.quedas || 0,
         ]),

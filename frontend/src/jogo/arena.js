@@ -114,7 +114,7 @@ function endArena() {
   boss = null;
   panel(
     'Fim da arena',
-    `<div class="big">Onda ${w}</div><p>${rec ? 'Novo recorde.' : 'Seu recorde: onda ' + S.arena + '.'} Você fica com tudo o que juntou.</p>${rows([['Inimigos', k], ...bagRows(r)])}${chips(r.items)}<div class="acts"><button class="pri" data-a="arena">Jogar de novo</button><button data-a="lobby">Voltar ao lobby</button></div>`,
+    `<div class="big">Onda ${w}</div><p>${rec ? 'Novo recorde.' : 'Seu recorde: onda ' + S.arena + '.'} Você fica com tudo o que juntou.</p>${textoQueda()}${rows([['Inimigos', k], ...bagRows(r)])}${chips(r.items)}<div class="acts"><button class="pri" data-a="arena">Jogar de novo</button><button data-a="lobby">Voltar ao lobby</button></div>`,
     true,
   );
 }

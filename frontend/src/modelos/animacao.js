@@ -15,9 +15,9 @@ function pisca(g, on) {
   if (!!u.verm === on) return;
   u.verm = on;
   g.traverse(m => {
-    if (on && m.isMesh && m.material === VC) {
+    if (on && m.isMesh && (m.material === VC || m.material === VCE)) {
       m.material = VCR;
-    } else if (!on && m.material === VCR) m.material = VC;
+    } else if (!on && m.material === VCR) m.material = u.inv ? VCE : VC;
   });
 }
 // direção do passo em relação ao corpo; de costas, o passo roda ao contrário

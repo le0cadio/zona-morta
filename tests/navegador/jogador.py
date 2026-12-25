@@ -26,7 +26,7 @@ server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Qui
 threading.Thread(target=server.serve_forever, daemon=True).start()
 
 BOT=r'''
-window.dano={};window.__h=hurtP;hurtP=(d,x,z)=>{if(P.inv<=0&&!P.down&&mode==='play'){let k='outro',b=9;for(const w of W.worms||[])if(Math.hypot(w.x-x,w.z-z)<1.5){k='bicho grande';b=0}for(const e of E){const q=Math.hypot(e.x-x,e.z-z);if(q<b){b=q;k=e.ty}}if(k==='outro'&&(W.fires||[]).length)k='fogo?';dano[k]=(dano[k]||0)+Math.round(d*(.72+.6*S.hab))}__h(d,x,z)};
+window.dano={};window.__h=hurtP;hurtP=(d,x,z,s)=>{if(P.inv<=0&&!P.down&&mode==='play'){const k=culpaDe(s)||'outro';dano[k]=(dano[k]||0)+Math.round(d*(.72+.6*S.hab))}__h(d,x,z,s)};
 window.jogador=()=>{dano={};const m={t:0,vazio:0,tedio:0,sufocos:0,sf:0,tipos:new Set(),preso:0,presos:[],alvo:'',usos:{},tiros:0,semBala:0,fuga:0,log:[]};let ux=0,uz=0,ut=0,des=0,dl=1,nav=null,alT=0,al=null,ultE='';
 const d2=(x,z)=>Math.hypot(x-P.x,z-P.z);
 return{m,passo(dt){m.t+=dt;for(const k of['KeyW','KeyA','KeyS','KeyD','ShiftLeft','Space','KeyC'])K[k]=false;inp.fire=false;

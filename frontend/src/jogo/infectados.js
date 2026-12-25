@@ -107,7 +107,7 @@ function updAcido(dt) {
       Math.hypot(a.x - P.x, a.z - P.z) < a.r
     ) {
       P.acT = time + 0.5;
-      hurtP(a.d * 0.4, a.x, a.z);
+      hurtP(a.d * 0.4, a.x, a.z, 'acido');
     }
   }
   acidos = acidos.filter(a => a.t > 0);
@@ -120,16 +120,16 @@ function cuspe(e, lado = 0) {
     a = Math.atan2(T.x + T.vx * q * 0.5 - o[0], T.z + T.vz * q * 0.5 - o[2]) + lado,
     v = [(Math.sin(a) * d) / q, (T.y + 0.3 - o[1]) / q + 7 * q, (Math.cos(a) * d) / q],
     D = e.dm;
-  solta(o, v, D);
-  net.cast({ t: 'es', a: o.map(R2), v: v.map(R2), d: R2(D), r: 0, g: 14, c: 1 });
+  solta(o, v, D, e.ty);
+  net.cast({ t: 'es', a: o.map(R2), v: v.map(R2), d: R2(D), r: 0, g: 14, c: 1, s: e.ty });
   e.sw = 1;
 }
-function solta(o, v, d) {
+function solta(o, v, d, src) {
   const m = new T3.Mesh(G.ball, glow('#b8ff4a'));
   m.scale.setScalar(0.42);
   m.position.set(...o);
   scene.add(m);
-  shots.push({ m, x: o[0], y: o[1], z: o[2], vx: v[0], vy: v[1], vz: v[2], g: 14, l: 4, dmg: d, aoe: 0, ac: 1 });
+  shots.push({ m, x: o[0], y: o[1], z: o[2], vx: v[0], vy: v[1], vz: v[2], g: 14, l: 4, dmg: d, aoe: 0, ac: 1, src });
   snd.play('enemy');
 }
 function grito(x, z) {
@@ -149,7 +149,7 @@ function estouraInchado(e) {
   snd.play('boom');
   acido(e.x, e.z, e.dm, 3.2, 6);
   const d = Math.hypot(P.x - e.x, P.z - e.z);
-  if (d < 4.2) hurtP(e.dm * (1.6 - d * 0.25), e.x, e.z);
+  if (d < 4.2) hurtP(e.dm * (1.6 - d * 0.25), e.x, e.z, 'inchado');
   if (net.guest()) return;
   for (const o of E)
     if (o !== e && !o.dead && o.t && Math.hypot(o.x - e.x, o.z - e.z) < 4.6) hitE(o, 150, false, false, false, '');

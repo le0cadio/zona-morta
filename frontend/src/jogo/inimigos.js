@@ -76,8 +76,8 @@ function egran(e) {
   scene.add(m);
   m.position.set(...o);
   const D = e.dm * 3.2;
-  shots.push({ m, x: o[0], y: o[1], z: o[2], vx: v[0], vy: v[1], vz: v[2], g: 16, l: 4, dmg: D, aoe: 4 });
-  net.cast({ t: 'es', a: o.map(R2), v: v.map(R2), d: R2(D), r: 4, g: 16 });
+  shots.push({ m, x: o[0], y: o[1], z: o[2], vx: v[0], vy: v[1], vz: v[2], g: 16, l: 4, dmg: D, aoe: 4, src: e.ty });
+  net.cast({ t: 'es', a: o.map(R2), v: v.map(R2), d: R2(D), r: 4, g: 16, s: e.ty });
   snd.play('jump');
   e.sw = 1;
 }
@@ -107,7 +107,7 @@ function updAvisos(dt) {
     a.t -= dt;
     const k = 1 - a.t / 0.9,
       p = k < 0.2 ? (k / 0.2) * 1.35 : Math.max(1, 1.35 - (k - 0.2) * 2);
-    a.s.position.set(a.e.x, a.e.y + 2.35 * a.e.s + Math.sin(Math.min(1, k * 3) * Math.PI) * 0.18, a.e.z);
+    a.s.position.set(a.e.x, a.e.y + 2.35 * (a.e.s || 1.2) + Math.sin(Math.min(1, k * 3) * Math.PI) * 0.18, a.e.z);
     a.s.scale.setScalar(0.75 * p);
     a.s.material.opacity = Math.min(1, a.t * 4);
     if (a.t <= 0 || a.e.dead) {
@@ -446,8 +446,7 @@ function updE(e, dt) {
     }
     if (e.hitT > 0) {
       e.hitT -= dt;
-      if (e.hitT <= 0 && d < 2.3)
-        T === P ? hurtP(e.dm, e.x, e.z) : net.to(T.code, { t: 'm', d: R2(e.dm), x: R2(e.x), z: R2(e.z) });
+      if (e.hitT <= 0 && d < 2.3) hitT(T, e, e.dm);
     }
     if (e.bu > 0) {
       e.bT -= dt;

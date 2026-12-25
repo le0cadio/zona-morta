@@ -102,7 +102,7 @@ function updP(dt) {
     W.lava.some(l => Math.hypot(l[0] - P.x, l[1] - P.z) < l[2] - 0.2)
   ) {
     P.lvT = time + 0.5;
-    hurtP(14, P.x, P.z);
+    hurtP(14, P.x, P.z, 'lava');
     for (let i = 0; i < 5; i++) flama(P.x + rnd(-0.4, 0.4), 0.3, P.z + rnd(-0.4, 0.4), 1);
   }
   const wet =
@@ -217,6 +217,7 @@ function updP(dt) {
       if (W.o2 <= 0) {
         W.o2 = 0;
         P.hp -= dt * 6;
+        anotaDor('ar', dt * 6);
         P.hurtT = 0;
         if (P.hp <= 0) die();
       }
@@ -258,7 +259,14 @@ function eshoot(e, sp, spread, aoe) {
   m.scale.setScalar(aoe ? 0.42 : 0.16);
   m.position.set(ox, oy, oz);
   scene.add(m);
-  net.cast({ t: 'es', a: [ox, oy, oz].map(R2), v: v.map(q => R2(q * sp)), d: R2(e.dm * (aoe ? 3 : 1)), r: aoe || 0 });
+  net.cast({
+    t: 'es',
+    a: [ox, oy, oz].map(R2),
+    v: v.map(q => R2(q * sp)),
+    d: R2(e.dm * (aoe ? 3 : 1)),
+    r: aoe || 0,
+    s: e.ty,
+  });
   shots.push({
     m,
     x: ox,
@@ -270,6 +278,7 @@ function eshoot(e, sp, spread, aoe) {
     l: 4,
     dmg: e.dm * (aoe ? 3 : 1),
     aoe: aoe || 0,
+    src: e.ty,
   });
   snd.play('enemy');
 }

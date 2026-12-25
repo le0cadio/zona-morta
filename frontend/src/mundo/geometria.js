@@ -32,6 +32,18 @@ const glow = (c, op = 1) => {
     }))
   );
 };
+// inimigos do mundo 2: clareiam com a distância, para não sumirem no chão escuro
+const claroLonge = m => {
+  m.onBeforeCompile = s => {
+    s.fragmentShader = s.fragmentShader.replace(
+      '#include <output_fragment>',
+      'float rimE=pow(1.-saturate(dot(normalize(vViewPosition),normal)),2.);float lonE=smoothstep(3.,16.,length(vViewPosition));outgoingLight+=vec3(1.,.93,.78)*(rimE*.2*(.5+diffuseColor.rgb)+lonE*(.09+diffuseColor.rgb*.42));\n#include <output_fragment>',
+    );
+  };
+  m.customProgramCacheKey = () => 'claroLonge';
+  return m;
+};
+const VCE = claroLonge(new T3.MeshLambertMaterial({ vertexColors: true }));
 const VC = rim(new T3.MeshLambertMaterial({ vertexColors: true })),
   CLOUD = new T3.MeshLambertMaterial({ vertexColors: true, fog: false, emissive: '#8fa6b5', emissiveIntensity: 0.45 });
 const flat = g => {

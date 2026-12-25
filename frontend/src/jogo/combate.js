@@ -219,7 +219,7 @@ function mede(dt) {
   if (k >= 3 && P.hp > maxHp() * 0.6) ajusta(0.006);
   else if (P.hp < maxHp() * 0.3) ajusta(-0.012);
 }
-function hurtP(d, x, z) {
+function hurtP(d, x, z, src) {
   if (P.inv > 0 || P.down || mode !== 'play') return;
   run.dano = 1;
   d *= (0.3 + 0.98 * S.hab) * (run.n < 2 ? 0.85 : 1);
@@ -230,6 +230,7 @@ function hurtP(d, x, z) {
     if (P.vest <= 0) tip('Colete destruído');
   }
   P.hp -= d;
+  anotaDor(src, d);
   P.hurtT = 0;
   snd.play('hurt');
   $('vig').style.opacity = Math.min(1, 0.35 + d / 40);

@@ -99,7 +99,7 @@ function trace(ax, ay, az, bx, by, bz, c = '#ffe9a0') {
   m.visible = true;
   m.t = 0.05;
 }
-function boom(x, y, z, r, dmg, mine = true, fx = false) {
+function boom(x, y, z, r, dmg, mine = true, fx = false, src = '') {
   if (mine && !fx && dmg > 0)
     (W.worms || []).forEach((w, i) => {
       if (!w.ride && w.y > -1.2 && Math.hypot(w.x - x, w.z - z) < r + 1.5) wormShot(i, dmg);
@@ -126,7 +126,8 @@ function boom(x, y, z, r, dmg, mine = true, fx = false) {
       if (d < r + 0.5 && mine && !fx) hurtX(e, dmg * (1 - (0.6 * d) / (r + 0.5)), false, true);
     }
   const d = Math.hypot(P.x - x, P.y + 1 - y, P.z - z);
-  if (d < r && fx !== 'amigo') hurtP((mine ? 0.4 : 1) * dmg * (1 - (0.7 * d) / r), x, z);
+  if (d < r && fx !== 'amigo')
+    hurtP((mine ? 0.4 : 1) * dmg * (1 - (0.7 * d) / r), x, z, src || (mine ? 'propria' : 'explosao'));
   for (const b of W.breaks) if (!b.dead && Math.hypot(b.x - x, (b.y0 + b.y1) / 2 - y, b.z - z) < r) hurtB(b, 100, fx);
   noise(x, z, 40);
 }
@@ -156,7 +157,8 @@ function hurtB(b, d, fx) {
     snd.tone(1600, 500, 0.25, 0.12, 'triangle');
     return;
   }
-  if (b.kind === 'barrel') setTimeout(() => W.breaks.includes(b) && boom(b.x, y, b.z, 4.5, 95, true, fx), 70);
+  if (b.kind === 'barrel')
+    setTimeout(() => W.breaks.includes(b) && boom(b.x, y, b.z, 4.5, 95, true, fx, 'explosao'), 70);
   else {
     if (b.kind === 'rachada') {
       snd.play('boom');

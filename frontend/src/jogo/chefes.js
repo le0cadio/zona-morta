@@ -1,7 +1,41 @@
 // ---------- Cavaleiro de Fogo e Máquina ----------
-const hitT = (T, e, d) => (T === P ? hurtP(d, e.x, e.z) : net.to(T.code, { t: 'm', d: R2(d), x: R2(e.x), z: R2(e.z) }));
+const hitT = (T, e, d) =>
+  T === P
+    ? hurtP(d, e.x, e.z, e.tipo || e.ty)
+    : net.to(T.code, { t: 'm', d: R2(d), x: R2(e.x), z: R2(e.z), s: e.tipo || e.ty });
 function allFoes() {
   return [...(P.down ? [] : [P]), ...(run?.coop ? net.mates().filter(m => !m.down) : [])];
+}
+// Aviso do golpe no chão, igual para todos do grupo: faixa por onde ele vai passar, ou círculo de onde vai cair
+let faixaK = null;
+function faixaCavaleiro(e) {
+  const mira = e.ks === 'mira',
+    on = !e.dead && (mira || e.ks === 'salto');
+  if (!on) {
+    if (faixaK) faixaK.visible = false;
+    return;
+  }
+  if (!faixaK) {
+    faixaK = new T3.Group();
+    const f = new T3.Mesh(new T3.PlaneGeometry(1, 1), glow('#ff1a1a', 0.62)),
+      c = new T3.Mesh(G.disc, glow('#ff1a1a', 0.62));
+    for (const m of [f, c]) {
+      m.rotation.x = -Math.PI / 2;
+      m.renderOrder = 2;
+      faixaK.add(m);
+    }
+  }
+  if (faixaK.parent !== scene) scene.add(faixaK);
+  const [f, c] = faixaK.children,
+    p = 0.9 + Math.sin(time * 18) * 0.1;
+  faixaK.visible = true;
+  f.visible = mira;
+  c.visible = !mira;
+  faixaK.position.set(e.x, 0.1, e.z);
+  faixaK.rotation.y = e.yaw;
+  f.scale.set(4.2 * p, 26, 1);
+  f.position.z = -13;
+  c.scale.setScalar(6.5 * p);
 }
 function animSpec(e, dt) {
   if (e.g.userData.spec === 4) return animYeti(e, dt);
@@ -14,6 +48,7 @@ function animSpec(e, dt) {
     v = e.mv;
   u.ph += dt * (u.spec === 1 ? Math.min(v, 14) * 0.75 : v * 1.5);
   if (u.spec === 1) {
+    faixaCavaleiro(e);
     const a = Math.min(1, v / 7);
     u.leg.forEach((l, i) => (l.rotation.x = Math.sin(u.ph * 1.6 + (i < 2 ? 0 : 2.2) + (i % 2) * 0.6) * a * 0.95));
     u.H.position.y = Math.abs(Math.sin(u.ph * 1.6)) * a * 0.22;
@@ -29,7 +64,8 @@ function animSpec(e, dt) {
     u.arm.forEach((m, i) => (m.visible = e.arm > [0, 1, 0, 1, 2][i]));
     if (v > 5 && time > (e.ft || 0)) {
       e.ft = time + 0.12;
-      addFire(e.x, e.z, 22);
+      // o rastro mostra por onde ele passou, mas apaga a tempo de o lugar voltar a ser seguro
+      addFire(e.x, e.z, 8);
     }
     {
       const s = Math.sin(e.yaw),
@@ -117,7 +153,7 @@ function updKnight(e, dt, T) {
         vai('lanca', 0.9);
         snd.tone(300, 700, 0.6, 0.12, 'sawtooth');
       } else {
-        vai('mira', 1.1 / raiva);
+        vai('mira', 1.35 / raiva);
         snd.tone(160, 420, 0.5, 0.16, 'sawtooth');
       }
     }
