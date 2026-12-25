@@ -1646,3 +1646,9 @@ body.pergunta #wrap {
 .causa small {
   color: #ffe2a8;
 }
+@media (min-height: 521px) {
+  #tr-f {
+    bottom: -18px;
+    margin-bottom: -18px;
+  }
+}

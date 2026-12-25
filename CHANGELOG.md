@@ -2,6 +2,10 @@
 
 A versão tem quatro números: `lançamento.mundo.feature.fix`. Cada um sobe quando sai aquele tipo de mudança e zera os que vêm depois. A versão aparece no menu de pausa.
 
+## 0.2.5.1 (25/12/2026)
+
+- Rodapé da troca encosta no fim da janela também em tablet
+
 ## 0.2.5.0 (25/12/2026)
 
 - A tela de queda diz quem te derrubou e dá uma dica. Cavaleiro mostra no chão por onde vai passar e o fogo dele apaga antes, bichos se erguem antes de morder e inimigos do mundo 2 aparecem melhor de longe
