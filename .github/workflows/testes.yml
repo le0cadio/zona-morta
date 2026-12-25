@@ -1,48 +1,69 @@
+# A cada push: todos os unitários e, no navegador, só as áreas que mudaram (ferramentas/areas.json).
+# Aos domingos, e quando alguém pede, roda tudo.
 name: Testes
 on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: '20 7 * * 0'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  testes:
+  unidade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      navegador: ${{ steps.area.outputs.navegador }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Áreas que mudaram
+        id: area
+        env:
+          ANTES: ${{ github.event.pull_request.base.sha || github.event.before }}
+          TUDO: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+        run: |
+          node - <<'JS' >> "$GITHUB_OUTPUT"
+          const { execFileSync } = require('node:child_process');
+          const { AREAS, areasDe, testesDe } = require('./ferramentas/area.js');
+          const git = (...a) => execFileSync('git', a, { encoding: 'utf8' }).split('\n').filter(Boolean);
+          let areas = Object.keys(AREAS);
+          if (process.env.TUDO !== 'true')
+            try {
+              areas = areasDe(git('diff', '--name-only', process.env.ANTES, 'HEAD'));
+            } catch (e) {}
+          const l = ['smoke.py', ...testesDe(areas).navegador].flatMap(t =>
+            t === 'rede.py' ? ['rede.py 1 1/3', 'rede.py 1 2/3', 'rede.py 1 3/3'] : [t]);
+          console.log('navegador=' + JSON.stringify(l));
+          JS
+      - name: Sintaxe
+        run: find frontend/src backend ferramentas -name '*.js' -not -path '*/node_modules/*' -print0 | xargs -0 -n1 node --check
+      - name: Formatação
+        run: npx --yes prettier@3 --check "frontend/src/**/*.{js,css}" "backend/*.js" "tests/unidade/*.js" "ferramentas/*.js"
+      - name: Unitários
+        run: npm test
+  navegador:
+    needs: unidade
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        teste: ${{ fromJson(needs.unidade.outputs.navegador) }}
+    name: ${{ matrix.teste }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - name: Sintaxe
-        run: find frontend/src backend -name '*.js' -not -path '*/node_modules/*' -print0 | xargs -0 -n1 node --check
-      - name: Formatação
-        run: npx --yes prettier@3 --check "frontend/src/**/*.{js,css}" "backend/*.js" "tests/unidade/*.js"
-      - name: Unitários
-        run: npm test
       - name: Instalar
         run: |
           npm install --prefix backend --no-audit --no-fund
           pip install playwright
           playwright install --with-deps chromium
-      - name: Jogo
-        run: python3 tests/navegador/smoke.py
-      - name: Mapas
-        run: python3 tests/navegador/mapas.py
-      - name: Cooperativo
-        run: python3 tests/navegador/coop.py
-      - name: Save
-        run: python3 tests/navegador/save.py
-      - name: Chefes
-        run: python3 tests/navegador/chefes.py
-      - name: Toque
-        run: python3 tests/navegador/toque.py
-      - name: Mapa grande
-        run: python3 tests/navegador/mapa.py
-      - name: Telas
-        run: python3 tests/navegador/tela.py
-      - name: Grupo de três
-        run: python3 tests/navegador/grupo.py
-      - name: Rede com falhas
-        run: python3 tests/navegador/rede.py 3
+      - run: python3 tests/navegador/${{ matrix.teste }}

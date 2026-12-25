@@ -89,7 +89,7 @@ No celular, os botões aparecem na tela.
 
 ## Testes
 
-Toda mudança entra com teste e passa pelo agente testador, que joga as fases de jeitos diferentes e dá uma nota. As regras estão em [CLAUDE.md](CLAUDE.md) e o roteiro dele em [testador.md](.claude/agents/testador.md). Os pareceres ficam em [docs/laudos](docs/laudos), e cada problema apontado vira [issue com o rótulo testador](../../issues?q=label%3Atestador).
+Toda mudança entra com teste e passa pelo agente da área que mudou, que testa só aquilo e dá uma nota. O jogo inteiro é testado aos domingos. As regras estão em [CLAUDE.md](CLAUDE.md) e os agentes em [docs/testadores.md](docs/testadores.md). Os pareceres ficam em [docs/laudos](docs/laudos), e cada problema apontado vira [issue com o rótulo testador](../../issues?q=label%3Atestador).
 
 ```bash
 npm test                                               # unitários

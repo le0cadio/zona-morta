@@ -1,0 +1,75 @@
+{
+  "movimento": {
+    "cuida": "andar, correr, pular, agachar, deslizar, câmera, botões do celular e teclado",
+    "arquivos": ["jogo/jogador.js", "jogo/camera.js", "interface/controles.js", "jogo/laco.js"],
+    "unidade": ["deslize", "regressoes"],
+    "navegador": ["toque.py"]
+  },
+  "combate": {
+    "cuida": "tiro, armas, dano, munição, poções, itens no chão e tela de queda",
+    "arquivos": ["jogo/combate.js", "jogo/projeteis.js", "jogo/loot.js", "jogo/culpa.js", "jogo/fogo.js", "modelos/armas.js"],
+    "unidade": ["combate", "culpa"],
+    "navegador": []
+  },
+  "inimigos": {
+    "cuida": "inimigos comuns, infectados e bichos de montar",
+    "arquivos": ["jogo/inimigos.js", "jogo/infectados.js", "jogo/montarias.js", "modelos/criaturas.js"],
+    "unidade": ["bichos", "mundo2"],
+    "navegador": []
+  },
+  "chefes": {
+    "cuida": "todos os chefes dos dois mundos e as cenas deles",
+    "arquivos": ["jogo/chefes.js", "jogo/titas.js", "jogo/colosso.js", "jogo/yeti.js", "jogo/cutscene.js"],
+    "unidade": ["chefes", "mundo2"],
+    "navegador": ["chefes.py"]
+  },
+  "fases": {
+    "cuida": "mapas, missões, ritmo da fase, arena, ilha e atividades",
+    "arquivos": [
+      "mundo/",
+      "jogo/fases.js",
+      "jogo/missoes.js",
+      "jogo/objetivos.js",
+      "jogo/ritmo.js",
+      "jogo/arena.js",
+      "jogo/interacao.js",
+      "jogo/atividades.js",
+      "jogo/clima.js",
+      "jogo/desmoronar.js"
+    ],
+    "unidade": ["mundo", "missoes", "mapa"],
+    "navegador": ["mapas.py"]
+  },
+  "aparencia": {
+    "cuida": "roupas, cabelo, corpo, vestiário, animações, danças e placa de nome",
+    "arquivos": ["modelos/personagem.js", "modelos/animacao.js", "modelos/placas.js", "interface/vestiario.js", "jogo/gestos.js"],
+    "unidade": ["aparencia"],
+    "navegador": ["toque.py"]
+  },
+  "conta": {
+    "cuida": "save, voltar para a fase, loja, inventário, melhorias, conquistas e conta de dono",
+    "arquivos": ["nucleo/", "jogo/retomada.js", "interface/conquistas.js", "interface/acoes.js", "interface/inicio.js"],
+    "unidade": ["nucleo", "dono", "retomada"],
+    "navegador": ["save.py"]
+  },
+  "online": {
+    "cuida": "amigos, grupo, troca, queda de conexão e mudança de dono do mundo",
+    "arquivos": ["rede/", "interface/amigos.js", "interface/troca.js", "jogo/resgate.js", "config.js"],
+    "unidade": ["mensagens", "troca"],
+    "navegador": ["coop.py", "grupo.py", "rede.py"]
+  },
+  "telas": {
+    "cuida": "HUD, painéis, menus, mapa grande, textos, setas e tamanhos de tela",
+    "arquivos": [
+      "estilos/",
+      "interface/hud.js",
+      "interface/paineis.js",
+      "interface/tela.js",
+      "interface/mapa.js",
+      "interface/setas.js",
+      "interface/icones.js"
+    ],
+    "unidade": ["mapa", "setas"],
+    "navegador": ["tela.py", "mapa.py", "toque.py"]
+  }
+}

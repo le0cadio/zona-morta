@@ -3,8 +3,10 @@
   "private": true,
   "scripts": {
     "test": "node --test \"tests/unidade/*.test.js\"",
-    "test:navegador": "python3 tests/navegador/smoke.py && python3 tests/navegador/save.py && python3 tests/navegador/chefes.py && python3 tests/navegador/mapas.py && python3 tests/navegador/coop.py && python3 tests/navegador/toque.py && python3 tests/navegador/grupo.py && python3 tests/navegador/rede.py",
+    "test:navegador": "python3 tests/navegador/smoke.py && python3 tests/navegador/save.py && python3 tests/navegador/chefes.py && python3 tests/navegador/mapas.py && python3 tests/navegador/coop.py && python3 tests/navegador/toque.py && python3 tests/navegador/mapa.py && python3 tests/navegador/tela.py && python3 tests/navegador/grupo.py && python3 tests/navegador/rede.py",
     "formata": "npx prettier@3 --write \"frontend/src/**/*.{js,css}\" \"tests/**/*.js\" \"backend/*.js\"",
+    "area": "node ferramentas/area.js",
+    "issue": "node ferramentas/issue.js",
     "versao": "node ferramentas/versao.js"
   }
 }
