@@ -56,6 +56,9 @@
   margin-left: -5px;
 }
 #map {
+  pointer-events: auto;
+  cursor: pointer;
+  outline-offset: 2px;
   position: absolute;
   left: var(--l);
   top: calc(98px + var(--t));

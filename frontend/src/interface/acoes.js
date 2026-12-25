@@ -25,6 +25,9 @@ function act(a, d = {}) {
     case 'vest':
       vest();
       break;
+    case 'mapa':
+      mapaG();
+      break;
     case 'treino':
       train();
       break;
@@ -458,7 +461,7 @@ const hudTap = b => {
 };
 if (touch) {
   $('hud').addEventListener('pointerdown', e => {
-    const b = e.target.closest('button');
+    const b = e.target.closest('button,#map');
     if (!b || b.closest('#pad') || ui || b.dataset.a === 'fs') return;
     e.preventDefault();
     snd.on();

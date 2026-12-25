@@ -76,6 +76,7 @@ function step(dt) {
   if (mT < 0) {
     mT = 0.2;
     map();
+    if (ui === 'mapa') pintaMapa();
   }
 }
 let last = 0,

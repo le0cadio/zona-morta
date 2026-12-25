@@ -92,13 +92,13 @@ addEventListener('keydown', e => {
       if (!e.repeat) act('pegatudo');
       return;
     }
-    if (ui === 'mochila' && c === 'KeyI') {
+    if ((ui === 'mochila' && c === 'KeyI') || (ui === 'mapa' && c === 'KeyM')) {
       act('fechar');
       return;
     }
     if (
       (c === 'Escape' || c === 'KeyP') &&
-      ['inv', 'loja', 'vest', 'pausa', 'bau', 'mochila', 'quest', 'amigos', 'conq'].includes(ui)
+      ['inv', 'loja', 'vest', 'pausa', 'bau', 'mochila', 'mapa', 'quest', 'amigos', 'conq'].includes(ui)
     )
       act('fechar');
     return;
@@ -111,6 +111,7 @@ addEventListener('keydown', e => {
   if (c === 'KeyE' && use) use.f();
   if (c === 'KeyV') camera();
   if (c === 'KeyI') act('mochila');
+  if (c === 'KeyM') act('mapa');
   if (c === 'KeyB') act('emo');
   if (c === 'KeyH') usePot();
   if (c === 'KeyG') eat();
