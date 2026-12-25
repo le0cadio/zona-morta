@@ -1,0 +1,17 @@
+# O que mudou
+
+A versão tem quatro números: `lançamento.mundo.feature.fix`. Cada um sobe quando sai aquele tipo de mudança e zera os que vêm depois. A versão aparece no menu de pausa.
+
+## 0.2.0.0 (24/12/2026)
+
+- Mundo 2, o avesso: oito fases com inimigos, chefes e missões próprias
+- Cena da queda no fim do mundo 1, sozinho ou em grupo
+- Golem de Magma, chefe do vulcão
+- Troca entre amigos, na ilha e na fase
+- No máximo 10 poções por jogador
+- Progresso com segunda cópia, código que leva amigos e opção de apagar
+- Agente testador e robô que joga e dá nota
+
+## Antes disso
+
+As versões anteriores usavam a data como nome e não têm registro aqui.
