@@ -4,7 +4,7 @@
 const PARTES = {
   corpo: { n: 'Corpo', foco: [0.95, 4.3, 0] },
   rosto: { n: 'Rosto', foco: [1.62, 2, 0] },
-  cabelo: { n: 'Cabelo', foco: [1.5, 2.5, 2.1] },
+  cabelo: { n: 'Cabelo', foco: [1.5, 2.5, 0.7] },
   cabeca: { n: 'Cabeça', foco: [1.72, 2.5, 0.25] },
   cima: { n: 'Cima', foco: [1.12, 2.7, 0.2] },
   costas: { n: 'Costas', foco: [1.1, 3, 2.6] },
@@ -28,6 +28,21 @@ function peca(k, v) {
   return n && Object.hasOwn(n, v) ? { n: n[v], s: 0, g: 0, id: '' } : null;
 }
 const temPeca = q => !q.ach && ((!q.s && !q.g) || S.own.includes(q.id));
+// Quem nunca mexeu na aparência ganha um visual próprio de cada corpo. Quem já escolheu mantém tudo.
+const INICIO = {
+  m: { hair: 'curto', hat: 'bone', top: 'camiseta', low: 'calca', shoe: 'bota', sc: 0, cost: 'mochila' },
+  f: { hair: 'longo', hat: 'nenhum', top: 'regata', low: 'short', shoe: 'tenis', sc: 4, cost: 'mochila', hc: 1 },
+};
+function noCorpo(l, v) {
+  const L = limpaLook({ ...l, body: v }),
+    outro = INICIO[v === 'f' ? 'm' : 'f'],
+    novo =
+      L.fit === 'recruta' && L.fitb === 'recruta' && Object.keys(outro).every(k => k === 'hc' || L[k] === outro[k]);
+  if (novo) return limpaLook({ ...L, hc: v === 'm' && L.hc === 1 ? 0 : L.hc, ...INICIO[v] });
+  if (v === 'f' && L.hair === 'curto') L.hair = 'longo';
+  if (v === 'm' && L.hair === 'longo') L.hair = 'curto';
+  return L;
+}
 function veste(k, v) {
   const q = peca(k, v);
   if (!q || q.ach) return;
@@ -39,8 +54,7 @@ function veste(k, v) {
     snd.play('item');
   }
   S.look[k] = v;
-  if (k === 'body' && v === 'f' && S.look.hair === 'curto') S.look.hair = 'rabo';
-  if (k === 'body' && v === 'm' && S.look.hair === 'rabo') S.look.hair = 'curto';
+  if (k === 'body') S.look = noCorpo(S.look, v);
   S.look = limpaLook(S.look);
   store.save();
   dress();
@@ -58,9 +72,9 @@ function corPeca(k, i) {
 const minis = new Map(),
   filaMini = [];
 const RECORTE = {
-  body: [1.2, 3.9, 0.35],
-  hair: [1.52, 2.4, 2.15],
-  face: [1.6, 1.75, 0],
+  body: [1.02, 4.9, 0.3],
+  hair: [1.5, 2.2, 0.55],
+  face: [1.6, 1.6, 0],
   hat: [1.78, 2.6, 0.45],
   top: [1.12, 2.7, 0.35],
   fit: [1.12, 2.7, 0.35],
@@ -76,7 +90,7 @@ function chaveMini(k, v) {
     body: ['body', 'skin', 'hair', 'hc', 'top', 'fit', 'low', 'fitb'],
     hair: ['body', 'skin', 'hair', 'hc'],
     face: ['body', 'skin', 'face', 'hc', 'eye'],
-    hat: ['hat'],
+    hat: ['hat', 'body', 'hair', 'hc', 'skin'],
     top: ['body', 'skin', 'top', 'fit'],
     fit: ['body', 'top', 'fit'],
     cost: ['body', 'cost', 'fit'],
@@ -99,11 +113,10 @@ function fazMini() {
   }
   const q = filaMini.shift();
   if (!q || minis.has(q.id)) return;
-  const L = limpaLook({ ...S.look, body: S.look.body || 'm', [q.k]: q.v });
-  if (q.k === 'body') L.hair = q.v === 'f' ? 'rabo' : 'curto';
-  if (q.k !== 'hat') L.hat = 'nenhum';
+  const L = q.k === 'body' ? noCorpo(S.look, q.v) : limpaLook({ ...S.look, body: S.look.body || 'm', [q.k]: q.v });
+  if (q.k !== 'hat' && q.k !== 'body') L.hat = 'nenhum';
   if (q.k === 'fitb' || q.k === 'low') L.top = L.top === 'vestido' ? 'camiseta' : L.top;
-  if (q.k !== 'cost') L.cost = 'nada';
+  if (q.k !== 'cost' && q.k !== 'body') L.cost = 'nada';
   if (minis.size > 400) minis.clear();
   thumb('pistola', 0); // garante o desenhista
   const g = buildChar(lookOpts(L)),
@@ -148,7 +161,7 @@ const gradeV = (k, l) =>
     })
     .join('')}</div>`;
 const cores = (k, a, nome) =>
-  `<div class="sws" role="group" aria-label="${nome}">${a
+  `<div class="sws${a.length > 8 ? ' dupla' : ''}" role="group" aria-label="${nome}">${a
     .map(
       (c, i) =>
         `<button class="sw" aria-label="${nome} ${i + 1}" aria-pressed="${S.look[k] === i}" style="background:${c}" data-a="look" data-k="${k}" data-v="${i}"></button>`,

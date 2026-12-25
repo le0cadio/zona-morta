@@ -1377,7 +1377,7 @@ input[type='range'] {
   color: var(--sand);
 }
 .peca small.falta {
-  opacity: 0.55;
+  color: #ff9a8a;
 }
 #panel .peca[aria-pressed='true'] {
   background: #ffe2a826;
@@ -1470,4 +1470,31 @@ input[type='range'] {
 #panel .miolo *,
 #panel .partes {
   touch-action: pan-y;
+}
+
+/* fundo claro atrás das miniaturas: cabelo e roupa escura aparecem */
+.peca img {
+  border-radius: 8px;
+  background: linear-gradient(#a9cdd6, #7fa9b3);
+}
+.pecas.dois .peca img {
+  max-width: 150px;
+}
+@media (max-height: 520px) {
+  .pecas.dois .peca img {
+    max-width: 118px;
+  }
+  #panel .miolo .sws {
+    gap: 5px 9px;
+  }
+  #panel .miolo .sw {
+    width: 26px;
+    min-height: 28px;
+  }
+}
+
+/* muitas cores: duas linhas iguais */
+#panel .sws.dupla {
+  display: grid;
+  grid-template-columns: repeat(5, max-content);
 }

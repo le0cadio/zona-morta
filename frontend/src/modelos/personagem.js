@@ -259,6 +259,9 @@ function buildChar(o) {
     if (low === 'calca') part(l, b, pt, 0, -0.44, 0, w + 0.008, 0.06, d + 0.008);
     if (low === 'short') part(l, b, pt, 0, -0.215, 0, w + 0.012, 0.05, d + 0.012);
     if (low === 'legging') part(l, b, o.detb || o.det, s * w * 0.48, -0.24, 0, 0.012, 0.46, 0.06);
+    // debaixo da saia a coxa leva o mesmo pano: ao correr, o que aparece na frente é tecido
+    if (low === 'saia' || low === 'nada')
+      part(l, b, low === 'saia' ? o.pants : o.shirt, 0, -0.115, 0, w + 0.035, 0.26, d + 0.075);
     if (low === 'cargo') {
       part(l, b, pt, s * (w * 0.5 + 0.02), -0.28, 0, 0.05, 0.17, d * 0.7);
       part(l, b, pt, 0, -0.46, 0, w + 0.02, 0.05, d + 0.02);
@@ -422,7 +425,7 @@ function buildChar(o) {
   head.add(c);
   part(c, b, o.skin, 0, 0, 0, 0.51, 0.51, 0.5);
   buildFace(c, o, F, sk);
-  buildHair(c, o.hair, o.hcol, o.hat && o.hat !== 'nenhum');
+  buildHair(c, o.hair, o.hcol, o.hat && o.hat !== 'nenhum', cost !== 'nada' && cost !== 'bolsa');
   buildHat(c, o.hat);
   bake(c);
   const hand = new T3.Group();
@@ -435,16 +438,23 @@ function buildFace(c, o, F, sk) {
   const b = G.box,
     f = o.face,
     pele = o.hair === 'careca' && !F ? sk : shade(o.hcol, 0.85);
-  part(c, b, sk, 0, -0.05, -0.26, F ? 0.07 : 0.09, F ? 0.07 : 0.09, 0.03);
+  part(c, b, sk, 0, F ? -0.065 : -0.05, -0.26, F ? 0.06 : 0.09, F ? 0.05 : 0.09, F ? 0.02 : 0.03);
   for (const s of [-1, 1]) {
-    part(c, b, '#ffffff', s * 0.13, 0.03, -0.248, 0.13, F ? 0.115 : 0.1, 0.02);
-    part(c, b, o.eye || '#1d1a1a', s * 0.105, 0.03, -0.254, 0.065, F ? 0.115 : 0.1, 0.02);
     if (F) {
-      // cílios e sobrancelha fina
-      part(c, b, '#1d1a1a', s * 0.135, 0.097, -0.256, 0.15, 0.022, 0.024);
-      part(c, b, '#1d1a1a', s * 0.212, 0.112, -0.256, 0.03, 0.03, 0.024);
-      part(c, b, pele, s * 0.13, 0.15, -0.25, 0.13, 0.022, 0.025);
-    } else part(c, b, pele, s * 0.13, 0.115, -0.25, 0.15, 0.035, 0.03);
+      // olho maior com brilho, cílio só no canto de fora e sobrancelha fina, alta e levemente arqueada
+      part(c, b, '#ffffff', s * 0.13, 0.022, -0.248, 0.135, 0.135, 0.02);
+      part(c, b, o.eye || '#1d1a1a', s * 0.112, 0.018, -0.254, 0.08, 0.127, 0.02);
+      part(c, b, '#ffffff', s * 0.092, 0.055, -0.266, 0.026, 0.03, 0.004);
+      part(c, b, '#3a2622', s * 0.135, 0.094, -0.255, 0.145, 0.014, 0.022);
+      part(c, b, '#3a2622', s * 0.212, 0.108, -0.256, 0.034, 0.024, 0.022, [0, 0, s * 0.5]);
+      part(c, b, pele, s * 0.105, 0.172, -0.25, 0.07, 0.018, 0.02, [0, 0, s * 0.16]);
+      part(c, b, pele, s * 0.17, 0.174, -0.25, 0.07, 0.016, 0.02, [0, 0, s * -0.22]);
+      part(c, b, '#f0958c', s * 0.19, -0.075, -0.2485, 0.07, 0.035, 0.006);
+    } else {
+      part(c, b, '#ffffff', s * 0.13, 0.03, -0.248, 0.13, 0.1, 0.02);
+      part(c, b, o.eye || '#1d1a1a', s * 0.105, 0.03, -0.254, 0.065, 0.1, 0.02);
+      part(c, b, pele, s * 0.13, 0.115, -0.25, 0.15, 0.035, 0.03);
+    }
     if (f === 'blush') part(c, b, '#f08a8a', s * 0.185, -0.07, -0.249, 0.09, 0.045, 0.01);
     if (f === 'sardas')
       for (let i = 0; i < 3; i++)
@@ -466,8 +476,13 @@ function buildFace(c, o, F, sk) {
     }
   }
   if (f === 'oculos' || f === 'escuros') part(c, b, '#15171b', 0, 0.06, -0.272, 0.08, 0.025, 0.02);
-  if (f === 'batom') part(c, b, '#d8304a', 0, -0.15, -0.25, 0.15, 0.055, 0.022);
-  else part(c, b, F ? '#b5564e' : '#8a3f35', 0, -0.15, -0.248, F ? 0.13 : 0.16, 0.035, 0.02);
+  if (F) {
+    // boca com os cantos para cima
+    const l = f === 'batom' ? '#d8304a' : '#b8544e';
+    part(c, b, l, 0, -0.158, -0.249, 0.11, f === 'batom' ? 0.045 : 0.026, 0.02);
+    for (const s of [-1, 1]) part(c, b, l, s * 0.064, -0.144, -0.249, 0.026, 0.026, 0.02);
+  } else if (f === 'batom') part(c, b, '#d8304a', 0, -0.15, -0.25, 0.15, 0.055, 0.022);
+  else part(c, b, '#8a3f35', 0, -0.15, -0.248, 0.16, 0.035, 0.02);
   if (f === 'barba') {
     part(c, b, pele, 0, -0.215, -0.13, 0.525, 0.1, 0.27);
     for (const s of [-1, 1]) part(c, b, pele, s * 0.215, -0.1, -0.14, 0.095, 0.16, 0.25);
@@ -476,7 +491,7 @@ function buildFace(c, o, F, sk) {
   if (f === 'bigode')
     for (const s of [-1, 1]) part(c, b, pele, s * 0.065, -0.105, -0.258, 0.14, 0.045, 0.03, [0, 0, s * 0.18]);
 }
-function buildHair(c, k, h, chapeu) {
+function buildHair(c, k, h, chapeu, costas) {
   if (!k || k === 'careca') return;
   const b = G.box,
     h2 = shade(h, 0.8),
@@ -484,6 +499,13 @@ function buildHair(c, k, h, chapeu) {
     lados = (y, t, z = 0.09, p = 0.26) => {
       for (const s of [-1, 1]) H(h, s * 0.262, y, z, 0.04, t, p);
     };
+  // mechas na frente dos ombros: é o que mostra o cabelo para quem está de frente
+  const mechas = (y, t, x = 0.262, w = 0.075, z = -0.2) => {
+    for (const s of [-1, 1]) {
+      H(h, s * x, 0.12, -0.17, 0.05, 0.24, 0.16);
+      H(h, s * x, y, z, w, t, 0.09);
+    }
+  };
   if (k === 'moicano') {
     for (let i = 0; i < 4; i++) H(h, 0, 0.32 + (i % 2) * 0.03, -0.17 + i * 0.13, 0.11, 0.24, 0.14);
     return;
@@ -503,43 +525,60 @@ function buildHair(c, k, h, chapeu) {
   if (k === 'curto') lados(0.1, 0.22);
   if (k === 'longo' || k === 'franja') {
     lados(0.0, 0.42, 0.1, 0.3);
-    H(h, 0, -0.2, 0.255, 0.5, 0.42, 0.1);
-    H(h2, 0, -0.42, 0.255, 0.44, 0.06, 0.09);
+    mechas(-0.17, 0.42);
+    // com algo nas costas o cabelo para nos ombros
+    if (costas) H(h, 0, -0.13, 0.255, 0.5, 0.24, 0.1);
+    else {
+      H(h, 0, -0.2, 0.255, 0.5, 0.42, 0.1);
+      H(h2, 0, -0.42, 0.255, 0.44, 0.06, 0.09);
+    }
   }
   if (k === 'franja') {
-    H(h, 0, 0.185, -0.262, 0.5, 0.1, 0.05);
-    for (const s of [-1, 1]) H(h, s * 0.215, 0.06, -0.255, 0.08, 0.22, 0.045);
+    // debaixo do chapéu a franja desce pelos lados, sem furar a aba
+    if (!chapeu) H(h, 0, 0.2, -0.262, 0.5, 0.09, 0.05);
+    for (const s of [-1, 1]) H(h, s * 0.225, chapeu ? 0.0 : 0.07, -0.255, 0.06, 0.2, 0.045);
   }
   if (k === 'rabo') {
     lados(0.11, 0.2);
     H('#d8304a', 0, 0.17, 0.31, 0.13, 0.12, 0.08);
     H(h, 0, 0.1, 0.4, 0.2, 0.26, 0.17, [0.35, 0, 0]);
-    H(h, 0, -0.13, 0.44, 0.17, 0.34, 0.14, [0.06, 0, 0]);
-    H(h2, 0, -0.33, 0.44, 0.11, 0.12, 0.1);
+    H(h, 0, costas ? -0.06 : -0.13, costas ? 0.5 : 0.44, 0.17, costas ? 0.2 : 0.34, 0.14, [costas ? 0.5 : 0.06, 0, 0]);
+    if (!costas) H(h2, 0, -0.33, 0.44, 0.11, 0.12, 0.1);
+    mechas(-0.05, 0.22, 0.262, 0.045);
+    if (!chapeu) for (const s of [-1, 1]) H(h, s * 0.15, 0.205, -0.262, 0.2, 0.08, 0.04, [0, 0, s * -0.3]);
   }
   if (k === 'coque') {
     lados(0.12, 0.18);
+    mechas(-0.02, 0.18, 0.262, 0.04);
+    if (!chapeu) H(h, -0.06, 0.205, -0.262, 0.38, 0.08, 0.04, [0, 0, 0.12]);
     H(h, 0, chapeu ? 0.1 : 0.37, chapeu ? 0.34 : 0.1, 0.26, 0.24, 0.26);
     H(h2, 0, chapeu ? 0.1 : 0.27, chapeu ? 0.3 : 0.1, 0.2, 0.06, 0.2);
   }
   if (k === 'chanel') {
     lados(0.0, 0.42, 0.02, 0.46);
     H(h, 0, -0.05, 0.255, 0.56, 0.36, 0.1);
-    H(h, 0, 0.2, -0.26, 0.5, 0.08, 0.045);
+    mechas(-0.03, 0.26, 0.262, 0.07);
+    if (!chapeu) H(h, 0, 0.2, -0.26, 0.5, 0.09, 0.045);
   }
+  if ((k === 'trancas' || k === 'maria') && !chapeu)
+    for (const s of [-1, 1]) H(h, s * 0.14, 0.2, -0.262, 0.23, 0.08, 0.04, [0, 0, s * -0.22]);
   if (k === 'trancas' || k === 'maria')
     for (const s of [-1, 1]) {
       H(h, s * 0.262, 0.1, 0.09, 0.04, 0.22, 0.3);
       if (k === 'trancas')
-        for (let i = 0; i < 5; i++) H(i % 2 ? h2 : h, s * 0.25, -0.06 - i * 0.105, 0.21, 0.11 - i * 0.007, 0.11, 0.11);
+        for (let i = 0; i < 5; i++)
+          H(i % 2 ? h2 : h, s * 0.27, -0.06 - i * 0.105, -0.16 - i * 0.012, 0.11 - i * 0.007, 0.11, 0.11);
       else {
         H('#e85fa8', s * 0.3, 0.17, 0.12, 0.07, 0.11, 0.11);
         H(h, s * 0.4, 0.07, 0.14, 0.17, 0.26, 0.17, [0, 0, s * 0.35]);
         H(h, s * 0.45, -0.13, 0.14, 0.13, 0.24, 0.13);
       }
-      if (k === 'trancas') H('#ffc72e', s * 0.25, -0.57, 0.21, 0.09, 0.04, 0.09);
+      if (k === 'trancas') H('#ffc72e', s * 0.27, -0.57, -0.22, 0.09, 0.04, 0.09);
     }
   if (k === 'cacheado') {
+    for (const s of [-1, 1])
+      for (let i = 0; i < 4; i++)
+        H(i % 2 ? h : h2, s * (0.28 + (i % 2) * 0.02), 0.13 - i * 0.12, -0.2, 0.1, 0.13, 0.12);
     for (const s of [-1, 1])
       for (let i = 0; i < 5; i++)
         H(i % 2 ? h2 : h, s * (0.29 + (i % 2) * 0.03), 0.17 - i * 0.12, 0.08 + (i % 2) * 0.05, 0.13, 0.13, 0.26);

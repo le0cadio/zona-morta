@@ -113,3 +113,16 @@ test('código de progresso leva a aparência inteira', () => {
   for (const k in look) assert.equal(r[0][k], look[k], k);
   assert.equal(r[1], true);
 });
+
+test('escolher o corpo dá um visual próprio a quem nunca mexeu e respeita quem já escolheu', () => {
+  const [novo, volta, meu] = roda(() => {
+    const a = noCorpo(fresh().look, 'f'),
+      b = noCorpo(a, 'm'),
+      c = noCorpo({ ...fresh().look, hat: 'coroa', hair: 'moicano', fit: 'lava' }, 'f');
+    return [a, b, c];
+  });
+  assert.notEqual(novo.hair, 'curto');
+  assert.notEqual(novo.top, volta.top);
+  assert.deepEqual([volta.body, volta.hair, volta.hat], ['m', 'curto', 'bone']);
+  assert.deepEqual([meu.body, meu.hat, meu.hair, meu.fit], ['f', 'coroa', 'moicano', 'lava']);
+});
