@@ -43,7 +43,8 @@ function updClima(dt) {
   const k = W.cl;
   if (boss && k > 0.6 && !W.clAv) {
     W.clAv = 1;
-    tip(W.inv ? 'O céu está desabando' : AVISO_CLIMA[W.kind]);
+    // no canto: no meio da tela o aviso tampava o chefe
+    feed(W.inv ? 'O céu está desabando' : AVISO_CLIMA[W.kind], '#ffc9a0');
   }
   const cor = (o, a, b) => o.copy(a).lerp(_k1.set(b), k);
   cor(u.a.value, z.a, c.a);

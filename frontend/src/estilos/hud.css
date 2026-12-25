@@ -1168,14 +1168,14 @@ body:not(.touch) #tc {
   }
   .touch .bar,
   .touch .bar.v {
-    height: 11px;
-    margin: 0 0 3px;
+    height: 13px;
+    margin: 0 0 2px;
     border-radius: 4px;
   }
   .touch .bar span,
   .touch .bar.v span {
-    font-size: 9px;
-    line-height: 11px;
+    font-size: 11px;
+    line-height: 13px;
     inset: 0 5px;
   }
   .touch .bar.xp {
@@ -1245,7 +1245,7 @@ body:not(.touch) #tc {
     display: none !important;
   }
   .touch #tr small {
-    font-size: 9px;
+    font-size: 11px;
     right: 3px;
     bottom: 0;
   }
@@ -1270,7 +1270,7 @@ body:not(.touch) #tc {
     background: #0d303899;
   }
   .touch #stat {
-    font-size: 10px;
+    font-size: 11px;
     line-height: 14px;
     margin-top: 3px;
   }
@@ -1298,8 +1298,8 @@ body:not(.touch) #tc {
   .touch #feed {
     top: calc(var(--y) + var(--i) + var(--g));
     right: var(--m);
-    font-size: 10px;
-    line-height: 14px;
+    font-size: 11px;
+    line-height: 15px;
   }
   .touch #emo {
     top: calc(var(--y) + var(--i) + var(--g));
@@ -1446,7 +1446,7 @@ body:not(.touch) #tc {
     background: #7fb4bbb3;
   }
   .touch #slots small {
-    font-size: 9px;
+    font-size: 11px;
     right: 3px;
     top: 0;
   }
@@ -1468,7 +1468,7 @@ body:not(.touch) #tc {
     height: 18px;
   }
   .touch #row > button small {
-    font-size: 9px;
+    font-size: 11px;
   }
   .touch #use {
     top: auto;

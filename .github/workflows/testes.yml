@@ -40,6 +40,8 @@ jobs:
         run: python3 tests/navegador/toque.py
       - name: Mapa grande
         run: python3 tests/navegador/mapa.py
+      - name: Telas
+        run: python3 tests/navegador/tela.py
       - name: Grupo de três
         run: python3 tests/navegador/grupo.py
       - name: Rede com falhas

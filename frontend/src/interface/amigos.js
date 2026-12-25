@@ -29,6 +29,9 @@ function mostraAsk(q) {
   $('asky').textContent = q.sim;
   $('askn').textContent = q.nao;
   $('ask').hidden = false;
+  // janela aberta por baixo desce e encolhe, para a pergunta não tampar o título
+  document.body.style.setProperty('--ask', $('ask').offsetHeight + 'px');
+  document.body.classList.add('pergunta');
   snd.play('item');
   if (document.pointerLockElement) $('askk').hidden = false;
   else $('askk').hidden = touch;
@@ -48,6 +51,7 @@ function hideAsk(tipo) {
     if (askF?.q.tipo !== tipo) return;
   }
   $('ask').hidden = true;
+  document.body.classList.remove('pergunta');
   askF = null;
   clearTimeout(askT);
   if (perguntas.length) mostraAsk(perguntas.shift());

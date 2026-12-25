@@ -2,6 +2,10 @@
 
 A versão tem quatro números: `lançamento.mundo.feature.fix`. Cada um sobe quando sai aquele tipo de mudança e zera os que vêm depois. A versão aparece no menu de pausa.
 
+## 0.2.4.3 (25/12/2026)
+
+- Textos do jogo com pelo menos 11 px, pergunta não tampa mais a janela de baixo, aviso do clima vai para o canto e a troca mostra quando há mais itens
+
 ## 0.2.4.2 (25/12/2026)
 
 - Aceitar convite no meio da arena guarda a mochila. Sair da arena pela tela de início conta o recorde, e o aviso ao sair diz tudo o que ficou para trás. Pergunta do dono ausente com Seguir sozinho e Esperar

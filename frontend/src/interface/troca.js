@@ -432,13 +432,15 @@ function telaTroca() {
   const L = armasT();
   panel(
     'Troca com ' + esc(T.n),
-    `<div class="tro"><section id="tr-m"><h3 class="sec">Você dá</h3>${L.map(w => {
-      const n = balasT(w),
-        d = T.meu.w.includes(w.id);
-      return `<div class="ti${d ? ' on' : ''}" style="--r:${RAR[w.r].c}"><img alt="" src="${thumb(w.k, w.r)}"><div><strong>${WEAP[w.k].n}</strong> <small>${RAR[w.r].n}, nível ${w.l}</small>${d ? (n ? `<p>Vai com ${n} balas</p>` : '') : faixaT('Balas', n, Math.min(n, T.meu.b[w.id] || 0), 'b', w.id)}</div>${inicial(w) ? '' : `<button data-a="trw" data-id="${w.id}" class="${d ? '' : 'pri'}">${d ? 'Tirar' : 'Dar'}</button>`}</div>`;
-    }).join(
+    `<div class="tro"><section id="tr-m"><h3 class="sec">Você dá</h3>${faixaT('Prata', prataT(), T.meu.s, 's')}${faixaT('Poções', S.pots, T.meu.p, 'p')}${L.map(
+      w => {
+        const n = balasT(w),
+          d = T.meu.w.includes(w.id);
+        return `<div class="ti${d ? ' on' : ''}" style="--r:${RAR[w.r].c}"><img alt="" src="${thumb(w.k, w.r)}"><div><strong>${WEAP[w.k].n}</strong> <small>${RAR[w.r].n}, nível ${w.l}</small>${d ? (n ? `<p>Vai com ${n} balas</p>` : '') : faixaT('Balas', n, Math.min(n, T.meu.b[w.id] || 0), 'b', w.id)}</div>${inicial(w) ? '' : `<button data-a="trw" data-id="${w.id}" class="${d ? '' : 'pri'}">${d ? 'Tirar' : 'Dar'}</button>`}</div>`;
+      },
+    ).join(
       '',
-    )}${faixaT('Poções', S.pots, T.meu.p, 'p')}${faixaT('Prata', prataT(), T.meu.s, 's')}</section><section><h3 class="sec">${esc(T.n)} dá</h3><div id="tr-d"></div></section></div><footer id="tr-f"></footer>`,
+    )}</section><section><h3 class="sec">${esc(T.n)} dá</h3><div id="tr-d"></div></section></div><footer id="tr-f"></footer>`,
     false,
     'troca',
   );
@@ -467,8 +469,14 @@ function ladoTroca() {
   $('tr-m').classList.toggle('trava', T.ok);
   for (const e of $('tr-m').querySelectorAll('input,button')) e.disabled = T.ok;
   $('tr-f').innerHTML =
-    `<p>${!cabeT() ? 'Não cabe: o máximo é ' + POTS + ' poções.' : T.okd ? esc(T.n) + ' confirmou.' : T.ok ? 'Esperando ' + esc(T.n) + ' confirmar.' : 'A troca só acontece quando os dois confirmam.'}</p><div class="acts">${T.ok ? '<button data-a="trm">Mudar oferta</button>' : `<button class="pri" data-a="trok" ${cabeT() ? '' : 'disabled'}>Confirmar</button>`}<button data-a="fechar">Cancelar</button></div>`;
+    `<p>${!cabeT() ? 'Não cabe: o máximo é ' + POTS + ' poções.' : T.okd ? esc(T.n) + ' confirmou.' : T.ok ? 'Esperando ' + esc(T.n) + ' confirmar.' : 'A troca só acontece quando os dois confirmam.'}</p><i class="mais" aria-hidden="true">Role para ver mais</i><div class="acts">${T.ok ? '<button data-a="trm">Mudar oferta</button>' : `<button class="pri" data-a="trok" ${cabeT() ? '' : 'disabled'}>Confirmar</button>`}<button data-a="fechar">Cancelar</button></div>`;
+  temMais();
 }
+function temMais() {
+  const b = document.querySelector('#panel .body');
+  if (b && $('tr-f')) $('tr-f').classList.toggle('tem', b.scrollHeight - b.scrollTop - b.clientHeight > 14);
+}
+document.addEventListener('scroll', () => ui === 'troca' && temMais(), true);
 function armaT(id) {
   if (!T || T.ok) return;
   const i = T.meu.w.indexOf(id);
