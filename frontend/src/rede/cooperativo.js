@@ -247,6 +247,8 @@ const net = (() => {
     for (const p of [...others.values()])
       if (p.queda && now - p.queda > ESPERA) gone(p.code, 'ficou fora por muito tempo');
     vigiaDono(now);
+    // a resposta pode ter ido por uma ligação que fechou: pede de novo até o mundo chegar
+    if (falta && host && !isHost() && links.has(host) && (falta = (falta % 3) + 1) === 3) raw(links.get(host), meuGr());
     if (vote && isHost()) tally();
     if (mode === 'lobby' && !ui) for (const c of pending.keys()) perguntaAmigo(c);
     if (isHost() && !others.size && now - abriu > 10000) host = null;
@@ -540,6 +542,7 @@ const net = (() => {
               : p.name + ' perdeu a conexão. O lugar está guardado.',
           );
         dialT = 0;
+        if (L.code === host) falta = 1;
         if (L.code === host && mode === 'play' && run?.coop) reconecta();
       }
     }
@@ -611,6 +614,7 @@ const net = (() => {
   function sincroniza(d) {
     for (const p of (Array.isArray(d.r) ? d.r : []).slice(0, MAX))
       if (okCode(p.c) && p.c !== me()) others.has(p.c) ? vesteOutro(p.c, p.n, p.l) : add(p.c, p.n, p.l);
+    falta = 0;
     pegaGrupo(d);
     tip('De volta ao grupo');
     if (d.w && mode === 'play' && run?.seed === d.w.s) {
@@ -757,7 +761,7 @@ const net = (() => {
     host = null;
     vote = null;
     gid = gk = '';
-    ep = dormi = foraT = 0;
+    ep = dormi = foraT = falta = 0;
     for (const [c, L] of links) if (!friend(c)) setTimeout(() => L.c.close(), 300);
     hideAsk('voto');
     refresh();
@@ -819,7 +823,8 @@ const net = (() => {
     ep = 0,
     dormi = 0, // era dono e fiquei congelado
     foraT = 0,
-    seguraT = 0;
+    seguraT = 0,
+    falta = 0; // perdi o dono em algum momento e ainda não recebi o estado do mundo
   const donoFora = () => {
       const h = others.get(host);
       return !!host && !isHost() && (!h || !!h.queda || !!h.longe);
@@ -831,6 +836,7 @@ const net = (() => {
       m: P.ride != null ? 1 : 0,
       g: gid,
       e: ep,
+      y: falta && !isHost() ? 1 : undefined,
       z: isHost() ? (dormi || document.hidden ? 1 : 0) : donoFora() ? 1 : 0,
       ...o,
     }),
@@ -857,7 +863,7 @@ const net = (() => {
       nome = velho?.name || 'O dono';
     host = me();
     ep++;
-    dormi = foraT = 0;
+    dormi = foraT = falta = 0;
     abriu = Date.now();
     vote = null;
     hideAsk('voto');
@@ -898,7 +904,8 @@ const net = (() => {
     const h = others.get(host);
     if (h && links.has(host)) h.queda = h.longe = 0;
     if (host === L.code) {
-      raw(L, meuGr({ y: 1 }));
+      falta = 1;
+      raw(L, meuGr());
       fimReconecta();
       if (h) tip('O mundo agora é de ' + h.name);
     } else {
@@ -1888,6 +1895,7 @@ const net = (() => {
       host = g.h;
       pegaGrupo(g);
       dormi = isHost() ? 1 : 0; // a página morreu com a tela apagada
+      falta = isHost() ? 0 : 1;
       abriu = Date.now();
       if (run) run.coop = naFase;
       if (naFase && !isHost()) reconecta();

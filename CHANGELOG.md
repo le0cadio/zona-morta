@@ -2,6 +2,10 @@
 
 A versão tem quatro números: `lançamento.mundo.feature.fix`. Cada um sobe quando sai aquele tipo de mudança e zera os que vêm depois. A versão aparece no menu de pausa.
 
+## 0.2.7.1 (25/12/2026)
+
+- Quem volta ao grupo pede o estado do mundo até receber, e nunca fica parado na tela de vitória
+
 ## 0.2.7.0 (25/12/2026)
 
 - O grupo não para mais quando o dono do mundo some: outro jogador assume de onde estava, com os mesmos inimigos e o chefe com a mesma vida. O dono volta como convidado, sem perder nada. Em três ou quatro, quem ficou se reconecta sozinho, mesmo sem ser amigo direto
