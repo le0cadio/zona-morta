@@ -27,14 +27,64 @@ const vazioT = () => ({ w: [], b: {}, p: 0, s: 0 }),
   };
 const amigoT = c => [...net.all().values()].find(p => p.code === c),
   pertoT = p => !!p && net.aqui(p) && Math.hypot(p.x - P.x, p.z - P.z) < 6 && !p.down;
+// ---------- recibo ----------
+// Quem confirma guarda a troca em S.travas; quem fecha guarda em S.feitas. As duas sobrevivem a queda e a fechar o jogo.
+// Enquanto um dos lados não souber como acabou, eles se perguntam de novo. Assim nada some nem duplica.
+const envia = (c, m) => (net.ligado(c) ? net.direto(c, m) : net.to(c, m));
+const recibo = (c, a, q) => envia(c, { t: 'tr', a, id: q.id, m: q.m, d: q.d });
+const pendente = c => !!(S.travas?.[c] || S.feitas?.[c]);
+function resolveTrocas() {
+  const agora = Date.now();
+  for (const c in S.travas || {})
+    if (agora - S.travas[c].t > 7 * 864e5) delete S.travas[c];
+    else if ((T?.c !== c || agora - S.travas[c].t > 4000) && net.alcanca(c)) recibo(c, 'est', S.travas[c]);
+  for (const c in S.feitas || {})
+    if (agora - S.feitas[c].t > 7 * 864e5) delete S.feitas[c];
+    else if (agora - S.feitas[c].t > 2500 && net.alcanca(c)) recibo(c, 'vai', S.feitas[c]);
+}
+function chegaRecibo(c, d) {
+  const q = S.travas?.[c],
+    f = S.feitas?.[c];
+  if (d.a === 'vai') {
+    if (q && q.id === d.id && q.m === d.d && q.d === d.m) {
+      delete S.travas[c];
+      executa(q);
+    }
+    // já fechei esta: confirma de novo, porque o primeiro recibo pode ter se perdido
+    return recibo(c, 'vi', d);
+  }
+  if (d.a === 'vi') {
+    if (f?.id === d.id) {
+      delete S.feitas[c];
+      store.save();
+    }
+    return;
+  }
+  if (d.a === 'est') {
+    if (f?.id === d.id) recibo(c, 'vai', f);
+    else if (T?.id !== d.id) recibo(c, 'nf', d);
+    return;
+  }
+  if (d.a === 'nf' && q?.id === d.id) {
+    delete S.travas[c];
+    store.save();
+    tip('A troca não foi fechada. Nada mudou.');
+    if (T?.id === d.id) fimTroca();
+  }
+}
 function pedeTroca(p) {
+  if (pendente(p.code)) {
+    resolveTrocas();
+    return tip('Conferindo a troca anterior com ' + p.name + '. Tente de novo em instantes.');
+  }
   if (T || time < trocaT) return tip('Espere um pouco para pedir de novo');
   trocaT = time + 4;
   net.to(p.code, { t: 'tr', a: 'pe' });
   tip('Pedido de troca enviado para ' + p.name);
 }
-function abreTroca(p) {
+function abreTroca(p, id = '') {
   T = {
+    id,
     c: p.code,
     n: p.name,
     meu: vazioT(),
@@ -88,15 +138,17 @@ function mudei() {
   ladoTroca();
 }
 function chegaTroca(p, d) {
+  if (['vai', 'vi', 'est', 'nf'].includes(d.a)) return chegaRecibo(p.code, d);
   if (d.a === 'pe') {
-    if (T || askF || P.down || !pertoT(p) || (mode !== 'lobby' && mode !== 'play'))
+    if (T || askF || P.down || !pertoT(p) || pendente(p.code) || (mode !== 'lobby' && mode !== 'play'))
       return net.to(p.code, { t: 'tr', a: 'nao' });
     return ask(
       p.name + ' quer trocar itens com você',
       () => {
         if (T || !pertoT(p)) return;
-        net.to(p.code, { t: 'tr', a: 'si' });
-        abreTroca(p);
+        const id = Math.random().toString(36).slice(2, 10);
+        net.to(p.code, { t: 'tr', a: 'si', id });
+        abreTroca(p, id);
       },
       () => net.to(p.code, { t: 'tr', a: 'nao' }),
       12,
@@ -107,17 +159,22 @@ function chegaTroca(p, d) {
     // só vale como resposta a um pedido recente
     if (!T && time < trocaT + 12 && trocaT) {
       trocaT = 0;
-      if (pertoT(p) && !P.down) abreTroca(p);
+      if (pertoT(p) && !P.down) abreTroca(p, String(d.id || '').slice(0, 12));
       else net.to(p.code, { t: 'tr', a: 'fim' });
     }
     return;
   }
-  if (!T || T.c !== p.code) return;
+  if (!T || T.c !== p.code) {
+    // falando de uma troca que aqui já acabou
+    if (d.a !== 'fim') net.to(p.code, { t: 'tr', a: 'fim' });
+    return;
+  }
   switch (d.a) {
     case 'of':
       T.dele = limpaT(d.o);
       T.rd = d.r | 0;
       T.ok = T.okd = false;
+      destrava(p.code);
       snd.play('coin');
       break;
     case 'ok':
@@ -132,15 +189,10 @@ function chegaTroca(p, d) {
       break;
     case 'so':
       T.ok = false;
+      destrava(p.code);
       break;
-    case 'vai':
-      if (!T.lider && T.ok && d.m === T.rd && d.d === T.rm) executa();
-      return;
     case 'fim':
-      if (!T.saindo) {
-        diz('fim');
-        tip(p.name + ' encerrou a troca');
-      }
+      tip(p.name + ' encerrou a troca');
       return fimTroca();
   }
   ladoTroca();
@@ -150,13 +202,28 @@ function confirmaT() {
   // mexeu no controle e confirmou logo em seguida: manda a oferta antes
   if (T.pend) mudei();
   T.ok = true;
+  if (!T.lider) {
+    // a partir daqui só o líder sabe se fechou: guarda tudo para concluir mesmo que a conexão caia
+    (S.travas ||= {})[T.c] = { ...foto(), t: Date.now() };
+    store.save();
+  }
   diz('ok', { m: T.rm, d: T.rd });
   if (T.lider && T.okd) return fecha2();
   ladoTroca();
 }
+const foto = () => ({ id: T.id, c: T.c, n: T.n, m: T.rm, d: T.rd, meu: T.meu, pub: T.pub, dele: T.dele });
+function destrava(c) {
+  if (S.travas?.[c]) {
+    delete S.travas[c];
+    store.save();
+  }
+}
 function fecha2() {
-  diz('vai', { m: T.rm, d: T.rd });
-  executa();
+  const q = foto();
+  // o registro e a entrega são gravados juntos; só depois o outro lado fica sabendo
+  (S.feitas ||= {})[q.c] = { id: q.id, m: q.m, d: q.d, t: Date.now() };
+  executa(q);
+  recibo(q.c, 'vai', q);
 }
 function mudaT() {
   if (!T?.ok) return;
@@ -167,11 +234,14 @@ function mudaT() {
 function saiTroca() {
   if (!T) return;
   diz('fim');
-  // travado: espera a resposta do líder, porque a troca pode já ter sido fechada
-  if (T.ok && !T.lider) {
-    T.saindo = 1;
-    if (ui === 'troca') closeP();
-  } else fimTroca();
+  // se eu já tinha confirmado, a trava continua guardada e se resolve com o recibo
+  fimTroca();
+}
+// a ligação caiu: a troca aberta acaba na hora, e o que já estava confirmado se resolve pelo recibo
+function quedaTroca(c, dono) {
+  if (!T || (T.c !== c && !dono)) return;
+  tip('A conexão caiu. A troca foi interrompida.');
+  fimTroca();
 }
 function fimTroca() {
   T = null;
@@ -182,15 +252,15 @@ function updTroca() {
   if (!T) return;
   const p = amigoT(T.c);
   if (!p) return fimTroca();
-  if (!T.saindo && (!pertoT(p) || P.down || (mode !== 'lobby' && mode !== 'play'))) {
-    tip('Troca encerrada: vocês se afastaram');
+  if (!pertoT(p) || P.down || (mode !== 'lobby' && mode !== 'play')) {
+    tip(p.queda ? 'A conexão caiu. A troca foi interrompida.' : 'Troca encerrada: vocês se afastaram');
     saiTroca();
-  } else if (!T.saindo && ui !== 'troca') saiTroca();
+  } else if (ui !== 'troca') saiTroca();
 }
 const cabeT = () => S.pots - T.meu.p + T.dele.p <= POTS;
-function executa() {
-  const { meu, dele, n } = T,
-    pub = T.pub || { s: 0, p: 0 },
+function executa(q) {
+  const { meu, dele, n } = q,
+    pub = q.pub || { s: 0, p: 0 },
     L = armasT();
   // sai o que é meu
   for (const [id, q] of Object.entries(meu.b)) {
@@ -254,8 +324,7 @@ function executa() {
     vmKey = '';
   } else loadout();
   store.save();
-  T = null;
-  if (ui === 'troca') closeP();
+  if (T?.id === q.id) fimTroca();
   snd.play('win');
   toast('Troca feita');
   ct('troca');

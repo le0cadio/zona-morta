@@ -67,7 +67,7 @@ function updRev(dt) {
 }
 function die() {
   if (mode !== 'play') return;
-  if (!P.down && net.mates().some(m => !m.down)) return goDown();
+  if (!P.down && (net.mates().some(m => !m.down) || net.espera())) return goDown();
   soltar();
   if (run.arena) {
     P.venceu = false;

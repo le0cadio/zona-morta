@@ -2,6 +2,10 @@
 
 A versão tem quatro números: `lançamento.mundo.feature.fix`. Cada um sobe quando sai aquele tipo de mudança e zera os que vêm depois. A versão aparece no menu de pausa.
 
+## 0.2.2.1 (25/12/2026)
+
+- Queda curta de internet não mata quem está caído, não some com item da troca, não perde votação nem bagunça a arena. Se o dono do mundo cai, o jogo para e avisa
+
 ## 0.2.2.0 (24/12/2026)
 
 - Personagem feminina, cabelos, rostos, roupas por peça, calçados e peças de costas. Vestiário por parte do corpo, com miniaturas e a câmera chegando perto

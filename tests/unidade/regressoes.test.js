@@ -92,7 +92,7 @@ test('troca na fase: a melhor versão da arma sempre sobrevive', () => {
         phase(1, false, { seed: 5 });
         abreTroca({ code: 'ZZZZZZ', name: 'A', x: 0, z: 0 });
         T.dele = limpaT({ w: [{ ...dado, a: 20 }] });
-        executa();
+        executa(T);
         const w = [...run.items, ...S.inv].filter(w => w.k === meu.k);
         return [w.length, w[0].r, w[0].l];
       },

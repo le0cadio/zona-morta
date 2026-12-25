@@ -454,6 +454,177 @@ def recusar_encerra_o_pedido(br):
     assert a.ev("S.friends.length") == b.ev("S.friends.length") == 0
 
 
+CORTA = "for(const c of cabos)c.close();cabos.length=0;void 0"
+
+
+def dupla(br, n=1):
+    a, b = novo(br, "Ana", "Bruno")
+    a.abre(), b.abre()
+    vira_amigo(a, b)
+    grupo(a, b)
+    if n:
+        fase(n, a, b)
+    return a, b
+
+
+@caso
+def caido_com_a_rede_piscando_nao_morre(br):
+    for quem in (0, 1):  # convidado e dono do mundo
+        par = dupla(br)
+        cai, outro = par[1 - quem], par[quem]
+        cai.ev("P.inv=0;P.vest=0;run.silver=200;hurtP(9999,0,0)")
+        ate(outro, "net.mates()[0]?.down")
+        cai.ev(CORTA)
+        ate(cai, "net.mates().length===0", 20)
+        ate(cai, "net.mates().length===1", 30)
+        assert cai.ev("mode") == "play" and cai.ev("P.down") > 20 and cai.ev("run.silver") == 200
+        outro.ev("net.to(net.mates()[0].code,{t:'rv'})")
+        ate(cai, "!P.down")
+
+
+@caso
+def ferido_ate_cair_enquanto_a_rede_pisca(br):
+    a, b = dupla(br)
+    b.ev(CORTA)
+    a.ev("P.inv=0;P.vest=0;run.silver=200;" + CORTA)
+    ate(a, "[...net.all().values()][0].queda", 15) if a.ev("![...net.all().values()][0].queda") else None
+    a.ev("hurtP(9999,0,0)")
+    assert a.ev("mode") == "play" and a.ev("P.down") > 0
+    ate(a, "net.mates().length===1", 30)
+    assert a.ev("run.silver") == 200
+
+
+def troca_aberta(a, b):
+    a.ev("lobby();S.pots=5;S.silver=100;P.x=0;P.z=12"), b.ev("lobby();S.pots=5;S.silver=100;P.x=1.4;P.z=12")
+    ate(a, "use&&/Trocar com/.test(use.t)")
+    a.ev("use.f()")
+    ate(b, "askF")
+    b.ev("act('asksim')")
+    ate(a, "ui==='troca'"), ate(b, "ui==='troca'")
+    a.ev("T.meu.s=40;mudei()"), b.ev("T.meu.s=10;mudei()")
+    ate(a, "T.dele.s===10"), ate(b, "T.dele.s===40")
+
+
+@caso
+def troca_cortada_em_cada_momento(br):
+    a, b = dupla(br, 0)
+    lider, outro = (a, b) if a.ev("net.me()") < b.ev("net.me()") else (b, a)
+    da_l, da_o = (40, 10) if lider is a else (10, 40)
+    for momento in ("fecha", "sim", "recibo", "fecha e reabre"):
+        troca_aberta(a, b)
+        if momento == "sim":  # o sim do outro se perde: não pode fechar
+            lider.ev("confirmaT()")
+            lider.ev(CORTA)
+            outro.ev("confirmaT()")
+        else:
+            outro.ev("confirmaT()")
+            ate(lider, "T.okd")
+            if momento == "recibo":
+                lider.ev("confirmaT()")
+                ate(outro, "!T")
+                outro.ev(CORTA)
+            else:  # o líder fecha e a conexão morre antes de o outro saber
+                lider.ev("for(const c of cabos)c.close();confirmaT();cabos.length=0;void 0")
+        if momento == "fecha e reabre":
+            outro.fecha()
+            time.sleep(0.5)
+            outro.abre(online=False)
+        pend = "!Object.keys(S.travas).length&&!Object.keys(S.feitas).length&&!T"
+        amigos(a, b, 40)
+        ate(lider, pend, 40, momento), ate(outro, pend, 40, momento)
+        s = (lider.ev("S.silver"), outro.ev("S.silver"))
+        certo = {(100 - da_l + da_o, 100 - da_o + da_l)}
+        if momento == "sim":
+            certo.add((100, 100))
+        assert s in certo, (momento, s, certo)
+        print("     ", momento, s)
+        if not a.ev("net.party()"):
+            grupo(a, b)
+        ate(a, "net.party()&&[...net.all().values()].every(p=>!p.queda)", 40), ate(b, "net.party()", 40)
+        time.sleep(4.2)  # o pedido de troca tem intervalo mínimo
+
+
+@caso
+def queda_na_arena(br):
+    a, b = dupla(br, 0)
+    a.ev("net.propose(0)")
+    ate(b, "askF")
+    b.ev("act('asksim')")
+    ate(b, "mode==='play'&&run.arena")
+    for x in (a, b):
+        x.ev("P.inv=1e9")
+    dono, conv = (a, b) if a.ev("net.isHost()") else (b, a)
+    ate(dono, "run.wave===1&&E.length>0", 30)
+    conv.ev(CORTA)
+    ate(conv, "!net.mates().length", 20)
+    dono.ev("for(const e of E)hitE(e,1e6,false,false,false,'')")
+    ate(conv, "net.mates().length===1", 30)
+    ate(dono, "run.wave===2&&E.some(e=>!e.dead)", 30)
+    viv = "JSON.stringify(E.filter(e=>!e.dead).map(e=>e.id).sort((a,b)=>a-b))"
+    ate(conv, f"{viv}==='{dono.ev(viv)}'", 15)
+
+
+@caso
+def votacao_com_a_conexao_caindo(br):
+    a, b = dupla(br, 0)
+    dono, conv = (a, b) if a.ev("net.isHost()") else (b, a)
+    dono.ev("net.propose(1)")
+    ate(conv, "askF")
+    conv.ev(CORTA)
+    conv.ev("act('asksim')")  # respondeu com a conexão caída
+    ate(conv, "mode==='play'&&run.n===1", 30)
+    ate(dono, "mode==='play'&&run.n===1", 30)
+
+
+@caso
+def remover_amigo_que_esta_no_grupo(br):
+    a, b = dupla(br, 0)
+    a.ev(f"net.remove('{b.cod}')")
+    ate(b, "!net.info().host&&!S.friends.length", 8)
+    b.ev("net.propose(1)")
+    assert b.ev("mode") == "play", "ficou preso"
+
+
+@caso
+def quem_ja_saiu_da_fase_nao_e_puxado_de_volta(br):
+    a, b = dupla(br)
+    dono, conv = (a, b) if a.ev("net.isHost()") else (b, a)
+    conv.ev("lobby()")
+    ate(dono, "net.mates().length===0")
+    conv.ev(CORTA)
+    ate(conv, "[...net.all().values()].some(p=>p.queda)", 20)
+    ate(conv, "[...net.all().values()].every(p=>!p.queda)", 30)
+    time.sleep(1)
+    assert conv.ev("mode") == "lobby"
+
+
+@caso
+def dono_some_e_da_para_seguir_sozinho(br):
+    a, b = dupla(br)
+    dono, conv = (a, b) if a.ev("net.isHost()") else (b, a)
+    dono.mata()
+    ate(conv, "ui==='reconecta'&&run.pz===1", 25)
+    conv.ev("act('sozinho')")
+    ate(conv, "!ui&&!run.pz&&!run.coop&&mode==='play'")
+    n = conv.ev("run.got")
+    conv.ev("hurtE(E.find(e=>!e.dead),1e5)")
+    assert conv.ev("run.got") == n + 1, "o tiro não contou"
+
+
+@caso
+def convite_na_fila_atras_de_outras_perguntas(br):
+    a, b = dupla(br, 0)
+    a.ev("net.leave()")
+    ate(b, "!net.party()")
+    b.ev("ask('uma',()=>{},()=>{},30);ask('duas',()=>{},()=>{},30)")
+    a.ev(f"net.invite('{b.cod}')")
+    time.sleep(1)
+    b.ev("act('asknao');act('asknao')")
+    ate(b, "askF&&/chamou/.test(askF.q.text)")
+    b.ev("act('asksim')")
+    ate(b, "net.party()"), ate(a, "net.party()")
+
+
 @caso
 def sorteado(br):
     """Pede, aceita, fecha, abre e corta em ordem aleatória. No fim, os dois têm que se achar."""

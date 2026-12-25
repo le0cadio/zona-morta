@@ -229,7 +229,7 @@ const net = (() => {
         }
       }
     }
-    if (vote?.until && now > vote.until) cancel('O grupo');
+    if (vote?.until && now > vote.until) cancel('');
     if (peer?.open && (dialT -= 1) <= 0) {
       dialT = 4;
       procura();
@@ -239,6 +239,7 @@ const net = (() => {
       if (p.queda && now - p.queda > (p.code === host && mode === 'play' ? 25000 : 60000))
         gone(p.code, 'perdeu a conexão');
     if (isHost() && !others.size && now - abriu > 10000) host = null;
+    resolveTrocas();
     for (const c in S.pedidos || {}) if (now - S.pedidos[c] > 7 * 864e5) delete S.pedidos[c];
   }
   let abriu = 0;
@@ -362,7 +363,7 @@ const net = (() => {
         refresh();
         return;
       case 'add': {
-        if (Date.now() - (recusei.get(code) || 0) < 6e5) return raw(L, { t: 'no' });
+        if (Date.now() - (recusei.get(code) || 0) < 120000) return raw(L, { t: 'no' });
         if (f?.novo && Date.now() - f.novo < 7 * 864e5) return aceita(L, f.k);
         if (aceitos.has(code)) return aceita(L);
         // os dois pediram ao mesmo tempo: já é um sim. O código menor cria a chave
@@ -446,6 +447,7 @@ const net = (() => {
       }
     } else {
       recusei.set(code, Date.now());
+      tip('Pedido recusado. Por 2 minutos ' + q.n + ' não consegue pedir de novo.');
       raw(q.L, { t: 'no' });
       setTimeout(() => q.L?.c.close(), 400);
     }
@@ -480,6 +482,7 @@ const net = (() => {
     if (discando.get(L.code || L.target)?.L === L) discando.delete(L.code || L.target);
     if (links.get(L.code) === L) {
       links.delete(L.code);
+      quedaTroca(L.code, L.code === host);
       const p = others.get(L.code);
       if (host && p && !p.queda) {
         // caiu: segura o lugar e tenta religar já
@@ -491,11 +494,30 @@ const net = (() => {
             : p.name + ' perdeu a conexão. Esperando voltar.',
         );
         dialT = 0;
+        if (L.code === host && mode === 'play' && run?.coop) reconecta();
       }
     }
     const q = pending.get(L.code);
     if (q?.L === L) q.L = null; // o pedido continua na lista
     refresh();
+  }
+  // sem o dono do mundo os inimigos não reagem: melhor parar o jogo do que atirar no vazio
+  function reconecta() {
+    if (ui) closeP();
+    run.pz = 1;
+    panel(
+      'Reconectando ao grupo',
+      '<p>Sua conexão com o dono do mundo caiu. O jogo está parado para você e continua sozinho assim que ela voltar.</p><div class="acts"><button data-a="sozinho">Continuar sem o grupo</button></div>',
+      true,
+      'reconecta',
+    );
+  }
+  function fimReconecta() {
+    if (ui !== 'reconecta') return;
+    closeP();
+    if (run) run.pz = 0;
+    P.inv = Math.max(P.inv, 1.5);
+    lock();
   }
   // os dois comparam em que grupo acham que estão, para nenhum ficar preso em um grupo que acabou
   function confereGrupo(L, d) {
@@ -504,6 +526,7 @@ const net = (() => {
     if (host === from) {
       if (d.h !== from) return gone(from, 'fechou o mundo');
       if (p) p.queda = 0;
+      fimReconecta();
       return;
     }
     if (!isHost()) return;
@@ -511,11 +534,17 @@ const net = (() => {
       const voltou = p.queda;
       p.queda = 0;
       if (!voltou) return;
-      raw(L, { t: 'sy', r: roster(), w: late(), m: mode });
+      raw(L, { t: 'sy', r: roster(), w: late(true), m: mode });
+      // a pergunta da votação pode ter se perdido na queda
+      if (vote && !vote.yes.has(from)) {
+        vote.until = Math.max(vote.until, Date.now() + 15000);
+        raw(L, { t: 'vote', id: vote.id, n: vote.n, by: vote.by, mine: 0 });
+      }
       feed(p.name + ' voltou', '#9be36a');
     } else if (d.h === me()) raw(L, { t: 'end' });
     else if (p) gone(from, 'saiu do grupo');
   }
+  let ultima = 0; // semente da última fase em grupo
   function sincroniza(d) {
     for (const p of (Array.isArray(d.r) ? d.r : []).slice(0, MAX))
       if (okCode(p.c) && p.c !== me()) others.has(p.c) ? vesteOutro(p.c, p.n, p.l) : add(p.c, p.n, p.l);
@@ -523,6 +552,8 @@ const net = (() => {
     if (d.w && mode === 'play' && run?.seed === d.w.s) {
       run.coop = true;
       aplica(d.w);
+    } else if (d.w && (d.w.a || d.w.s === ultima)) {
+      // já tinha saído ou caído nesta fase, ou é uma arena em andamento: não puxa de volta
     } else if (d.w && Number.isFinite(+d.w.n)) {
       if (mode === 'play' && run && !run.arena) bank(1);
       enter(d.w);
@@ -604,6 +635,7 @@ const net = (() => {
     }
   }
   function gone(code, why) {
+    if (code === host) fimReconecta();
     const p = others.get(code),
       name = p?.name || friend(code)?.n || 'Amigo';
     if (p) {
@@ -702,8 +734,8 @@ const net = (() => {
   function open(n, keep, by) {
     if (vote) return;
     n = num(n, 0, 9999) | 0;
-    vote = { id: random(6), n, keep: !!keep, yes: new Set([by]), until: Date.now() + 25000 };
     const name = by === me() ? S.name : others.get(by)?.name;
+    vote = { id: random(6), n, by: name, keep: !!keep, yes: new Set([by]), until: Date.now() + 25000 };
     for (const c of others.keys()) raw(links.get(c), { t: 'vote', id: vote.id, n, by: name, mine: c === by ? 1 : 0 });
     if (by === me()) tip('Esperando o grupo aceitar');
     else
@@ -713,6 +745,7 @@ const net = (() => {
       });
     tally();
   }
+  let meuVoto = {};
   const askVote = (name, n, f) =>
     ask(
       n === 0 ? `${name} quer jogar na Arena` : `${name} quer ir para ${biomeOf(n).n}: ${nomeFase(n).toLowerCase()}`,
@@ -726,7 +759,7 @@ const net = (() => {
     vote = null;
     hideAsk('voto');
     for (const c of others.keys()) raw(links.get(c), { t: 'novo', n: name });
-    tip(name + ' não aceitou');
+    tip(name ? name + ' não aceitou' : 'Nem todos responderam a tempo. Proponha de novo.');
   }
   function tally() {
     if (!vote || ![me(), ...others.keys()].every(c => vote.yes.has(c))) return;
@@ -743,10 +776,12 @@ const net = (() => {
     n === 0 ? arena(o) : phase(n, !!m.k, o);
   }
   // estado da fase para quem entra no meio
-  function late() {
-    if (mode !== 'play' || !run || run.arena) return null;
+  function late(volta) {
+    if (mode !== 'play' || !run || (run.arena && !volta)) return null;
     run.coop = true;
     return {
+      a: run.arena ? 1 : 0,
+      wv: run.wave || 0,
       n: run.n,
       s: run.seed,
       p: run.pc,
@@ -773,7 +808,8 @@ const net = (() => {
         e.hp = num(alive.get(e.id)[4], 0, 1e6);
         alive.delete(e.id);
       }
-    for (const a of alive.values()) born({ i: a[0], ty: a[1], x: a[2], z: a[3] });
+    if (run.arena) run.wave = num(w.wv, 0, 9999) | 0;
+    for (const a of alive.values()) born({ i: a[0], ty: a[1], x: a[2], z: a[3], n: w.n });
     for (const i of (w.b || []).slice(0, 200)) {
       const b = W.breaks[i];
       if (b && !b.dead) {
@@ -830,7 +866,7 @@ const net = (() => {
         else
           ask(
             `${friend(from).n} quer entrar no seu mundo`,
-            () => welcome(from),
+            () => (links.has(from) ? welcome(from) : tip('A conexão caiu. Peça para a pessoa tentar de novo.')),
             () => fala(from, { t: 'nay' }),
             25,
           );
@@ -842,14 +878,21 @@ const net = (() => {
           for (const c of others.keys()) if (c !== from) raw(links.get(c), { t: 'lkd', c: from, n: d.n, l: d.l });
         return;
       case 'join':
-        if (Date.now() - (convites.get(from) || 0) < 40000) {
+        if (Date.now() - (convites.get(from) || 0) < 150000) {
           convites.delete(from);
           welcome(from);
-        }
+        } else raw(L, { t: 'xp' });
         return;
       case 'nay':
         tip(friend(from).n + ' não aceitou');
         return;
+      case 'xp':
+        tip('O convite expirou. Peça outro.');
+        return;
+      case 'tr':
+        // recibos de troca valem mesmo fora do grupo
+        if (['vai', 'vi', 'est', 'nf'].includes(d.a) && !d.to) return chegaRecibo(from, d);
+        break;
       case 'oc':
         tip(friend(from).n + ' já está em outro grupo');
         return;
@@ -868,6 +911,7 @@ const net = (() => {
         // a pessoa desfez a amizade
         S.friends = S.friends.filter(f => f.c !== from);
         store.save();
+        if (others.has(from)) gone(from, 'saiu do grupo');
         drop(L);
         return L.c.close();
       case 'add':
@@ -925,13 +969,19 @@ const net = (() => {
           return;
         case 'vote':
           vote = { id: d.id };
+          // já respondi esta antes da queda
+          if (meuVoto.id === d.id) return fala(from, { t: 'v', id: d.id, y: meuVoto.y });
           if (d.mine) tip('Esperando o grupo aceitar');
-          else askVote(cleanName(d.by), num(d.n, 0, 9999) | 0, v => raw(L, { t: 'v', id: d.id, y: v ? 1 : 0 }));
+          else
+            askVote(cleanName(d.by), num(d.n, 0, 9999) | 0, v => {
+              meuVoto = { id: d.id, y: v ? 1 : 0 };
+              fala(from, { t: 'v', ...meuVoto });
+            });
           return;
         case 'novo':
           vote = null;
           hideAsk('voto');
-          tip(cleanName(d.n) + ' não aceitou');
+          tip(d.n ? cleanName(d.n) + ' não aceitou' : 'Nem todos responderam a tempo');
           return;
         case 'go':
           vote = null;
@@ -1039,7 +1089,7 @@ const net = (() => {
       return;
     }
     if (d.t === 'tr') {
-      if (p.ch || d.a === 'fim') chegaTroca(p, d);
+      if (p.ch || ['fim', 'vai', 'vi', 'est', 'nf'].includes(d.a)) chegaTroca(p, d);
       return;
     }
     if (d.t === 'dn') {
@@ -1359,6 +1409,7 @@ const net = (() => {
 
   function tick(dt) {
     if (peer) anuncia(dt);
+    if (mode === 'play' && run?.coop) ultima = run.seed;
     if (!inParty()) return;
     if ((sendT -= dt) < 0) {
       sendT = 1 / 12;
@@ -1562,5 +1613,11 @@ const net = (() => {
     }),
     all: () => others,
     aqui: p => here(p),
+    // alguém da mesma fase está tentando voltar?
+    espera: () => !!run?.coop && [...others.values()].some(p => p.queda && !p.down && p.loc === place()),
+    ligado: c => links.has(c),
+    direto: fala,
+    alcanca: c => links.has(c) || (others.has(c) && !others.get(c).queda && inParty()),
+    sozinho: () => gone(host, 'ficou para trás'),
   };
 })();

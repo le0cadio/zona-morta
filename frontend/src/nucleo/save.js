@@ -31,6 +31,8 @@ const fresh = () => ({
   viu: 0,
   code: '',
   friends: [],
+  travas: {}, // trocas que confirmei e ainda não sei se fecharam
+  feitas: {}, // trocas que fechei e o outro ainda não confirmou que recebeu
   pedidos: {}, // amizades que pedi e ainda não foram respondidas
   gfx: 0,
   max: 1,

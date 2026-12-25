@@ -51,8 +51,11 @@ function fall(e, dt, r, h) {
 function updP(dt) {
   if (inp.aim && (isM(gun().w.k) || WEAP[gun().w.k].thr)) inp.aim = false;
   if (P.down) {
+    // se quem pode ajudar está reconectando, o tempo para
+    const ajuda = net.mates().some(m => !m.down),
+      espera = !ajuda && net.espera();
     P.rvT = (P.rvT || 0) - dt;
-    if (P.rvT <= 0) P.down -= dt;
+    if (P.rvT <= 0 && !espera) P.down -= dt;
     if (P.dg) {
       const k = Math.min(1, dt * 12);
       P.x += (P.dg.x - P.x) * k;
@@ -62,7 +65,7 @@ function updP(dt) {
     J.x = J.y = 0;
     for (const q in K) K[q] = false;
     inp.fire = inp.jump = inp.runT = false;
-    if (P.down <= 0 || !net.mates().some(m => !m.down)) {
+    if (!espera && (P.down <= 0 || !ajuda)) {
       P.down = 0.001;
       die();
       return;

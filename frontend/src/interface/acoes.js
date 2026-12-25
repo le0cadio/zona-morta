@@ -99,6 +99,9 @@ function act(a, d = {}) {
     case 'fnao':
       net.reply(d.c, false);
       break;
+    case 'sozinho':
+      net.sozinho();
+      break;
     case 'desiste':
       net.desiste(d.c);
       break;
