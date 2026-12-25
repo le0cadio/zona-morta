@@ -27,6 +27,7 @@ Você entra em uma fase, limpa casas, abre baús, enfrenta o chefe e decide: sai
 - Dançar perto de um inimigo distraído faz ele dançar também
 - Metade das fases a partir da segunda tem um evento: cabeções, gravidade da Lua, dia de festa, ouro em dobro ou miniaturas
 - Cooperativo: adicione amigos por código, entre no mundo deles e joguem a mesma fase
+- Seta para cada amigo, na tela e no mapa, com nome e distância
 - Troca entre amigos, na ilha e no meio da fase: armas, balas, poções e prata
 - Arena em grupo, pausa que vale para todos e resgate de amigos caídos
 - Atualiza sozinho: o jogo procura versão nova a cada 10 minutos e recarrega quando você está na ilha

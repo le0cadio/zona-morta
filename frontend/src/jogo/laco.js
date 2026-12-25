@@ -59,9 +59,11 @@ function step(dt) {
   updFx(dt);
   if (mode === 'cena') {
     updCena(dt);
+    updSetas();
     return;
   }
   updCam(dt);
+  updSetas();
   if (mode === 'play') aimLoot();
   else $('item').hidden = true;
   hT -= dt;

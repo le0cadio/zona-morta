@@ -61,6 +61,20 @@ try:
         b.evaluate("act('asksim')")
         until(a, "net.party()")
         until(b, "net.party()")
+        # roupa e nome mudam na hora no aparelho do outro, na ilha
+        ver = "(()=>{const p=[...net.all().values()][0];return [p.name,p.look.hat,p.look.fit,!!p.ch]})()"
+        b.evaluate("S.name='Bruno';S.look.hat='cartola' in HATS?'cartola':Object.keys(HATS)[2];store.save()")
+        chapeu = b.evaluate("S.look.hat")
+        until(a, f"(v=>v[0]==='Bruno'&&v[1]==='{chapeu}'&&v[3])({ver})")
+        assert a.evaluate("S.friends[0].n") == "Bruno"
+        a.evaluate("act('look',{k:'hair',v:'careca' in HAIRS?'careca':Object.keys(HAIRS)[1]});S.name='Ana Clara'")
+        until(b, f"{ver}[0]==='Ana Clara'&&[...net.all().values()][0].look.hair==='careca'")
+        b.evaluate("closeP()"), a.evaluate("closeP()")
+        # as setas apontam um para o outro
+        a.evaluate("P.x=0;P.z=12")
+        b.evaluate("P.x=20;P.z=-10")
+        until(a, "setas.size===1&&/Bruno/.test([...setas.values()][0].textContent)")
+        until(b, "setas.size===1&&/Ana Clara/.test([...setas.values()][0].textContent)")
         b.evaluate("net.propose(1)")
         until(a, "askF")
         a.evaluate("act('asksim')")
@@ -69,6 +83,12 @@ try:
             assert a.evaluate(sig) == b.evaluate(sig), sig
         for p in (a, b):
             p.evaluate("P.inv=1e9")
+        # no meio da fase também: troca de roupa e seta
+        a.evaluate("P.x+=12")
+        b.evaluate("S.look.skin=(S.look.skin+1)%SKINS.length")
+        pele = b.evaluate("S.look.skin")
+        until(a, f"[...net.all().values()][0].look.skin==={pele}&&!![...net.all().values()][0].ch")
+        until(b, "setas.size===1")
         b.evaluate("hurtE(E.find(e=>e.id===5),1e5)")
         until(a, "run.got===1")
         b.evaluate("P.inv=0;P.vest=0;hurtP(9999,0,0)")

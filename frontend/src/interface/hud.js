@@ -197,7 +197,6 @@ function map() {
   for (const e of E)
     if (!e.dead && (e.st !== 'idle' || Math.hypot(e.x - P.x, e.z - P.z) < 18) && e.ty !== 'chefe')
       D(e.x, e.z, 0.9, '#ff5a3c');
-  for (const m of net.mates()) D(m.x, m.z, 1.3, '#5dff9a');
   const pin = (a, b, c, r) => {
     const dx = a - P.x,
       dz = b - P.z,
@@ -231,6 +230,28 @@ function map() {
   }
   if (boss) pin(boss.x, boss.z, '#ff2f4e', 2);
   if (extract) pin(extract.x, extract.z, '#ff9a4a', 2.2);
+  // amigos por cima de tudo: bolinha com borda quando estão no mapa, seta na borda quando estão longe
+  for (const m of net.mates()) {
+    const dx = m.x - P.x,
+      dz = m.z - P.z,
+      d = Math.hypot(dx, dz),
+      c = m.down ? '#ff5a4a' : corAmigo(m.code);
+    if (d < 31) {
+      D(m.x, m.z, 2.3, '#0d3038');
+      D(m.x, m.z, 1.7, c);
+    } else {
+      x.save();
+      x.translate(P.x + (dx / d) * 30, P.z + (dz / d) * 30);
+      x.rotate(Math.atan2(dz, dx));
+      x.fillStyle = c;
+      x.beginPath();
+      x.moveTo(5.5, 0);
+      x.lineTo(-3.5, 5);
+      x.lineTo(-3.5, -5);
+      x.fill();
+      x.restore();
+    }
+  }
   x.restore();
   x.fillStyle = '#fff';
   x.beginPath();

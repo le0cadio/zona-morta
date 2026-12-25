@@ -2,6 +2,10 @@
 
 A versão tem quatro números: `lançamento.mundo.feature.fix`. Cada um sobe quando sai aquele tipo de mudança e zera os que vêm depois. A versão aparece no menu de pausa.
 
+## 0.2.1.0 (24/12/2026)
+
+- Seta para cada amigo, na ilha e nas fases: em cima dele, na borda da tela quando está fora da vista, e no mapa
+
 ## 0.2.0.5 (24/12/2026)
 
 - Nome e roupa mudam na hora para todo o grupo; antes só valiam para quem entrasse depois

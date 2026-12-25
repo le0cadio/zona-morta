@@ -1560,3 +1560,49 @@ body:not(.touch) #tc {
     font-size: 32px;
   }
 }
+
+/* setas dos amigos */
+#setas {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.seta {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+.seta i {
+  position: absolute;
+  width: 18px;
+  height: 14px;
+  background: currentColor;
+  clip-path: polygon(0 0, 50% 28%, 100% 0, 50% 100%);
+}
+.seta.fora i {
+  width: 24px;
+  height: 20px;
+}
+.seta span {
+  position: absolute;
+  transform: translate(-50%, -26px);
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 15px;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: #0d3038b8;
+}
+.seta.fora span {
+  transform: translate(-50%, -31px);
+}
+.seta.caiu {
+  animation: scaiu 0.7s infinite alternate;
+}
+@keyframes scaiu {
+  to {
+    opacity: 0.45;
+  }
+}

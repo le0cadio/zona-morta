@@ -38,3 +38,5 @@ jobs:
         run: python3 tests/navegador/chefes.py
       - name: Toque
         run: python3 tests/navegador/toque.py
+      - name: Grupo de três
+        run: python3 tests/navegador/grupo.py
