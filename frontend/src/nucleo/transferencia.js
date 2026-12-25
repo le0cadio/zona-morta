@@ -1,5 +1,5 @@
 // leva o progresso de um endereço para outro (Claude, Vercel, outro aparelho)
-const saveCode = () => btoa(unescape(encodeURIComponent(JSON.stringify(ehDono ? semFartura(S) : S))));
+const saveCode = () => btoa(unescape(encodeURIComponent(JSON.stringify(S.code === DONO.c ? semFartura(S) : S))));
 function loadCode(t) {
   const d = migrate(JSON.parse(decodeURIComponent(escape(atob(t.trim())))));
   if (!d) throw 0;

@@ -64,7 +64,7 @@ function pedeDeslize(cr, l, mx, mz) {
     livre = P.ride == null && P.leva == null && !P.drag && !P.rev && !inp.aim;
   P.crA = cr;
   if (!cr) P.dzq = 0;
-  else if (novo && corre && livre) {
+  else if (novo && corre && livre && !(P.dz > 0)) {
     if (time > (P.dzE || 0)) {
       P.dzq = 1;
       P.dzx = P.vx / v;

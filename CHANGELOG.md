@@ -2,6 +2,10 @@
 
 A versão tem quatro números: `lançamento.mundo.feature.fix`. Cada um sobe quando sai aquele tipo de mudança e zera os que vêm depois. A versão aparece no menu de pausa.
 
+## 0.2.10.2 (25/12/2026)
+
+- Poções da conta de dono não enchem ao voltar para a fase, e o save dela nunca leva a riqueza
+
 ## 0.2.10.1 (25/12/2026)
 
 - Chave de dono pode ser colada, riqueza não passa para outra conta, deslize só sai se você ainda corre, coroa no nome dourado

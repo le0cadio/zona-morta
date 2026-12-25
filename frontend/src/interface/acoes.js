@@ -305,6 +305,7 @@ function act(a, d = {}) {
       break;
     case 'resetvolta':
       if (desfazReset()) {
+        ligaDono().then(hud);
         lobby();
         toast('Progresso recuperado');
       }

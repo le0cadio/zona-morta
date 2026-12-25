@@ -178,3 +178,15 @@ test('a pose do deslize desce o corpo e volta ao normal', () => {
   });
   assert.deepEqual(r, [true, true, true]);
 });
+
+test('entrar na arena no meio do deslize para o corpo', () => {
+  assert.equal(
+    cena(() => {
+      inp.crT = true;
+      step(0.05);
+      arena();
+      return P.dz;
+    }),
+    0,
+  );
+});

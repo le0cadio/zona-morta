@@ -2,6 +2,8 @@
 function arena(o = {}) {
   const seed = o.seed ?? newSeed();
   guardaVitoria();
+  recargaDono('arena-' + seed);
+  P.dz = P.dzT = P.dzq = 0;
   run = {
     n: 1,
     arena: 1,

@@ -209,3 +209,26 @@ test('voltar para a mesma fase não enche as poções de novo', async () => {
   });
   assert.deepEqual(r, [2, 2, 10]);
 });
+
+test('fechar o jogo no meio da fase e voltar pelo botão mantém as poções que sobraram', async () => {
+  const { roda } = await comDono();
+  const r = roda(() => {
+    phase(1, false, { seed: 3 });
+    S.pots = 2;
+    store.save();
+    mode = 'title';
+    voltaSessao();
+    return [mode, run.n, S.pots];
+  });
+  assert.deepEqual(r, ['play', 1, 2]);
+});
+
+test('sem a chave conferida, o save da conta de dono também sai sem riqueza', async () => {
+  const { roda } = await comDono(),
+    codigo = roda(() => ((ehDono = false), saveCode())),
+    outro = abre();
+  assert.deepEqual(
+    outro.roda(c => (loadCode(c), [S.silver, S.gold, S.inv.length]), codigo),
+    [0, 0, 2],
+  );
+});

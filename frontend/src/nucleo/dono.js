@@ -46,6 +46,7 @@ async function ligaDono() {
   } catch (e) {}
   ehDono = !!d && S.code === DONO.c && (await abreChave(d));
   if (ehDono) viraDono();
+  else document.body.classList.remove('dono');
   return ehDono;
 }
 const pareceChave = t => /^\s*DONO-[\w-]{40,50}\s*$/.test(t);
@@ -72,7 +73,7 @@ function viraDono() {
 // Poções cheias na ilha e em cada fase nova; no meio da luta elas acabam, como para todos.
 // Fechar o jogo ou cair e voltar para a mesma fase não enche de novo.
 function recargaDono(fase = '') {
-  if (!ehDono) return;
+  if (!ehDono || (!fase && restaurando)) return;
   if (!fase || S.cheio !== fase) S.pots = POTS;
   S.cheio = fase;
 }
