@@ -2,6 +2,10 @@
 
 A versão tem quatro números: `lançamento.mundo.feature.fix`. Cada um sobe quando sai aquele tipo de mudança e zera os que vêm depois. A versão aparece no menu de pausa.
 
+## 0.2.8.0 (25/12/2026)
+
+- Botão de atirar maior, com vão entre as ações, e trocar de arma só nas cartas do centro
+
 ## 0.2.7.2 (25/12/2026)
 
 - O grito dos inimigos não tira mais ninguém do grupo, danças voltam a aparecer, válvulas e Máquina seguem certas na troca de dono, feixe das missões mais visível

@@ -554,10 +554,6 @@ kbd {
   right: var(--rr);
   bottom: calc(152px + var(--b));
 }
-#b-swap {
-  right: var(--rr);
-  bottom: calc(18px + var(--b));
-}
 #stick {
   display: none;
   position: absolute;
@@ -1347,62 +1343,66 @@ body:not(.touch) #tc {
   .touch #stick.run i {
     background: #ffe2a870;
   }
-  /* ações em arco, todas à mesma distância do botão de atirar */
+  /* Atirar é o maior e fica embaixo do polegar. As outras ações ficam em volta, com um vão largo:
+     o toque que cai no vão conta como tiro, nunca como outra ação. Trocar de arma é só nas cartas do centro. */
   .touch #pad {
-    --cx: calc(var(--n) + 80px);
-    --cy: calc(var(--yb) + 80px);
+    --cx: calc(var(--n) + 104px);
+    --cy: calc(var(--yb) + 88px);
   }
   .touch #pad button {
     left: auto;
     top: auto;
-    width: 36px;
-    height: 36px;
-    margin: 0 -18px -18px 0;
+    width: 46px;
+    height: 46px;
+    margin: 0 -23px -23px 0;
     background: #0d303873;
     box-shadow: inset 0 0 0 1px #ffffff29;
     display: grid;
     place-items: center;
   }
+  .touch #pad button::after {
+    inset: -3px;
+    border-radius: 50%;
+  }
   .touch #pad svg {
-    width: 18px;
-    height: 18px;
+    width: 22px;
+    height: 22px;
   }
   .touch #pad #b-fire {
-    width: 72px;
-    height: 72px;
-    margin: 0 -36px -36px 0;
+    width: 92px;
+    height: 92px;
+    margin: 0 -46px -46px 0;
     right: var(--cx);
     bottom: var(--cy);
-    background: #ff6a3d24;
-    box-shadow: inset 0 0 0 1.5px #ffffff57;
-    color: #ffffffb3;
+    background: #ff6a3d2e;
+    box-shadow: inset 0 0 0 2px #ffffff66;
+    color: #ffffffc4;
+  }
+  .touch #pad #b-fire::after {
+    inset: -14px;
   }
   .touch #pad #b-fire svg {
-    width: 30px;
-    height: 30px;
+    width: 38px;
+    height: 38px;
   }
   .touch #pad #b-fire .k {
     stroke: #ffffff30;
   }
-  .touch #b-aim {
-    right: var(--cx);
-    bottom: calc(var(--cy) + 62px);
-  }
   .touch #b-rel {
-    right: calc(var(--cx) - 44px);
-    bottom: calc(var(--cy) + 44px);
+    right: calc(var(--cx) + 84px);
+    bottom: calc(var(--cy) + 46px);
+  }
+  .touch #b-aim {
+    right: calc(var(--cx) + 26px);
+    bottom: calc(var(--cy) + 92px);
   }
   .touch #b-jump {
-    right: calc(var(--cx) - 62px);
-    bottom: var(--cy);
+    right: calc(var(--cx) - 80px);
+    bottom: calc(var(--cy) + 52px);
   }
   .touch #b-crouch {
-    right: calc(var(--cx) - 44px);
-    bottom: calc(var(--cy) - 44px);
-  }
-  .touch #b-swap {
-    right: var(--cx);
-    bottom: calc(var(--cy) - 62px);
+    right: calc(var(--cx) - 76px);
+    bottom: calc(var(--cy) - 58px);
   }
   [data-mode='lobby'].touch #pad button:not(#b-jump),
   .touch.noaim #b-aim,
@@ -1429,17 +1429,17 @@ body:not(.touch) #tc {
     text-align: center;
   }
   .touch #row {
-    gap: var(--g);
+    gap: 10px;
   }
   .touch #slots {
-    gap: 6px;
+    gap: 10px;
     margin: 0;
   }
   .touch #slots button {
     flex: none;
-    width: 44px;
-    height: 30px;
-    border-radius: 8px;
+    width: 54px;
+    height: 38px;
+    border-radius: 9px;
     background: #3a727e80;
   }
   .touch #slots .on {
@@ -1458,8 +1458,8 @@ body:not(.touch) #tc {
     margin-left: 1px;
   }
   .touch #row > button {
-    width: 30px;
-    height: 30px;
+    width: 38px;
+    height: 38px;
     border-radius: 9px;
     background: #0d303899;
   }
@@ -1472,7 +1472,7 @@ body:not(.touch) #tc {
   }
   .touch #use {
     top: auto;
-    bottom: calc(max(8px, var(--sab)) + 58px);
+    bottom: calc(max(8px, var(--sab)) + 66px);
     min-height: 32px;
     padding: 4px 16px;
     font-size: 13px;

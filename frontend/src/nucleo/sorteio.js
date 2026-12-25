@@ -22,4 +22,4 @@ function shuffle(l) {
   }
   return l;
 }
-const VERSAO = '0.2.7.2';
+const VERSAO = '0.2.8.0';

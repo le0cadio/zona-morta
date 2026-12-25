@@ -139,7 +139,6 @@ function pad() {
     ['jump', 'Pular'],
     ['crouch', 'Agachar'],
     ['rel', 'Recarregar'],
-    ['swap', 'Trocar arma'],
   ]
     .map(([k, n]) => `<button id="b-${k}" aria-label="${n}">${svg(k)}</button>`)
     .join('');
@@ -177,7 +176,6 @@ function pad() {
     if (inp.crT) inp.runT = false;
   });
   tapB('rel', reload);
-  tapB('swap', () => swap(P.gi + 1));
   tapB('aim', () => {
     if (S.cam !== 2) inp.aim = !inp.aim;
   });
