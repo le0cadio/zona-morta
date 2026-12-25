@@ -168,7 +168,7 @@ function phase(n, keep, o = {}) {
   }
 }
 // correção fina de fases que as partidas de teste mostraram fora da curva
-const AJUSTE = { 3: 0.8, 8: 0.82, 14: 0.84, 16: 0.86 };
+const AJUSTE = { 3: 0.8, 8: 0.82, 10: 0.86, 14: 0.76, 15: 0.86, 16: 0.86 };
 const ETY = {
   // mundo 2
   zumbi: { hp: 88, sp: 4.1, r: 30, want: 1.2, k: '', rate: 1.2, dmg: 19, sv: 9 },
