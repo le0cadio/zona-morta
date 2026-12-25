@@ -181,7 +181,7 @@ test('no canto da fase 11, parado e cercado, o jogador leva dano', () => {
 test('núcleo: montar larga, e dá para largar com o botão', () => {
   const { roda } = abre();
   const r = roda(() => {
-    phase(9, false, { seed: 3 });
+    phase(16, false, { seed: 3 });
     for (const o of W.objs) if (o.k !== 'nucleo') o.got = o.need;
     pegaNucleo(0);
     largaNucleo();

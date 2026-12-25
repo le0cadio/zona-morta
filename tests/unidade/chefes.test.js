@@ -234,7 +234,7 @@ test('cenário muda com o chefe e alivia depois', () => {
 
 test('rádio: a defesa termina e o sinal cai duas vezes', () => {
   const [quedas, feito] = roda(() => {
-    vazia(3, 5);
+    vazia(4, 5);
     P.inv = 1e9;
     const o = W.objs.find(o => o.k === 'radio'),
       p = o.pts[0];

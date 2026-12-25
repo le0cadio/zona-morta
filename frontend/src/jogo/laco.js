@@ -49,6 +49,7 @@ function step(dt) {
       updWorms(dt);
       updClima(dt);
       updInv(dt);
+      updMissoes(dt);
       if (run?.cena > 0 && (run.cena -= dt) <= 0) comecaQueda();
       updRev(dt);
     }

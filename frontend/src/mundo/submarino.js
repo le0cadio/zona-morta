@@ -7,6 +7,8 @@ function stairs(W, x, z, dx, dz, n, w, col) {
     solid(W, a, 0, b, dx ? 0.62 : w, h, dz ? 0.62 : w);
   }
 }
+const SETOR = ['#d0862f', '#2f9aa0', '#8a5ac0', '#5f9a3c', '#c5475a'],
+  corSala = k => SETOR[Math.floor(k / 3) % SETOR.length];
 function genSub(n, bm) {
   const rooms = 13,
     L = 17,
@@ -18,7 +20,15 @@ function genSub(n, bm) {
     Y = '#c7a13b';
   for (let i = 0; i < hx * 2; i += 2)
     for (let j = 0; j < (rooms * L) / 2; j++)
-      B.box(-hx + 1 + i, -0.1, -hz + j * 2 + 1, 1.95, 0.1, 1.95, (i / 2 + j) % 5 ? bm.ground : bm.ground2);
+      B.box(
+        -hx + 1 + i,
+        -0.1,
+        -hz + j * 2 + 1,
+        1.95,
+        0.1,
+        1.95,
+        (i / 2 + j) % 5 ? bm.ground : corSala(rooms - 1 - Math.floor((j * 2 + 1) / L)),
+      );
   for (const s of [-1, 1]) {
     B.box(s * (hx + 0.2), 0, 0, 0.4, h, hz * 2, bm.wall);
     solid(W, s * (hx + 0.2), 0, 0, 0.4, h, hz * 2 + 1);
@@ -57,6 +67,13 @@ function genSub(n, bm) {
         d.scale.set(0.86, 0.86, 1);
         W.g.add(d);
       }
+    // cada setor tem a sua cor: faixa na parede, pilares da porta e número de bolinhas para se achar
+    for (const s of [-1, 1]) {
+      B.box(s * (hx - 0.06), 3.6, zc, 0.1, 1.1, L - 1.2, corSala(k));
+      B.box(s * (hx - 0.12), 5.1, zc, 0.14, 0.18, L - 1.2, '#f1dc96');
+      for (let u = 0; u <= k % 4; u++)
+        B.add(G.ball, s * (hx - 0.12), 4.15, zc - 1.2 + u * 0.8, 0.14, 0.42, 0.42, '#ffffff');
+    }
     for (const q of [-4, 4]) part(W.g, G.box, glow('#eafcff'), q, h - 0.32, zc, 3, 0.06, 0.4).castShadow = false;
     for (const s of [-1, 1]) {
       for (let u = 0; u < 3; u++)
@@ -79,8 +96,8 @@ function genSub(n, bm) {
       const zb = zc - L / 2,
         ox = rnd(-7, 7);
       wallHole(W, B, 'x', zb, -hx, hx, h, 0.4, bm.wall, ox, 3.2, 0, 3.4);
-      for (const s of [-1, 1]) B.box(ox + s * 1.68, 0, zb, 0.2, 3.4, 0.6, Y);
-      B.box(ox, 3.4, zb, 3.6, 0.2, 0.6, Y);
+      for (const s of [-1, 1]) B.box(ox + s * 1.68, 0, zb, 0.2, 3.4, 0.6, corSala(k + 1));
+      B.box(ox, 3.4, zb, 3.6, 0.2, 0.6, corSala(k + 1));
     }
     if (k > 0 && k < rooms - 1) {
       const s = k % 2 ? 1 : -1,

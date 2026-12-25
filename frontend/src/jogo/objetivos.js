@@ -10,39 +10,53 @@ const OBJ = {
   nucleo: ['Leve 3 núcleos ao farol', 'Pegar núcleo', 'Núcleos'],
   radio: ['Ligue o rádio e defenda', 'Ligar o rádio', 'Rádio'],
 };
-const ETAPAS = ['Explorar', 'Caçar os capitães', 'Defender o rádio'];
-const ETAPAS2 = { fenda: 'Fechar as fendas', guardiao: 'Caçar os guardiões', nucleo: 'Acender o farol' };
 const etapa = () => {
-    const l = (W.objs || []).filter(o => o.got < o.need).map(o => o.e);
+    const l = (W.objs || []).filter(o => o.got < o.need && !o.extra).map(o => o.e);
     return l.length ? Math.min(...l) : 3;
   },
   ativos = () => {
     const e = etapa();
-    return (W.objs || []).filter(o => o.e === e);
+    return (W.objs || []).filter(o => o.e === e && !o.extra);
   };
 const objText = () =>
     ativos()
       .map(o => OBJ[o.k][0].toLowerCase())
       .join(' e '),
-  objsDone = () => (W.objs || []).every(o => o.got >= o.need);
+  objsDone = () => (W.objs || []).every(o => o.extra || o.got >= o.need);
 function makeObjs(n, bm) {
   const K = ['baus', 'pintar', 'sabotar', 'segredo'],
     a = (n + ((n - 1) >> 2)) % 4,
     b = (a + 1 + (n % 3)) % 4;
-  W.objs = [a, b].map(i => makeObj(K[i]));
-  W.objs.forEach(o => (o.e = 0));
-  const c = { k: 'capitao', need: n < 3 ? 1 : 2, got: 0, pts: [], e: 1 };
-  W.objs.push(c);
-  const cs = shuffle(W.spawns.slice()).filter(c => Math.hypot(c[0] - W.start[0], c[1] - W.start[1]) > 30);
-  for (let i = 0; i < c.need; i++) {
-    const q = spot(W, cs[i][0], cs[i][1], 3);
-    spawn('capitao', q[0], q[1], n, bm);
-  }
-  const r = makeObj('radio');
-  r.e = 2;
-  W.objs.push(r);
+  W.objs = [];
+  const ordem = ORDEM1[(n - 1) % ORDEM1.length],
+    cs = shuffle(W.spawns.slice()).filter(
+      c => Math.hypot(c[0] - W.start[0], c[1] - W.start[1]) > 24 && Math.hypot(c[0] - W.boss[0], c[1] - W.boss[1]) > 10,
+    ),
+    lugar = m => i => {
+      const c = cs[(m + i) % cs.length];
+      return spot(W, c[0], c[1], W.kind === 'sub' ? 2 : 3);
+    };
+  let r = null;
+  ordem.forEach((k, e) => {
+    if (k === 'X')
+      for (const q of [a, b]) {
+        const o = makeObj(K[q]);
+        o.e = e;
+        W.objs.push(o);
+      }
+    else if (k === 'capitao') {
+      const c = { k, need: n < 2 ? 1 : 2, got: 0, pts: [], e };
+      W.objs.push(c);
+      for (let i = 0; i < c.need; i++) spawn('capitao', ...lugar(i)(0), n, bm);
+    } else if (k === 'radio') {
+      r = makeObj('radio');
+      r.e = e;
+      W.objs.push(r);
+    } else novaMissao(k, e, lugar(e * 4 + 2), n, bm);
+  });
+  poeCofre(n, bm);
   // proteção em volta do rádio: a defesa não pode ser num descampado
-  if (W.kind !== 'sub') {
+  if (r && W.kind !== 'sub') {
     const { x, z } = r.pts[0];
     const pontos = [W.boss, ...W.spawns, ...W.objs.flatMap(o => o.pts.map(p => [p.x, p.z])), ...(W.tuneis || []).flat()]
       .concat(E.map(e => [e.x, e.z]))
@@ -106,8 +120,10 @@ function makeObj(k) {
       c => Math.hypot(c[0] - W.start[0], c[1] - W.start[1]) > 22 && Math.hypot(c[0] - W.boss[0], c[1] - W.boss[1]) > 10,
     );
     for (let i = 0; i < o.need; i++) {
-      const a = c[i % c.length],
-        q = spot(W, a[0], a[1], sub ? 2.5 : 3.2),
+      const q = longeDasOutras(m => {
+          const a = c[(i + m) % c.length];
+          return spot(W, a[0], a[1], sub ? 2.5 : 3.2);
+        }, 0),
         g = new T3.Group();
       if (k === 'radio') {
         part(g, G.box, '#39474d', 0, 0.5, 0, 1.5, 1, 0.8);
@@ -161,10 +177,14 @@ function objHit(j, i, remote) {
         part(p.g, G.ball, glow(col), -0.7 + q * 0.35, -0.85 - ((q * 7) % 3) * 0.12, 0, 0.2, 0.34, 0.05).castShadow =
           false;
       if (!remote) ct('parede');
-    } else if (o.k === 'nucleo') {
+    } else if (deLevar(o)) {
       W.g.remove(p.g);
       if (P.leva === i) P.leva = null;
       if (!remote) ct('nucleo');
+    } else if (MISSAO[o.k]) fimMissao(o, p, i, remote);
+    else if (o.k === 'fenda') {
+      W.g.remove(p.g);
+      burst(p.x, 0.8, p.z, '#ff4fd8', 24, 5, 0.15);
     } else if (o.k === 'radio') {
       if (!remote) snd.play('win');
     } else {

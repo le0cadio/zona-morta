@@ -141,9 +141,14 @@ function hurtB(b, d, fx) {
   if (!fx) net.cast({ t: 'b', i: W.breaks.indexOf(b) });
   const y = (b.y0 + b.y1) / 2;
   navGrid(W);
-  if (!fx && run && !['gelo', 'ovo', 'hidrante'].includes(b.kind)) ct('quebra');
+  if (!fx && run && !['gelo', 'ovo', 'hidrante', 'missao'].includes(b.kind)) ct('quebra');
   if (b.kind === 'hidrante') {
     jato(b.x, b.z);
+    return;
+  }
+  if (b.kind === 'missao') {
+    snd.noise(0.3, 1200, 0.3);
+    if (b.mis) objHit(b.mis[0], b.mis[1], !!fx);
     return;
   }
   if (b.kind === 'ovo') {

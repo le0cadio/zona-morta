@@ -65,10 +65,10 @@ function findUse() {
       (o, j) =>
         o.e <= etapa() &&
         o.k !== 'fenda' &&
-        !(o.k === 'nucleo' && P.ride != null) &&
-        !(o.k === 'nucleo' && P.leva != null) &&
+        !['circulo', 'tiro', 'carrinho'].includes(verbo(o)) &&
+        !(deLevar(o) && (P.ride != null || P.leva != null)) &&
         o.pts.forEach((p, i) => {
-          if (p.done || (o.k === 'radio' && run.def && !run.def.fa)) return;
+          if (p.done || p.lig || (o.k === 'radio' && run.def && !run.def.fa)) return;
           const d = Math.hypot(p.x - P.x, p.z - P.z);
           if (d < 2.2 && P.y < 1.6)
             c(
@@ -77,14 +77,22 @@ function findUse() {
                 ? { t: 'Girar a antena', hot: 1, f: giraAntena }
                 : {
                     t: OBJ[o.k][1],
-                    f: () => (o.k === 'radio' ? ligaRadio() : o.k === 'nucleo' ? pegaNucleo(i) : objHit(j, i)),
+                    f: () =>
+                      o.k === 'radio'
+                        ? ligaRadio()
+                        : deLevar(o)
+                          ? pegaNucleo(i)
+                          : verbo(o) === 'janela'
+                            ? ligaValvula(j, i)
+                            : objHit(j, i),
                   },
             );
         }),
     );
-    if (P.leva != null) c(8, { t: 'Largar o núcleo', f: largaNucleo });
+    if (P.leva != null)
+      c(8, { t: levando()?.k === 'sobrev' ? 'Largar o sobrevivente' : 'Largar o núcleo', f: largaNucleo });
     if (P.leva != null && W.farol && Math.hypot(W.farol.x - P.x, W.farol.z - P.z) < 3.2)
-      c(-1, { t: 'Acender com o núcleo', hot: 1, f: entregaNucleo });
+      c(-1, { t: levando()?.k === 'sobrev' ? 'Deixar no farol' : 'Acender com o núcleo', hot: 1, f: entregaNucleo });
     (W.worms || []).forEach((w, i) => {
       const d = Math.hypot(w.x - P.x, w.z - P.z);
       if (P.ride == null && !w.ride && podeMontar(w) && (w.stun > 0 || P.cr) && d < (w.tipo ? 4 : 5.5))

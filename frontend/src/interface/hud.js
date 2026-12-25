@@ -78,7 +78,15 @@ function live() {
             run.got < run.need ? (W.inv ? 'Zumbis ' : 'Bots ') + run.got + '/' + run.need : '',
             ...ativos()
               .filter(o => o.got < o.need)
-              .map(o => OBJ[o.k][2] + ' ' + o.got + '/' + o.need),
+              .map(o =>
+                o.co
+                  ? OBJ[o.k][2] +
+                    ' ' +
+                    Math.round((o.s / o.co[o.co.length - 1]) * 100) +
+                    '%' +
+                    (o.anda ? '' : ', parado')
+                  : OBJ[o.k][2] + ' ' + o.got + '/' + o.need + (o.jt > 0 ? ' em ' + Math.ceil(o.jt) + 's' : ''),
+              ),
           ]
             .filter(Boolean)
             .join('  ');
@@ -130,8 +138,9 @@ function live() {
         );
     if (run.mut && !boss) st.push('Evento: ' + EVENTOS[run.mut][0]);
     if (run.modo === 'furtivo') st.push('Alertas: ' + (run.al || 0));
-    if (P.leva != null) st.push('Carregando um núcleo');
-    if (W.fechaT > time - 0.4) st.push('Fechando a fenda: ' + Math.round(W.fecha * 100) + '%');
+    if (P.leva != null) st.push(levando()?.k === 'sobrev' ? 'Carregando um sobrevivente' : 'Carregando um núcleo');
+    if (abertos().some(o => o.extra)) st.push('Opcional: cofre no mapa');
+    if (W.fechaT > time - 0.4) st.push((W.fechaN || 'Fechando') + ': ' + Math.round(W.fecha * 100) + '%');
     if (P.rodeo > 0) st.push('Segure firme: ' + Math.ceil(P.rodeo) + 's');
     else if (P.ride != null) st.push('Montado. Pule para descer');
     for (const w of W.worms || [])
@@ -212,8 +221,8 @@ function map() {
   for (const t of W.tuneis || [])
     for (const p of t) if (Math.hypot(p[0] - P.x, p[1] - P.z) < 14) D(p[0], p[1], 1, '#c9b8ff');
   if (P.leva != null && W.farol) pin(W.farol.x, W.farol.z, '#7dffcf', 2.2);
-  for (const o of ativos())
-    if (o.got < o.need && !(o.k === 'nucleo' && P.leva != null))
+  for (const o of abertos())
+    if (o.got < o.need && !(deLevar(o) && P.leva != null))
       for (const p of o.pts)
         if (!p.done) {
           if (p.hint) {
@@ -222,7 +231,7 @@ function map() {
             x.beginPath();
             x.arc(p.hint[0], p.hint[1], 13, 0, 7);
             x.stroke();
-          } else pin(p.x, p.z, '#c9b8ff', 1.4);
+          } else pin(p.x, p.z, o.extra ? '#ffc72e' : '#c9b8ff', 1.4);
         }
   for (const w of W.worms || []) if (!w.fim) D(w.x, w.z, 1.8, w.ride ? '#5dff9a' : '#ff9a4a');
   if (!boss && !extract) {

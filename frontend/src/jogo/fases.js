@@ -30,6 +30,7 @@ function lobby(pronto) {
 function phase(n, keep, o = {}) {
   if (mundoDe(n) === 1 || S.max > FASES_M) S.mundo = mundoDe(n);
   P.leva = null;
+  P.dores = [];
   const bm = biomeOf(n),
     inv = !!bm.inv,
     seed = o.seed ?? newSeed(),
@@ -365,7 +366,7 @@ function spawn(ty, x, z, n, bm) {
     e.kt = 2.4;
     e.oculto = true;
   }
-  if (bm.inv) {
+  if (bm.inv && CLARO_LONGE.has(bm.id) && !isBoss({ ty })) {
     g.userData.inv = 1;
     g.traverse(m => m.isMesh && m.material === VC && (m.material = VCE));
   }

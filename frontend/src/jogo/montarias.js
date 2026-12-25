@@ -221,7 +221,7 @@ function updMonta(w, i, dt, guest) {
             w.at = 1;
             w.cd = 2.2;
             const r = Math.hypot(F.x - w.x, F.z - w.z);
-            if (r < 3 && Math.abs(a) < 0.75) hitT(F, w, MONTA[w.tipo].d + run.n);
+            if (r < 3 && Math.abs(a) < 0.5) hitT(F, w, MONTA[w.tipo].d + run.n);
           }
         } else {
           w.yaw += clamp(a * 4, -3, 3) * dt;
@@ -516,17 +516,20 @@ function updWorms(dt) {
           }
         } else if (w.m === 'cansa') {
           ty = 0.25;
-          sp = 5.5;
+          sp = 3.4; // cansada: dá para se afastar andando
           w.yaw += clamp(a, -1, 1) * dt * 1.5;
           if (w.mt < 0) {
             w.m = '';
-            w.mt = rnd(3.6, 6) - S.hab * 1.5;
+            w.mt = rnd(4.5, 7) - S.hab * 1.5;
           }
         } else {
           ty = -2.6;
           sp = 9.8;
           w.yaw += clamp(a, -1, 1) * dt * 2.6;
-          if (F && !F.hid && w.mt < 0 && fd < 6 && !fora) {
+          // perto do carrinho ela não ataca: quem escolta não pode sair do lugar
+          const c = carrinho(),
+            guarda = F && c && !c.pts[0].done && Math.hypot(F.x - c.pts[0].x, F.z - c.pts[0].z) < 6.5;
+          if (F && !F.hid && !guarda && w.mt < 0 && fd < 6 && !fora) {
             w.m = 'aviso';
             w.mt = 0.85;
             w.x = F.x + F.vx * 0.55;
@@ -614,8 +617,8 @@ function updWorms(dt) {
       w.ride === '' &&
       !(w.stun > 0)
     ) {
-      w.cd = 2.2;
-      hurtP((Math.hypot(w.x - P.x, w.z - P.z) < 2.6 ? 36 : 22) + run.n * 3, w.x, w.z, 'minhoca');
+      w.cd = 3;
+      hurtP((Math.hypot(w.x - P.x, w.z - P.z) < 2.6 ? 30 : 18) + run.n * 1.5, w.x, w.z, 'minhoca');
       P.vy = 8;
       P.gr = false;
     }

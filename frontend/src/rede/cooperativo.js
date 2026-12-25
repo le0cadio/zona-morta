@@ -856,6 +856,7 @@ const net = (() => {
       f: run.b,
       z: run.pz ? 1 : 0,
       ar: boss?.arm,
+      ca: carrinho()?.s,
       c: (W.casas || []).map((h, i) => (h.fim ? i : -1)).filter(i => i >= 0),
     };
   }
@@ -865,6 +866,14 @@ const net = (() => {
   }
   // deixa a fase igual à do dono do mundo
   function aplica(w) {
+    aplicando = true;
+    try {
+      aplicaJa(w);
+    } finally {
+      aplicando = false;
+    }
+  }
+  function aplicaJa(w) {
     const alive = new Map((Array.isArray(w.e) ? w.e : []).slice(0, 80).map(a => [a[0], a]));
     for (const e of E)
       if (!alive.has(e.id)) e.gone = true;
@@ -891,6 +900,7 @@ const net = (() => {
       });
       W.objs[j].got = num(l[0], 0, W.objs[j].need);
     });
+    if (carrinho() && w.ca != null) poeCarrinho(carrinho(), num(w.ca, 0, 200), 1);
     run.got = num(w.g, 0, 999);
     run.b = w.f ? 1 : 0;
     if (w.x && !extract) openExit();
@@ -1213,6 +1223,9 @@ const net = (() => {
       case 'o':
         objHit(num(d.j, 0, 5) | 0, num(d.i, 0, 9) | 0, true);
         return;
+      case 'vv':
+        ligaValvula(num(d.j, 0, 9) | 0, num(d.i, 0, 9) | 0, true);
+        return;
       case 'b': {
         const b = W.breaks[num(d.i, 0, 999) | 0];
         if (b && !b.dead) hurtB(b, 1e6, 'remoto');
@@ -1264,6 +1277,7 @@ const net = (() => {
         run.got = num(d.g, 0, 999) | 0;
         run.bt = d.bt == null ? null : num(d.bt, 0, 999);
         run.fuga = num(d.fu, 0, 999);
+        if (d.ca != null && carrinho()) carrinho().alvo = num(d.ca, 0, 200);
         if (!run.arena) {
           const p = W.objs?.find(o => o.k === 'radio')?.pts[0];
           const v = num(d.df, -1, 999);
@@ -1332,7 +1346,7 @@ const net = (() => {
         if (W.breaks.length < 600) coluna(pos(d.x), pos(d.z));
         return;
       case 'an':
-        if (aneis.length < 6) anel(pos(d.x), pos(d.z), num(d.d, 0, 400));
+        if (aneis.length < 6) anel(pos(d.x), pos(d.z), num(d.d, 0, 400), culpaDe(d.s) || undefined);
         return;
       case 'pd':
         if (pedras.length < 20) pedra(pos(d.x), pos(d.z), num(d.d, 0, 400));
@@ -1450,6 +1464,7 @@ const net = (() => {
     'come',
     'tiro',
     'frio',
+    'trava',
   ];
   const vec = a =>
     Array.isArray(a) && a.length === 3 && a.every(v => Number.isFinite(v) && Math.abs(v) < 1e3) ? a : null;
@@ -1511,6 +1526,7 @@ const net = (() => {
         g: run.got,
         df: run.def ? Math.ceil(run.def.t) : -1,
         dq: run.def?.fa || 0,
+        ca: carrinho() ? R2(carrinho().s) : undefined,
         bt: run.bt == null ? null : Math.ceil(run.bt),
         fu: Math.ceil(run.fuga || 0),
         ar: boss?.arm || 0,

@@ -599,6 +599,54 @@ def bicho_no_grupo_monta_sem_tempo_e_some_na_terceira(br):
 
 
 @caso
+def missoes_novas_em_grupo(br):
+    pula = "(k=>{for(const q of W.objs){const o=W.objs.find(o=>o.k===k);if(q.e<o.e&&q!==o)q.got=q.need}})"
+    a, b = novo(br, "Ana", "Bruno")
+    for x in (a, b):
+        x.abre()
+    vira_amigo(a, b)
+    grupo(a, b)
+    dono, conv = (a, b) if a.ev("net.isHost()") else (b, a)
+
+    def fase(n, k):
+        for x in (a, b):
+            x.ev("act('lobby')")
+        ate(dono, "mode==='lobby'"), ate(conv, "mode==='lobby'")
+        ate(dono, "net.party()")
+        dono.ev(f"net.propose({n})")
+        ate(conv, "askF", 20)
+        conv.ev("act('asksim')")
+        for x in (a, b):
+            ate(x, f"mode==='play'&&run.n==={n}", 30)
+            x.ev(f"P.inv=1e9;for(const e of E)e.dead=e.dead||0;{pula}('{k}')")
+        assert dono.ev("JSON.stringify(W.objs.map(o=>[o.k,o.pts.map(p=>[p.x,p.z])]))") == conv.ev("JSON.stringify(W.objs.map(o=>[o.k,o.pts.map(p=>[p.x,p.z])]))")
+
+    # escolta: só o convidado fica perto, e os dois veem o carrinho andar
+    fase(6, "escolta")
+    conv.ev("window.siga=setInterval(()=>{const c=carrinho();if(c){P.x=c.pts[0].x;P.z=c.pts[0].z}},5)")
+    ate(dono, "carrinho().s>6", 40)
+    ate(conv, "carrinho().s>5", 10)
+    assert abs(dono.ev("carrinho().s") - conv.ev("carrinho().s")) < 2
+    ate(dono, "carrinho().got===1", 90)
+    ate(conv, "carrinho().got===1", 10)
+    conv.ev("clearInterval(siga)")
+    # válvulas: um abre duas, o outro abre a última
+    fase(13, "valvula")
+    j = "W.objs.findIndex(o=>o.k==='valvula')"
+    dono.ev(f"ligaValvula({j},0);ligaValvula({j},1)")
+    ate(conv, f"W.objs[{j}].pts.filter(p=>p.lig).length===2", 10)
+    conv.ev(f"ligaValvula({j},2)")
+    for x in (a, b):
+        ate(x, f"W.objs[{j}].got===3", 10)
+    # holofote: o tiro de um conta para os dois
+    fase(15, "luz")
+    j = "W.objs.findIndex(o=>o.k==='luz')"
+    conv.ev(f"hurtB(W.objs[{j}].pts[1].b,1e6)")
+    for x in (a, b):
+        ate(x, f"W.objs[{j}].got===1&&W.objs[{j}].pts[1].done", 10)
+
+
+@caso
 def votacao_com_a_conexao_caindo(br):
     a, b = dupla(br, 0)
     dono, conv = (a, b) if a.ev("net.isHost()") else (b, a)

@@ -38,10 +38,10 @@ for (let n = 9; n <= 16; n++)
     assert.equal(normal, false, 'a tinta invertida ficou ligada');
   });
 
-test('missões do mundo 2 ficam em lugar alcançável em 40 mapas', () => {
+test('missões ficam em lugar alcançável em 80 mapas, nos dois mundos', () => {
   const ruins = roda(() => {
     const v = [];
-    for (let n = 9; n <= 16; n++)
+    for (let n = 1; n <= 16; n++)
       for (let s = 0; s < 5; s++) {
         phase(n, false, { seed: s * 7919 + n });
         flow(W, ...W.start);
@@ -51,41 +51,22 @@ test('missões do mundo 2 ficam em lugar alcançável em 40 mapas', () => {
               if (W.nav.d[(((z + W.hz) | 0) + b) * W.nav.nx + ((x + W.hx) | 0) + a] >= 0) return true;
           return false;
         };
-        for (const o of W.objs) for (const p of o.pts) if (!ok(p.x, p.z)) v.push([o.k, n, s]);
-        if (!ok(W.farol.x, W.farol.z)) v.push(['farol', n, s]);
+        for (const o of W.objs)
+          for (const p of o.pts) {
+            if (!ok(p.x, p.z)) v.push([o.k, n, s]);
+            // missões não podem nascer uma em cima da outra
+            for (const u of W.objs)
+              for (const q of u.pts)
+                if (q !== p && !u.extra && !o.extra && Math.hypot(q.x - p.x, q.z - p.z) < 2.4)
+                  v.push(['colado', o.k, u.k, n, s]);
+          }
+        if (W.farol && !ok(W.farol.x, W.farol.z)) v.push(['farol', n, s]);
         if (!ok(...W.boss)) v.push(['chefe', n, s]);
         for (const e of E) if (!ok(e.x, e.z)) v.push([e.ty, n, s]);
       }
     return v;
   });
   assert.deepEqual(ruins, []);
-});
-
-test('as três etapas do mundo 2 vão até o chefe', () => {
-  const r = roda(() => {
-    phase(9, false, { seed: 3 });
-    P.inv = 1e9;
-    const v = [etapa()];
-    for (const p of W.objs[0].pts) {
-      P.x = p.x;
-      P.z = p.z;
-      for (let i = 0; i < 200 && !p.done; i++) {
-        P.x = p.x;
-        P.z = p.z;
-        updInv(0.05);
-      }
-    }
-    v.push(etapa());
-    for (const e of E.filter(e => e.ty === 'guardiao')) hitE(e, 1e6, false, true, false, '');
-    v.push(etapa());
-    for (let i = 0; i < 3; i++) {
-      pegaNucleo(i);
-      entregaNucleo();
-    }
-    v.push(etapa(), W.objs[2].got);
-    return v;
-  });
-  assert.deepEqual(r, [0, 1, 2, 3, 3]);
 });
 
 test('casco protege as costas e abre a frente', () => {

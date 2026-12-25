@@ -102,17 +102,6 @@ const PISTAS = [
 // ---------- missões do mundo 2 ----------
 // Fendas: ficar dentro do círculo até fechar. Enquanto abertas, saem inimigos delas.
 // Núcleos: em vez de defender um lugar, você atravessa o mapa carregando algo que te deixa lento.
-// [fendas, guardiões, núcleos]: em que etapa cada missão entra
-const ORDEM2 = [
-  [0, 1, 2],
-  [1, 0, 2],
-  [2, 0, 1],
-  [0, 2, 1],
-  [1, 2, 0],
-  [2, 1, 0],
-  [1, 0, 2],
-  [0, 2, 1],
-];
 function makeObjs2(n, bm) {
   const longe = shuffle(W.spawns.slice()).filter(
       c => Math.hypot(c[0] - W.start[0], c[1] - W.start[1]) > 20 && Math.hypot(c[0] - W.boss[0], c[1] - W.boss[1]) > 10,
@@ -126,12 +115,23 @@ function makeObjs2(n, bm) {
       const c = longe[i % longe.length];
       return spot(W, c[0], c[1], W.kind === 'sub' ? 2 : 3);
     };
-  // a ordem das etapas muda de fase para fase
-  const [ef, eg, en] = ORDEM2[baseDe(n) - 1];
+  // a ordem das etapas muda de fase para fase, e cada cenário tem uma missão só dele
+  const ordem = ORDEM2[baseDe(n) - 1];
   W.objs = [];
-  const f = novo('fenda', 3, ef);
+  ordem.forEach((k, e) => {
+    if (k === 'fenda') fendas(novo(k, 3, e), lugar);
+    else if (k === 'guardiao') {
+      const cap = novo(k, n % 8 < 3 ? 1 : 2, e);
+      for (let i = 0; i < cap.need; i++) spawn(k, ...lugar(3 + i), n, bm);
+    } else if (k === 'nucleo') nucleos(novo(k, 3, e), lugar);
+    else novaMissao(k, e, i => lugar(i + 5 + e), n, bm);
+  });
+  if (levando()) farol();
+  poeCofre(n, bm);
+}
+function fendas(f, lugar) {
   for (let i = 0; i < 3; i++) {
-    const [x, z] = lugar(i),
+    const [x, z] = longeDasOutras(lugar, i),
       g = new T3.Group(),
       r = new T3.Mesh(G.disc, glow('#1a0626')),
       a = new T3.Mesh(G.torus, glow('#ff4fd8', 0.9)),
@@ -152,14 +152,10 @@ function makeObjs2(n, bm) {
     W.g.add(g);
     f.pts.push({ x, z, y: 0, g, done: false, sel: 0, a, p, nT: 4 + i * 3 });
   }
-  const cap = novo('guardiao', n % 8 < 3 ? 1 : 2, eg);
-  for (let i = 0; i < cap.need; i++) {
-    const [x, z] = lugar(3 + i);
-    spawn('guardiao', x, z, n, bm);
-  }
-  const c = novo('nucleo', 3, en);
+}
+function nucleos(c, lugar) {
   for (let i = 0; i < 3; i++) {
-    const [x, z] = lugar(5 + i),
+    const [x, z] = longeDasOutras(lugar, 8 + i),
       g = new T3.Group();
     part(g, G.cyl, '#3a2c50', 0, 0.2, 0, 1, 0.4, 1);
     part(g, G.rock, glow('#7dffcf'), 0, 1, 0, 0.6, 0.9, 0.6);
@@ -168,6 +164,8 @@ function makeObjs2(n, bm) {
     W.tick.push(t => (g.rotation.y = t * 1.4));
     c.pts.push({ x, z, y: 0, g, done: false });
   }
+}
+function farol() {
   const [fx, fz] = spot(W, W.start[0] + 7, W.start[1] - 5, 2),
     F = new T3.Group();
   part(F, G.cyl, '#3a2c50', 0, 0.3, 0, 2.2, 0.6, 2.2);
@@ -196,8 +194,11 @@ function updInv(dt) {
         W.fdT = time + 0.5;
         snd.tone(300 + p.sel * 500, 320 + p.sel * 520, 0.1, 0.05, 'triangle');
       }
-      W.fecha = dentro ? p.sel : W.fecha;
-      if (dentro) W.fechaT = time;
+      if (dentro) {
+        W.fecha = p.sel;
+        W.fechaT = time;
+        W.fechaN = 'Fechando a fenda';
+      }
       if (p.sel >= 1) {
         objHit(j, i);
         ct('fenda');
@@ -237,26 +238,27 @@ function updInv(dt) {
       }
     }
   }
-  if (P.leva != null && (P.down || !ativos().some(o => o.k === 'nucleo'))) largaNucleo();
+  if (P.leva != null && (P.down || !ativos().some(deLevar))) largaNucleo();
 }
 function pegaNucleo(i) {
-  const o = W.objs.find(o => o.k === 'nucleo');
+  const o = levando(),
+    gente = o.k === 'sobrev';
   P.leva = i;
   o.pts[i].g.visible = false;
   snd.play('item');
-  toast('Núcleo na mão');
+  toast(gente ? 'Sobrevivente nas costas' : 'Núcleo na mão');
   tip('Leve até o farol. Você não consegue correr.');
 }
 function largaNucleo() {
-  const p = W.objs?.find(o => o.k === 'nucleo')?.pts[P.leva];
+  const p = levando()?.pts[P.leva];
   if (p && !p.done) p.g.visible = true;
   P.leva = null;
 }
 function entregaNucleo() {
-  const j = W.objs.findIndex(o => o.k === 'nucleo'),
+  const o = levando(),
     i = P.leva;
   P.leva = null;
-  objHit(j, i);
-  W.farol.luz.scale.setScalar(1 + W.objs[j].got * 0.5);
+  objHit(W.objs.indexOf(o), i);
+  W.farol.luz.scale.setScalar(1 + o.got * 0.5);
   burst(W.farol.x, 4.4, W.farol.z, '#7dffcf', 26, 6, 0.18);
 }

@@ -7,6 +7,7 @@ const MARCA = {
   forte: ['Capitão ou guardião', '#ffc72e', 'estrela'],
   objetivo: ['Objetivo', '#d9b3ff', 'losango'],
   area: ['Procure por aqui', '#d9b3ff', 'area'],
+  cofre: ['Cofre, opcional', '#ffe08a', 'losango'],
   farol: ['Farol', '#7dffcf', 'anel'],
   bau: ['Baú', '#ffc72e', 'quadrado'],
   o2: ['Oxigênio', '#48d6ea', 'bola'],
@@ -29,9 +30,10 @@ function itensMapa() {
   for (const o of W.o2s || []) if (!o.used) p('o2', o.x, o.z);
   for (const w of W.worms || []) if (!w.fim) p('bicho', w.x, w.z);
   if (W.farol) p('farol', W.farol.x, W.farol.z);
-  for (const o of ativos())
-    if (o.got < o.need && !(o.k === 'nucleo' && P.leva != null))
-      for (const q of o.pts) if (!q.done) q.hint ? p('area', q.hint[0], q.hint[1], 13) : p('objetivo', q.x, q.z);
+  for (const o of abertos())
+    if (o.got < o.need && !(deLevar(o) && P.leva != null))
+      for (const q of o.pts)
+        if (!q.done) q.hint ? p('area', q.hint[0], q.hint[1], 13) : p(o.extra ? 'cofre' : 'objetivo', q.x, q.z);
   if (extract) p('saida', extract.x, extract.z);
   return L;
 }

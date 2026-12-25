@@ -45,3 +45,7 @@ A ordem importa só para o que roda durante a carga (constantes e classes). Arqu
 **Chefes por golpes.** `jogo/titas.js` descreve cada chefe em `TITAS`: golpes, fraqueza e esferas de acerto. O corpo entra em `CORPOS`. Estado novo de chefe precisa entrar também na lista `KS` de `rede/cooperativo.js`, sempre no fim.
 
 **Troca.** Em `interface/troca.js`, um dos lados é o líder e só ele fecha a troca. Quem confirma fica travado até a resposta, para nenhum item sumir nem duplicar.
+
+**Missões.** `jogo/missoes.js` descreve cada missão em `MISSAO` pelo jeito de jogar: usar, círculo, tiro, levar, janela de tempo ou carrinho. O modelo entra em `MODELO`, o texto em `OBJ` e a ordem das etapas em `ORDEM1` e `ORDEM2`. Missão com `extra` é opcional e não trava a fase.
+
+**Origem do dano.** `hurtP` e `hitT` sempre recebem quem causou. A tela de queda usa `CULPA`, em `jogo/culpa.js`, para dizer quem derrubou e o que fazer diferente.

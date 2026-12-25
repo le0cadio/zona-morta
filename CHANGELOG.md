@@ -2,6 +2,10 @@
 
 A versão tem quatro números: `lançamento.mundo.feature.fix`. Cada um sobe quando sai aquele tipo de mudança e zera os que vêm depois. A versão aparece no menu de pausa.
 
+## 0.2.6.0 (25/12/2026)
+
+- Missões novas: soltar reféns, plantar cargas e escoltar um carrinho no mundo 1, e uma missão própria em cada cenário do mundo 2. A ordem das etapas muda, há um cofre opcional em cada fase, patrulhas acabam com o tempo morto e cada setor do submarino tem a sua cor. A minhoca não ataca quem está escoltando
+
 ## 0.2.5.2 (25/12/2026)
 
 - Cavaleiro trava a direção antes de investir: faixa laranja enquanto mira, vermelha quando travou, e ele passa exatamente por ela. Dicas da tela de queda conferidas uma a uma, dano do Verme com nome e chefes do mundo 2 com a cor original
