@@ -2,6 +2,10 @@
 
 A versão tem quatro números: `lançamento.mundo.feature.fix`. Cada um sobe quando sai aquele tipo de mudança e zera os que vêm depois. A versão aparece no menu de pausa.
 
+## 0.2.1.2 (24/12/2026)
+
+- Amigos e grupo refeitos: pedido chega mesmo com o outro fora do ar, pergunta sem resposta não vira recusa, recarregar não trava o código, queda curta não desfaz o grupo e funciona em mais tipos de rede
+
 ## 0.2.1.1 (24/12/2026)
 
 - Setas certas com o amigo colado e com a câmera inclinada, sem empilhar nem tampar a mira, e com a mesma cor em todos os aparelhos

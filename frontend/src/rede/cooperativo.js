@@ -7,12 +7,11 @@
 const net = (() => {
   const PREFIX = 'zona-morta-v1-',
     MAX = 4,
-    SILENT = 9000;
+    SILENT = 12000;
   const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }] };
   const links = new Map(); // código -> conexão com amigo confirmado
   const others = new Map(); // código -> jogador do grupo, já no formato que a IA entende
   const pending = new Map(); // pedidos de amizade recebidos
-  const waiting = new Map(); // pedidos de amizade enviados
   let peer = null,
     state = 'off',
     host = null,
@@ -61,75 +60,266 @@ const net = (() => {
   const inParty = () => !!host && others.size > 0;
   const refresh = () => {
     if (ui === 'amigos') amigos();
+    marcaPedidos(pending.size);
   };
+  const fala = (code, m) => raw(links.get(code), m);
 
-  // ---------- conexão ----------
-  function start() {
-    if (peer || typeof Peer === 'undefined') {
-      if (!peer) state = 'erro';
-      return;
+  // ---------- conexão com o serviço de encontro ----------
+  // Regra geral: nada depende de uma tentativa só. Tudo que falha é tentado de novo até dar certo ou a pessoa desistir.
+  let quer = false, // a pessoa quer estar online
+    tentaEm = 0,
+    falhas = 0,
+    ligouEm = 0,
+    voltaN = 0;
+  const aba = random(8);
+  // A senha do aparelho prova ao serviço que o código é seu. Sem ela, recarregar a página dava "código em uso".
+  function senha() {
+    try {
+      let t = localStorage.getItem('zona-morta-aparelho');
+      if (!t) localStorage.setItem('zona-morta-aparelho', (t = random(24)));
+      return t;
+    } catch (e) {
+      return random(24);
     }
+  }
+  const agenda = (ms = Math.min(15000, 800 * 2 ** falhas++) + Math.random() * 400) => (tentaEm = Date.now() + ms);
+  function start() {
+    quer = true;
     if (!okCode(S.code)) {
       S.code = random(6);
       store.save();
     }
-    state = 'conectando';
-    const o = Object.assign({ debug: 0, config: ICE }, window.ZM_PEER || {});
+    if (!peer) liga();
+  }
+  function liga() {
+    if (peer || !quer) return;
+    if (typeof Peer === 'undefined') {
+      state = 'erro';
+      return;
+    }
+    if (state !== 'duplicado') state = 'conectando';
+    ligouEm = Date.now();
+    canal?.postMessage({ aba });
+    // STUN descobre o endereço; os servidores de passagem que vêm com a biblioteca atendem 4G e redes fechadas
+    const passagem = window.peerjs?.util?.defaultConfig?.iceServers || [],
+      o = Object.assign(
+        {
+          debug: 0,
+          token: senha(),
+          config: { iceServers: [...ICE.iceServers, ...passagem], sdpSemantics: 'unified-plan' },
+        },
+        window.ZM_PEER || {},
+      );
     const p = (peer = new Peer(PREFIX + S.code, o));
     p.on('open', () => {
       state = 'on';
+      falhas = 0;
+      tentaEm = 0;
       dialT = 0;
+      voltaN = 0;
       refresh();
+      pulso();
     });
     p.on('connection', c => wire(c, false));
     p.on('disconnected', () => {
       if (peer !== p || p.destroyed) return;
-      state = 'conectando';
-      setTimeout(() => {
-        if (peer === p && !p.destroyed && p.disconnected) p.reconnect();
-      }, 3000);
+      if (state !== 'duplicado') state = 'conectando';
+      agenda();
+      refresh();
+    });
+    p.on('close', () => {
+      if (peer !== p) return;
+      peer = null;
+      if (state === 'on') state = 'conectando';
+      agenda();
+      refresh();
     });
     p.on('error', e => {
+      if (peer !== p) return;
       if (e.type === 'peer-unavailable') {
         const c = String(e.message).slice(-6);
-        if (waiting.has(c)) {
-          waiting.delete(c);
-          tip('Esse código não está online agora. Peça para abrir o jogo.');
-        }
-        refresh();
-        return;
-      }
-      if (e.type === 'unavailable-id') {
+        solta(c);
+        alcance.set(c, 'fora');
+      } else if (e.type === 'unavailable-id') {
         state = 'duplicado';
-        p.destroy();
-        if (peer === p) peer = null;
-      } else if (['browser-incompatible', 'server-error', 'socket-error', 'network'].includes(e.type)) {
+        falhas = Math.max(falhas, 2);
+        agenda();
+      } else if (e.type === 'browser-incompatible') {
         state = 'erro';
-        if (p.destroyed && peer === p) peer = null;
-      }
+        quer = false;
+      } else agenda();
       refresh();
     });
   }
-  const dial = c => {
-    if (peer?.open) wire(peer.connect(PREFIX + c, { reliable: true, serialization: 'json' }), true, c);
-  };
+  // o mesmo jogo aberto em duas abas: vale a última que a pessoa olhou
+  const canal = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('zona-morta');
+  if (canal)
+    canal.onmessage = m => {
+      if (!m.data || m.data.aba === aba || !quer) return;
+      const p = peer;
+      quer = false;
+      peer = null;
+      state = 'outra';
+      p?.destroy();
+      refresh();
+    };
+
+  // ---------- ligação com cada amigo ----------
+  const todas = new Set(), // toda conexão aberta, confirmada ou não
+    discando = new Map(), // código -> { t, L }
+    alcance = new Map(), // código -> 'fora' | 'bloqueado' | 'refazer'
+    aceitos = new Set(), // aceitei, mas a pessoa saiu antes de saber
+    recusei = new Map(),
+    convites = new Map(); // código -> hora em que chamei
+  const pediu = c => !!S.pedidos?.[c];
+  function solta(c) {
+    const d = discando.get(c);
+    discando.delete(c);
+    if (d?.L && !d.L.ok) d.L.c.close();
+  }
+  function dial(c) {
+    if (!peer?.open || links.has(c) || c === me()) return;
+    const now = Date.now(),
+      d = discando.get(c);
+    if (d) {
+      if (d.L?.c.open || now - d.t < 14000) return;
+      // o serviço achou a pessoa, mas os aparelhos não conseguiram se falar
+      if (alcance.get(c) !== 'refazer') alcance.set(c, 'bloqueado');
+      solta(c);
+    }
+    const con = peer.connect(PREFIX + c, { reliable: true, serialization: 'json' });
+    if (con) discando.set(c, { t: now, L: wire(con, true, c) });
+  }
+  // liga para quem falta. O código menor liga sempre; o maior ajuda de vez em quando, para nenhum depender do outro
+  function procura() {
+    const n = voltaN++;
+    for (const c of Object.keys(S.pedidos || {})) if (!links.has(c)) dial(c);
+    for (const f of S.friends) {
+      if (links.has(f.c)) continue;
+      const caiu = others.get(f.c)?.queda;
+      if (caiu || n === 0 || (n % 3 === 0 ? me() > f.c : me() < f.c) || alcance.get(f.c) === 'bloqueado') dial(f.c);
+    }
+    for (const c of aceitos) if (!links.has(c)) dial(c);
+  }
+  // roda a cada segundo, mesmo com o jogo parado ou a aba escondida
+  function pulso() {
+    const now = Date.now();
+    if (peer?.destroyed) peer = null;
+    if (quer && !(peer?.open && state === 'on')) {
+      // travou sem avisar: recomeça sem derrubar quem já está conectado
+      if (!tentaEm && now - ligouEm > 12000) agenda(0);
+      if (tentaEm && now >= tentaEm) {
+        tentaEm = 0;
+        ligouEm = now;
+        if (!peer) liga();
+        else
+          try {
+            if (!peer.disconnected) peer.disconnect();
+            tentaEm = 0;
+            peer.reconnect();
+          } catch (e) {
+            if (!links.size) {
+              peer?.destroy();
+              peer = null;
+            }
+            agenda();
+          }
+      }
+    }
+    if ((beatT -= 1) <= 0) {
+      beatT = 2;
+      for (const L of [...todas]) {
+        raw(L, { t: 'pi' });
+        if (now - L.seen > SILENT) {
+          drop(L);
+          L.c.close();
+        }
+      }
+    }
+    if (vote?.until && now > vote.until) cancel('O grupo');
+    if (peer?.open && (dialT -= 1) <= 0) {
+      dialT = 4;
+      procura();
+    }
+    // quem caiu do grupo tem um tempo para voltar
+    for (const p of [...others.values()])
+      if (p.queda && now - p.queda > (p.code === host && mode === 'play' ? 25000 : 60000))
+        gone(p.code, 'perdeu a conexão');
+    if (isHost() && !others.size && now - abriu > 10000) host = null;
+    for (const c in S.pedidos || {}) if (now - S.pedidos[c] > 7 * 864e5) delete S.pedidos[c];
+  }
+  let abriu = 0;
+  setInterval(pulso, 1000);
+  // voltou do segundo plano ou a internet voltou: não espera o próximo ciclo
+  let escondeu = 0;
+  function acordou() {
+    const fora = escondeu ? Date.now() - escondeu : 0;
+    escondeu = 0;
+    if (state === 'outra') quer = true;
+    if (!quer) return;
+    for (const L of todas) L.seen = Date.now();
+    falhas = 0;
+    dialT = 0;
+    if (!peer) agenda(0);
+    else if (!peer.open || fora > 15000) {
+      // o celular corta a conexão com o serviço sem avisar; os amigos já ligados continuam
+      try {
+        if (!peer.disconnected && !peer.destroyed) peer.disconnect();
+      } catch (e) {}
+      agenda(0);
+    }
+    pulso();
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) escondeu = Date.now();
+    else acordou();
+  });
+  addEventListener('online', acordou);
+  addEventListener('pageshow', e => e.persisted && acordou());
+  // fechou ou recarregou: avisa, para ninguém ficar esperando
+  addEventListener('pagehide', () => {
+    for (const L of todas) raw(L, { t: 'tc' });
+    peer?.destroy();
+    peer = null;
+  });
 
   function wire(c, out, target) {
     if (!c) return;
-    if (!out && links.size + pending.size > 12) return c.close();
-    const L = { c, code: null, nonce: random(12), ok: false, seen: Date.now(), out, target };
-    const hello = () => raw(L, { t: 'hi', c: me(), n: S.name, x: L.nonce, v: VERSAO });
+    if (!out && todas.size > 40) return c.close();
+    const L = { c, code: null, nonce: random(12), ok: false, seen: Date.now(), out, target, fila: Promise.resolve() };
+    const hello = () => {
+      L.seen = Date.now();
+      todas.add(L);
+      raw(L, { t: 'hi', c: me(), n: S.name, x: L.nonce, v: VERSAO });
+    };
     c.on('open', hello);
     c.on('data', d => {
       if (!d || typeof d !== 'object' || typeof d.t !== 'string') return;
       L.seen = Date.now();
-      Promise.resolve(L.ok ? game(L, d) : greet(L, d)).catch(() => {});
+      if (d.t === 'pi') return;
+      if (d.t === 'tc') {
+        const code = L.code;
+        drop(L);
+        if (others.has(code)) gone(code, 'saiu do jogo');
+        return L.c.close();
+      }
+      if (L.ok && !L.conf) return game(L, d);
+      // enquanto confere a identidade, uma mensagem espera a outra: nenhuma se perde nem passa na frente
+      L.conf = (L.conf || 0) + 1;
+      L.fila = L.fila
+        .then(() => (L.ok ? game(L, d) : greet(L, d)))
+        .catch(() => {})
+        .then(() => L.conf--);
     });
     c.on('close', () => drop(L));
-    c.on('error', () => drop(L));
+    c.on('error', () => {
+      if (!L.ok && target && alcance.get(target) !== 'fora') alcance.set(target, 'bloqueado');
+      drop(L);
+    });
     setTimeout(() => {
-      if (!L.ok && !pending.has(L.code) && !waiting.has(L.code || target)) c.close();
+      if (!L.ok && !pending.has(L.code) && !pediu(L.code || target)) c.close();
     }, 20000);
+    return L;
   }
   const raw = (L, m) => {
     if (L?.c.open)
@@ -140,89 +330,214 @@ const net = (() => {
       }
   };
 
+  // ---------- apresentação e amizade ----------
+  // hi: quem sou. au: prova de que somos amigos. add: quero ser. yes/ok: aceito e recebido. no: não.
+  // nf: não tenho você na lista. kx: a prova não bate. Nos dois casos basta adicionar de novo.
   async function greet(L, d) {
+    const code = L.code;
     if (d.t === 'hi') {
-      if (L.code || !okCode(d.c) || d.c === me() || (L.out && L.target !== d.c)) return L.c.close();
+      if (code || !okCode(d.c) || d.c === me() || (L.out && L.target !== d.c)) return L.c.close();
       L.code = d.c;
       L.name = cleanName(d.n);
       L.ver = String(d.v || '').slice(0, 20);
       L.their = String(d.x).slice(0, 24);
+      if (alcance.get(d.c) !== 'refazer') alcance.delete(d.c);
       const f = friend(d.c);
       if (f) raw(L, { t: 'au', h: await proof(f.k, L.their, me()) });
-      else if (waiting.has(d.c)) raw(L, { t: 'add' });
-    } else if (d.t === 'au' && L.code) {
-      const f = friend(L.code);
-      if (f && d.h === (await proof(f.k, L.nonce, L.code))) accept(L, f);
-      else if (f) L.c.close();
-    } else if (d.t === 'add' && L.code && !friend(L.code) && pending.size < 8) {
-      pending.set(L.code, L);
-      snd.play('item');
-      refresh();
-      if (mode === 'lobby')
-        ask(
-          `${L.name} quer ser seu amigo`,
-          () => reply(L.code, true),
-          () => reply(L.code, false),
-          30,
-        );
-    } else if (d.t === 'yes' && waiting.has(L.code) && typeof d.k === 'string' && d.k.length === 32) {
-      waiting.delete(L.code);
-      const f = befriend(L.code, L.name, d.k);
-      accept(L, f);
-      tip(L.name + ' agora é seu amigo');
-    } else if (d.t === 'no' && waiting.has(L.code)) {
-      waiting.delete(L.code);
-      tip('Pedido recusado');
-      L.c.close();
-      refresh();
+      else if (!pediu(d.c)) raw(L, { t: 'nf' });
+      if (pediu(d.c)) raw(L, { t: 'add' });
+      return;
+    }
+    if (!code) return;
+    const f = friend(code);
+    switch (d.t) {
+      case 'au':
+        if (!f) return;
+        if (d.h === (await proof(f.k, L.nonce, code))) {
+          delete f.novo; // a prova mostra que a chave chegou
+          accept(L, f);
+        } else {
+          raw(L, { t: 'kx' });
+          alcance.set(code, 'refazer');
+          refresh();
+        }
+        return;
+      case 'nf':
+      case 'kx':
+        // se a pessoa ainda não recebeu o meu sim, ela pede de novo e recebe
+        if (f && !f.novo) alcance.set(code, 'refazer');
+        refresh();
+        return;
+      case 'add': {
+        if (Date.now() - (recusei.get(code) || 0) < 6e5) return raw(L, { t: 'no' });
+        if (f?.novo && Date.now() - f.novo < 7 * 864e5) return aceita(L, f.k);
+        if (aceitos.has(code)) return aceita(L);
+        // os dois pediram ao mesmo tempo: já é um sim. O código menor cria a chave
+        if (pediu(code)) {
+          if (me() < code) aceita(L);
+          return;
+        }
+        const novo = !pending.has(code);
+        pending.set(code, { n: L.name, L });
+        refresh();
+        if (!novo) return;
+        snd.play('item');
+        if (mode === 'lobby')
+          ask(
+            `${L.name} quer ser seu amigo`,
+            () => reply(code, true),
+            () => reply(code, false),
+            30,
+            { tipo: 'amigo' + code, fim: () => tip('O pedido de ' + L.name + ' ficou em Amigos') },
+          );
+        else tip(L.name + ' quer ser seu amigo. Veja em Amigos, na ilha.');
+        return;
+      }
+      case 'yes':
+        // o mesmo sim por uma segunda ligação: vale, é a mesma chave
+        if (f && f.k === d.k) {
+          raw(L, { t: 'ok' });
+          return accept(L, f);
+        }
+        if (!pediu(code) || typeof d.k !== 'string' || d.k.length !== 32) return;
+        tiraPedido(code);
+        raw(L, { t: 'ok' });
+        accept(L, befriend(code, L.name, d.k));
+        toast(L.name + ' agora é seu amigo');
+        return;
+      case 'no':
+        if (!pediu(code)) return;
+        tiraPedido(code);
+        tip(L.name + ' recusou o pedido');
+        L.c.close();
+        refresh();
     }
   }
-  function befriend(c, n, k) {
+  function tiraPedido(c) {
+    delete S.pedidos[c];
+    store.save();
+  }
+  function befriend(c, n, k, novo) {
     S.friends = S.friends.filter(f => f.c !== c);
     const f = { c, n, k };
+    if (novo) f.novo = Date.now(); // até a pessoa confirmar que recebeu a chave
     S.friends.push(f);
     if (S.friends.length > 40) S.friends.shift();
+    alcance.delete(c);
     store.save();
     return f;
   }
-  function reply(code, yes) {
-    const L = pending.get(code);
-    if (!L) return;
+  function aceita(L, chave) {
+    const code = L.code,
+      k = chave || random(32);
     pending.delete(code);
+    aceitos.delete(code);
+    hideAsk('amigo' + code);
+    if (pediu(code)) tiraPedido(code);
+    raw(L, { t: 'yes', k });
+    accept(L, befriend(code, L.name, k, true));
+    toast(L.name + ' agora é seu amigo');
+  }
+  function reply(code, yes) {
+    const q = pending.get(code);
+    if (!q) return;
+    pending.delete(code);
+    hideAsk('amigo' + code); // respondeu pela lista: a pergunta na tela sai
     if (yes) {
-      const k = random(32);
-      raw(L, { t: 'yes', k });
-      accept(L, befriend(code, L.name, k));
-      tip(L.name + ' agora é seu amigo');
+      if (q.L?.c.open) aceita(q.L);
+      else {
+        // a pessoa saiu: o sim fica guardado e chega quando ela voltar
+        aceitos.add(code);
+        dial(code);
+        tip('Aceito. Vocês viram amigos assim que ' + q.n + ' abrir o jogo.');
+      }
     } else {
-      raw(L, { t: 'no' });
-      setTimeout(() => L.c.close(), 300);
+      recusei.set(code, Date.now());
+      raw(q.L, { t: 'no' });
+      setTimeout(() => q.L?.c.close(), 400);
     }
     refresh();
   }
   function accept(L, f) {
     const old = links.get(L.code);
-    if (old && old !== L) old.c.close();
+    if (old && old !== L) {
+      // duas ligações ao mesmo tempo: os dois lados precisam ficar com a mesma, a de quem tem o código menor
+      const dono = l => (l.out ? me() : L.code),
+        menor = me() < L.code ? me() : L.code;
+      if (dono(L) !== dono(old) && dono(old) === menor && old.c.open && Date.now() - old.seen < 5000)
+        return L.c.close();
+    }
     L.ok = true;
     links.set(L.code, L);
-    if (L.name && f.n !== L.name) {
-      f.n = L.name;
-      store.save();
-    }
+    discando.delete(L.code);
+    alcance.delete(L.code);
+    if (old && old !== L) old.c.close();
+    if (L.name && f.n !== L.name) f.n = L.name;
+    store.save();
     raw(L, quemSou()); // pode ter mudado de roupa enquanto conectava
+    raw(L, { t: 'gr', h: host || '', s: run?.coop ? run.seed : 0 });
     if (L.ver !== VERSAO) {
-      tip(L.name + ' está com outra versão. Fechem e abram o jogo os dois.');
+      tip(L.name + ' está com outra versão. O jogo se atualiza sozinho na ilha.');
       window.upd?.checar();
     }
     refresh();
   }
   function drop(L) {
+    todas.delete(L);
+    if (discando.get(L.code || L.target)?.L === L) discando.delete(L.code || L.target);
     if (links.get(L.code) === L) {
       links.delete(L.code);
-      if (host && (host === L.code || others.has(L.code))) gone(L.code, 'saiu do grupo');
+      const p = others.get(L.code);
+      if (host && p && !p.queda) {
+        // caiu: segura o lugar e tenta religar já
+        p.queda = Date.now();
+        if (p.ch) p.ch.visible = false;
+        tip(
+          L.code === host
+            ? 'Conexão perdida. Tentando voltar ao grupo.'
+            : p.name + ' perdeu a conexão. Esperando voltar.',
+        );
+        dialT = 0;
+      }
     }
-    if (pending.get(L.code) === L) pending.delete(L.code);
+    const q = pending.get(L.code);
+    if (q?.L === L) q.L = null; // o pedido continua na lista
     refresh();
+  }
+  // os dois comparam em que grupo acham que estão, para nenhum ficar preso em um grupo que acabou
+  function confereGrupo(L, d) {
+    const from = L.code,
+      p = others.get(from);
+    if (host === from) {
+      if (d.h !== from) return gone(from, 'fechou o mundo');
+      if (p) p.queda = 0;
+      return;
+    }
+    if (!isHost()) return;
+    if (d.h === me() && p) {
+      const voltou = p.queda;
+      p.queda = 0;
+      if (!voltou) return;
+      raw(L, { t: 'sy', r: roster(), w: late(), m: mode });
+      feed(p.name + ' voltou', '#9be36a');
+    } else if (d.h === me()) raw(L, { t: 'end' });
+    else if (p) gone(from, 'saiu do grupo');
+  }
+  function sincroniza(d) {
+    for (const p of (Array.isArray(d.r) ? d.r : []).slice(0, MAX))
+      if (okCode(p.c) && p.c !== me()) others.has(p.c) ? vesteOutro(p.c, p.n, p.l) : add(p.c, p.n, p.l);
+    tip('De volta ao grupo');
+    if (d.w && mode === 'play' && run?.seed === d.w.s) {
+      run.coop = true;
+      aplica(d.w);
+    } else if (d.w && Number.isFinite(+d.w.n)) {
+      if (mode === 'play' && run && !run.arena) bank(1);
+      enter(d.w);
+    } else if (d.m === 'end' && mode === 'play' && run?.coop) win(true);
+    else if (d.m === 'lobby' && mode === 'play' && run?.coop) {
+      bank(1);
+      lobby();
+    }
   }
 
   // ---------- grupo ----------
@@ -250,6 +565,7 @@ const net = (() => {
       sw: 0,
       n: null,
       ch: null,
+      queda: 0,
     };
     others.set(code, p);
     return p;
@@ -333,7 +649,7 @@ const net = (() => {
     others.clear();
     host = null;
     vote = null;
-    hideAsk();
+    hideAsk('voto');
     refresh();
   }
   function leave() {
@@ -348,26 +664,35 @@ const net = (() => {
     { c: me(), n: S.name, l: S.look },
     ...[...others.values()].map(p => ({ c: p.code, n: p.name, l: p.look })),
   ];
+  // versões diferentes geram mapas diferentes: melhor avisar do que jogar torto
+  function outraVersao(L) {
+    if (L.ver === VERSAO) return false;
+    tip(L.name + ' está com outra versão do jogo. Feche e abra nos dois aparelhos.');
+    window.upd?.checar();
+    return true;
+  }
   function invite(code) {
     const L = links.get(code);
     if (!L) return;
     if (host && !isHost()) return tip('Só o dono do mundo pode chamar');
     if (others.size >= MAX - 1) return tip('O grupo já tem 4 jogadores');
+    if (outraVersao(L)) return;
     raw(L, { t: 'inv' });
-    L.inv = Date.now();
+    convites.set(code, Date.now());
     tip('Convite enviado para ' + friend(code).n);
   }
   function visit(code) {
     const L = links.get(code);
     if (!L) return;
     if (host) return tip('Saia do grupo atual primeiro');
+    if (outraVersao(L)) return;
     raw(L, { t: 'ask' });
-    L.asked = Date.now();
     tip('Pedido enviado para ' + friend(code).n);
   }
   function welcome(code) {
     if (others.size >= MAX - 1 || (host && !isHost())) return raw(links.get(code), { t: 'full' });
     host = me();
+    abriu = Date.now();
     raw(links.get(code), { t: 'wel', r: roster(), w: late() });
   }
 
@@ -401,11 +726,12 @@ const net = (() => {
       () => f(true),
       () => f(false),
       24,
+      { tipo: 'voto' },
     );
   function cancel(name) {
     if (!vote) return;
     vote = null;
-    hideAsk();
+    hideAsk('voto');
     for (const c of others.keys()) raw(links.get(c), { t: 'novo', n: name });
     tip(name + ' não aceitou');
   }
@@ -413,7 +739,7 @@ const net = (() => {
     if (!vote || ![me(), ...others.keys()].every(c => vote.yes.has(c))) return;
     const m = { t: 'go', n: vote.n, s: newSeed(), k: vote.keep ? 1 : 0, p: others.size + 1 };
     vote = null;
-    hideAsk();
+    hideAsk('voto');
     for (const c of others.keys()) raw(links.get(c), m);
     begin(m);
   }
@@ -443,6 +769,10 @@ const net = (() => {
   }
   function enter(w) {
     begin({ n: w.n, s: w.s, p: w.p, k: 0 });
+    aplica(w);
+  }
+  // deixa a fase igual à do dono do mundo
+  function aplica(w) {
     const alive = new Map((Array.isArray(w.e) ? w.e : []).slice(0, 80).map(a => [a[0], a]));
     for (const e of E)
       if (!alive.has(e.id)) e.gone = true;
@@ -469,7 +799,7 @@ const net = (() => {
     });
     run.got = num(w.g, 0, 999);
     run.b = w.f ? 1 : 0;
-    if (w.x) openExit();
+    if (w.x && !extract) openExit();
     if (w.z) pausaDe('O grupo');
   }
   function born(d) {
@@ -493,20 +823,22 @@ const net = (() => {
       case 'pi':
         return;
       case 'inv':
-        if (!host && mode !== 'end')
-          ask(
-            `${friend(from).n} chamou você para o mundo dele`,
-            () => raw(L, { t: 'join' }),
-            () => raw(L, { t: 'nay' }),
-            25,
-          );
+        if (host === from) return;
+        if (host) return raw(L, { t: 'oc' });
+        ask(
+          `${friend(from).n} chamou você para o mundo dele`,
+          () => (links.has(from) ? fala(from, { t: 'join' }) : tip('A conexão caiu. Peça para chamar de novo.')),
+          () => fala(from, { t: 'nay' }),
+          25,
+        );
         return;
       case 'ask':
-        if (!host || isHost())
+        if (host && !isHost()) return raw(L, { t: 'oc' });
+        else
           ask(
             `${friend(from).n} quer entrar no seu mundo`,
             () => welcome(from),
-            () => raw(L, { t: 'nay' }),
+            () => fala(from, { t: 'nay' }),
             25,
           );
         return;
@@ -517,19 +849,44 @@ const net = (() => {
           for (const c of others.keys()) if (c !== from) raw(links.get(c), { t: 'lkd', c: from, n: d.n, l: d.l });
         return;
       case 'join':
-        if (L.inv && Date.now() - L.inv < 40000) {
-          L.inv = 0;
+        if (Date.now() - (convites.get(from) || 0) < 40000) {
+          convites.delete(from);
           welcome(from);
         }
         return;
       case 'nay':
         tip(friend(from).n + ' não aceitou');
         return;
+      case 'oc':
+        tip(friend(from).n + ' já está em outro grupo');
+        return;
+      case 'ok': {
+        const f = friend(from);
+        if (f) delete f.novo;
+        store.save();
+        return;
+      }
+      case 'gr':
+        return confereGrupo(L, d);
+      case 'sy':
+        if (guestOf) sincroniza(d);
+        return;
+      case 'rm':
+        // a pessoa desfez a amizade
+        S.friends = S.friends.filter(f => f.c !== from);
+        store.save();
+        drop(L);
+        return L.c.close();
+      case 'add':
+        // já somos amigos e a ligação está boa: só confirma
+        return;
       case 'full':
         tip('O grupo está cheio');
         return;
       case 'wel': {
-        if (host || !Array.isArray(d.r)) return;
+        if (!Array.isArray(d.r)) return;
+        // os dois se chamaram ao mesmo tempo: fica o mundo de quem tem o código menor
+        if (host && !(isHost() && !others.size && from < me())) return;
         host = from;
         for (const p of d.r.slice(0, MAX)) if (okCode(p.c) && p.c !== me()) add(p.c, p.n, p.l);
         raw(L, { t: 'here', n: S.name, l: S.look });
@@ -580,12 +937,12 @@ const net = (() => {
           return;
         case 'novo':
           vote = null;
-          hideAsk();
+          hideAsk('voto');
           tip(cleanName(d.n) + ' não aceitou');
           return;
         case 'go':
           vote = null;
-          hideAsk();
+          hideAsk('voto');
           begin(d);
           return;
       }
@@ -1004,29 +1361,10 @@ const net = (() => {
       : mode === 'lobby'
         ? 'ilha' + S.mundo
         : mode + me();
-  const here = p => p.loc === place();
+  const here = p => !p.queda && p.loc === place();
   const mates = () => (run?.coop && mode === 'play' ? [...others.values()].filter(here) : []);
 
   function tick(dt) {
-    const now = Date.now();
-    if (peer) {
-      if ((beatT -= dt) < 0) {
-        beatT = 2.5;
-        for (const L of links.values()) {
-          raw(L, { t: 'pi' });
-          if (now - L.seen > SILENT) {
-            drop(L);
-            L.c.close();
-          }
-        }
-        if (vote?.until && now > vote.until) cancel('O grupo');
-      }
-      // quem tem o código menor liga; o outro espera. Evita conexão em dobro
-      if (mode === 'lobby' && state === 'on' && (dialT -= dt) < 0) {
-        dialT = 7;
-        for (const f of S.friends) if (!links.has(f.c) && me() < f.c) dial(f.c);
-      }
-    }
     if (peer) anuncia(dt);
     if (!inParty()) return;
     if ((sendT -= dt) < 0) {
@@ -1159,23 +1497,33 @@ const net = (() => {
     code = String(code).toUpperCase().trim();
     if (!okCode(code)) return tip('O código tem 6 letras e números');
     if (code === me()) return tip('Esse é o seu código');
-    if (friend(code)) return tip('Vocês já são amigos');
-    if (state !== 'on') return tip('Ainda conectando. Tente de novo em instantes.');
-    waiting.set(code, 1);
-    setTimeout(() => {
-      if (waiting.delete(code)) refresh();
-    }, 45000);
+    if (links.has(code)) return tip('Vocês já são amigos');
+    // o pedido fica guardado e é entregue assim que os dois estiverem com o jogo aberto
+    (S.pedidos ||= {})[code] = Date.now();
+    recusei.delete(code);
+    store.save();
+    if (pending.has(code)) return reply(code, true);
+    start();
+    solta(code);
     dial(code);
-    tip('Pedido enviado. Espere a pessoa aceitar.');
+    tip('Pedido enviado. Ele chega assim que a pessoa abrir o jogo.');
+    refresh();
+  }
+  function desiste(code) {
+    tiraPedido(code);
+    solta(code);
     refresh();
   }
   function remove(code) {
     S.friends = S.friends.filter(f => f.c !== code);
     store.save();
     const L = links.get(code);
+    alcance.delete(code);
     if (L) {
+      raw(L, { t: 'rm' });
+      if (others.has(code)) gone(code, 'saiu do grupo');
       drop(L);
-      L.c.close();
+      setTimeout(() => L.c.close(), 400);
     }
     refresh();
   }
@@ -1194,6 +1542,7 @@ const net = (() => {
     request,
     reply,
     remove,
+    desiste,
     on: () => !!run?.coop && inParty() && mode === 'play',
     guest: () => !!run?.coop && !!host && !isHost(),
     party: inParty,
@@ -1202,10 +1551,21 @@ const net = (() => {
       state,
       code: S.code,
       host,
-      others: [...others.values()].map(p => ({ c: p.code, n: p.name, loc: p.loc })),
+      others: [...others.values()].map(p => ({ c: p.code, n: p.name, loc: p.loc, queda: !!p.queda })),
       online: c => links.has(c),
-      pending: [...pending].map(([c, L]) => ({ c, n: L.name })),
-      waiting: [...waiting.keys()],
+      pending: [...pending].map(([c, q]) => ({ c, n: q.n })),
+      waiting: Object.keys(S.pedidos || {}),
+      // online, conectando, bloqueado, refazer, versao ou offline
+      est: c =>
+        links.has(c)
+          ? links.get(c).ver === VERSAO
+            ? 'online'
+            : 'versao'
+          : alcance.get(c) === 'refazer' || alcance.get(c) === 'bloqueado'
+            ? alcance.get(c)
+            : discando.has(c) && alcance.get(c) !== 'fora'
+              ? 'conectando'
+              : 'offline',
     }),
     all: () => others,
     aqui: p => here(p),

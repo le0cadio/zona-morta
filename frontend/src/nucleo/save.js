@@ -31,6 +31,7 @@ const fresh = () => ({
   viu: 0,
   code: '',
   friends: [],
+  pedidos: {}, // amizades que pedi e ainda não foram respondidas
   gfx: 0,
   max: 1,
   rec: 0,
@@ -282,7 +283,7 @@ function resetaSave() {
   guardaAntes(S);
   const a = S;
   S = fresh();
-  for (const k of ['name', 'code', 'friends', 'gfx', 'cam', 'sens', 'snd', 'mus']) S[k] = a[k];
+  for (const k of ['name', 'code', 'friends', 'pedidos', 'gfx', 'cam', 'sens', 'snd', 'mus']) S[k] = a[k];
   store.cloud = null;
   store.save();
   try {

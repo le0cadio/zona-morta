@@ -90,6 +90,7 @@ function abre({ save = null } = {}) {
     atob,
     escape,
     unescape,
+    crypto: require('node:crypto').webcrypto,
     TextEncoder,
     TextDecoder,
     structuredClone,

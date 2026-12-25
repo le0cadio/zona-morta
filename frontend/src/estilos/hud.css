@@ -1607,3 +1607,23 @@ body:not(.touch) #tc {
     opacity: 0.7;
   }
 }
+
+/* pedidos de amizade esperando resposta */
+#tr button[data-n] {
+  position: relative;
+}
+#tr button[data-n]::after {
+  content: attr(data-n);
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 15px;
+  height: 15px;
+  border-radius: 8px;
+  background: #ff3b3b;
+  color: #fff;
+  font:
+    700 10px/15px Rubik,
+    sans-serif;
+  text-align: center;
+}

@@ -42,7 +42,8 @@ function start(d) {
     });
     requestAnimationFrame(loop);
     notch();
-    if (S.friends.length) net.start();
+    // quem já tem código fica alcançável, mesmo sem amigos: o primeiro pedido precisa de alguém para receber
+    if (S.code) net.start();
     store.connect(() => {
       if (mode === 'title' || (mode === 'lobby' && !ui)) {
         store.adopt();

@@ -9,15 +9,8 @@ function act(a, d = {}) {
         const m = /^#amigo-([A-HJ-NP-Z2-9]{6})$/.exec(location.hash);
         if (m) {
           history.replaceState(null, '', location.pathname);
-          net.start();
+          net.request(m[1]);
           amigos();
-          $('fcod').value = m[1];
-          let n = 0;
-          const go = () => {
-            if (net.info().state === 'on') net.request(m[1]);
-            else if (n++ < 20) setTimeout(go, 700);
-          };
-          go();
         }
       }
       break;
@@ -103,6 +96,12 @@ function act(a, d = {}) {
       break;
     case 'fnao':
       net.reply(d.c, false);
+      break;
+    case 'desiste':
+      net.desiste(d.c);
+      break;
+    case 'refaz':
+      net.request(d.c);
       break;
     case 'chama':
       net.invite(d.c);

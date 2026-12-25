@@ -1,0 +1,527 @@
+"""Amizade e grupo com a rede falhando de todo jeito: aparelho fechado, mensagem perdida, página recarregada,
+serviço fora do ar, conexão cortada no meio da fase. Nada pode depender de uma tentativa só.
+
+    python3 tests/navegador/rede.py [repetições dos casos sorteados]
+"""
+import functools
+import http.server
+import pathlib
+import random
+import subprocess
+import sys
+import threading
+import time
+
+from playwright.sync_api import sync_playwright
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
+REPETE = int(sys.argv[1]) if len(sys.argv) > 1 else 4
+
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+web = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=ROOT / "frontend"))
+threading.Thread(target=web.serve_forever, daemon=True).start()
+URL = f"http://127.0.0.1:{web.server_port}/"
+
+
+class Servico:
+    """O serviço de encontro, que pode cair e voltar."""
+
+    def liga(self):
+        self.p = subprocess.Popen(["node", "-e", "require('peer').PeerServer({port:9102,host:'127.0.0.1',path:'/'})"], cwd=ROOT / "backend")
+        time.sleep(1.2)
+
+    def cai(self):
+        self.p.kill()
+        self.p.wait()
+
+
+servico = Servico()
+servico.liga()
+
+
+class Aparelho:
+    """Um celular: o save fica no contexto, então dá para fechar e abrir o jogo de novo."""
+
+    def __init__(self, browser, nome):
+        self.nome = nome
+        self.ctx = browser.new_context(viewport={"width": 640, "height": 360})
+        self.ctx.add_init_script(
+            "window.ZM_PEER={host:'127.0.0.1',port:9102,path:'/',secure:false,config:{iceServers:[]}};"
+            # guarda as conexões para o teste poder cortar
+            "window.cabos=[];const R=RTCPeerConnection;window.RTCPeerConnection=function(...a){const p=new R(...a);cabos.push(p);return p};"
+            "window.RTCPeerConnection.prototype=R.prototype;"
+        )
+        self.page = None
+        self.erros = []
+
+    def abre(self, online=True):
+        self.page = self.ctx.new_page()
+        self.page.on("pageerror", lambda e: self.erros.append(str(e)))
+        self.page.goto(URL)
+        self.page.wait_for_function("!document.getElementById('go').disabled", timeout=60000)
+        self.page.evaluate(f"hold=true;act('jogar');S.name='{self.nome}';S.t=1;store.save();{'net.start()' if online else ''}")
+        return self
+
+    def fecha(self):
+        self.page.close(run_before_unload=False)
+        self.page = None
+
+    def mata(self):
+        """Some sem se despedir, como quando a bateria acaba."""
+        self.page.evaluate("dispatchEvent=()=>{};for(const c of cabos)c.close()")
+        self.page.close()
+        self.page = None
+
+    def ev(self, js):
+        return self.page.evaluate(js)
+
+    @property
+    def cod(self):
+        return self.ev("net.me()")
+
+
+def ate(quem, js, s=30, nome=""):
+    fim = time.time() + s
+    while time.time() < fim:
+        for x in abertos():
+            x.ev("for(let i=0;i<2;i++)step(.05)")
+        if quem.ev(js):
+            return round(s - (fim - time.time()), 1)
+        time.sleep(0.03)
+    raise AssertionError(f"{nome or quem.nome}: {js} | {[(x.nome, x.ev('JSON.stringify([net.info().state,S.friends.map(f=>[f.c,net.info().est(f.c)]),S.pedidos,net.info().pending,net.info().host,mode])')) for x in abertos()]}")
+
+
+todos = []
+
+
+def abertos():
+    return [x for x in todos if x.page]
+
+
+def novo(browser, *nomes):
+    for x in abertos():
+        x.fecha()
+    todos.clear()
+    for n in nomes:
+        todos.append(Aparelho(browser, n))
+    return todos if len(nomes) > 1 else todos[0]
+
+
+def amigos(a, b, s=30):
+    return ate(a, f"net.info().est('{b.cod}')==='online'", s), ate(b, f"net.info().est('{a.cod}')==='online'", s)
+
+
+def vira_amigo(a, b):
+    a.ev(f"net.request('{b.cod}')")
+    ate(b, "net.info().pending.length===1")
+    b.ev(f"net.reply('{a.cod}',true)")
+    amigos(a, b)
+
+
+def grupo(dono, *outros):
+    for x in outros:
+        dono.ev(f"net.invite('{x.cod}')")
+        ate(x, "askF&&/chamou/.test(askF.q.text)")
+        x.ev("act('asksim')")
+        ate(x, "net.party()")
+    ate(dono, f"net.all().size==={len(outros)}")
+
+
+def fase(n, *gente):
+    gente[0].ev(f"S.max=16;S.viu=1;net.propose({n})")
+    for x in gente[1:]:
+        ate(x, "askF&&askF.q.tipo==='voto'")
+        x.ev("act('asksim')")
+    for x in gente:
+        ate(x, f"mode==='play'&&run.n==={n}")
+        x.ev("P.inv=1e9")
+
+
+CASOS = []
+
+
+def caso(f):
+    CASOS.append(f)
+    return f
+
+
+@caso
+def pedido_para_quem_esta_com_o_jogo_fechado(br):
+    a, b = novo(br, "Ana", "Bruno")
+    b.abre()
+    ate(b, "net.info().state==='on'")
+    cod = b.cod
+    b.fecha()
+    a.abre()
+    a.ev(f"net.request('{cod}')")
+    ate(a, "net.info().state==='on'")
+    time.sleep(3)
+    b.abre(online=False)  # abre o jogo e não toca em nada
+    ate(b, "net.info().pending.length===1&&askF")
+    b.ev("act('asksim')")
+    amigos(a, b)
+
+
+@caso
+def pedido_sobrevive_a_quem_pediu_fechar(br):
+    a, b = novo(br, "Ana", "Bruno")
+    b.abre()
+    ate(b, "net.info().state==='on'")
+    cod = b.cod
+    b.fecha()
+    a.abre()
+    a.ev(f"net.request('{cod}')")
+    a.fecha()
+    b.abre()
+    a.abre(online=False)
+    ate(b, "net.info().pending.length===1")
+    b.ev(f"net.reply('{a.cod}',true)")
+    amigos(a, b)
+
+
+@caso
+def pergunta_ignorada_nao_vira_recusa(br):
+    a, b = novo(br, "Ana", "Bruno")
+    a.abre(), b.abre()
+    ate(b, "net.info().state==='on'")
+    a.ev(f"net.request('{b.cod}')")
+    ate(b, "askF")
+    b.ev("(q=>{hideAsk();q.fim()})(askF.q)")  # passaram os 30 segundos
+    ate(b, "document.querySelector('#tr [data-a=amigos]').dataset.n==='1'")
+    time.sleep(2)
+    assert a.ev("net.info().waiting.length") == 1, "o pedido sumiu de quem mandou"
+    b.ev(f"net.reply('{a.cod}',true)")
+    amigos(a, b)
+
+
+@caso
+def aceite_perdido_no_caminho(br):
+    a, b = novo(br, "Ana", "Bruno")
+    a.abre(), b.abre()
+    ate(b, "net.info().state==='on'")
+    a.ev(f"net.request('{b.cod}')")
+    ate(b, "net.info().pending.length===1")
+    a.ev("for(const c of cabos)c.close();void 0")
+    b.ev(f"net.reply('{a.cod}',true)")
+    amigos(a, b, 60)
+    # o sim saiu do Bruno e nunca chegou: ele já tem a Ana na lista, ela ainda está pedindo
+    a.ev(f"S.friends=[];S.pedidos={{'{b.cod}':Date.now()}};store.save()")
+    b.ev("S.friends[0].novo=Date.now();for(const c of cabos)c.close();void 0")
+    a.ev("for(const c of cabos)c.close();void 0")
+    ate(a, "S.friends.length===1", 60)
+    amigos(a, b, 60)
+    assert not b.ev("net.info().pending.length"), "não precisava perguntar de novo"
+    assert not b.ev("S.friends[0].novo") and a.ev("S.friends[0].k") == b.ev("S.friends[0].k")
+
+
+@caso
+def aceita_depois_que_a_pessoa_saiu(br):
+    a, b = novo(br, "Ana", "Bruno")
+    a.abre(), b.abre()
+    ate(b, "net.info().state==='on'")
+    a.ev(f"net.request('{b.cod}')")
+    ate(b, "net.info().pending.length===1")
+    ca = a.cod
+    a.fecha()
+    time.sleep(1.5)
+    b.ev(f"net.reply('{ca}',true)")
+    a.abre(online=False)
+    amigos(a, b, 45)
+
+
+@caso
+def os_dois_pedem_ao_mesmo_tempo(br):
+    a, b = novo(br, "Ana", "Bruno")
+    a.abre(), b.abre()
+    ate(a, "net.info().state==='on'"), ate(b, "net.info().state==='on'")
+    ca, cb = a.cod, b.cod
+    a.ev(f"net.request('{cb}')"), b.ev(f"net.request('{ca}')")
+    amigos(a, b)
+    assert a.ev("S.friends[0].k") == b.ev("S.friends[0].k")
+
+
+@caso
+def recarregar_nao_da_codigo_em_uso(br):
+    a, b = novo(br, "Ana", "Bruno")
+    a.abre(), b.abre()
+    vira_amigo(a, b)
+    for _ in range(4):
+        a.page.reload()
+        a.page.wait_for_function("!document.getElementById('go').disabled", timeout=60000)
+        a.ev("hold=true;act('jogar')")
+        t = amigos(a, b, 12)
+        print("      voltou em", max(t), "s")
+
+
+@caso
+def aparelho_some_sem_avisar_e_volta(br):
+    a, b = novo(br, "Ana", "Bruno")
+    a.abre(), b.abre()
+    vira_amigo(a, b)
+    a.mata()
+    a.abre(online=False)
+    amigos(a, b, 40)
+
+
+@caso
+def servico_cai_e_volta(br):
+    a, b = novo(br, "Ana", "Bruno")
+    a.abre(), b.abre()
+    vira_amigo(a, b)
+    grupo(a, b)
+    servico.cai()
+    time.sleep(4)
+    for x in (a, b):
+        x.ev("for(let i=0;i<40;i++)step(.05)")
+    assert a.ev("net.party()") and b.ev("net.party()"), "o grupo não depende mais do serviço"
+    servico.liga()
+    ate(a, "net.info().state==='on'", 40), ate(b, "net.info().state==='on'", 40)
+
+
+@caso
+def abre_o_jogo_com_o_servico_fora(br):
+    a, b = novo(br, "Ana", "Bruno")
+    a.abre(), b.abre()
+    vira_amigo(a, b)
+    a.fecha()
+    servico.cai()
+    a.abre(online=False)
+    time.sleep(6)
+    servico.liga()
+    amigos(a, b, 45)
+
+
+@caso
+def desfaz_a_amizade_e_adiciona_de_novo(br):
+    a, b = novo(br, "Ana", "Bruno")
+    a.abre(), b.abre()
+    vira_amigo(a, b)
+    a.ev(f"net.remove('{b.cod}')")
+    ate(b, "S.friends.length===0")
+    vira_amigo(a, b)
+    # agora um deles apaga a lista com o outro fechado
+    cb = b.cod
+    b.fecha()
+    a.ev("S.friends=[];store.save()")
+    b.abre(online=False)
+    ate(b, f"net.info().est('{a.cod}')==='refazer'")
+    b.ev(f"net.request('{a.cod}')")
+    ate(a, "net.info().pending.length===1")
+    a.ev(f"net.reply('{cb}',true)")
+    amigos(a, b)
+
+
+@caso
+def amigo_abre_enquanto_o_outro_ja_esta_em_fase(br):
+    a, b = novo(br, "Ana", "Bruno")
+    a.abre(), b.abre()
+    vira_amigo(a, b)
+    for fica, sai in ((a, b), (b, a)):  # nos dois sentidos: não pode depender de quem tem o código menor
+        sai.fecha()
+        fica.ev("phase(1,false,{seed:3});P.inv=1e9")
+        sai.abre(online=False)
+        amigos(a, b)
+        fica.ev("lobby()")
+
+
+@caso
+def convite_dos_dois_ao_mesmo_tempo(br):
+    a, b = novo(br, "Ana", "Bruno")
+    a.abre(), b.abre()
+    vira_amigo(a, b)
+    a.ev(f"net.invite('{b.cod}')"), b.ev(f"net.invite('{a.cod}')")
+    ate(a, "askF"), ate(b, "askF")
+    a.ev("act('asksim')"), b.ev("act('asksim')")
+    ate(a, "net.party()"), ate(b, "net.party()")
+    time.sleep(1)
+    ate(a, "true"), ate(b, "true")
+    assert a.ev("net.info().host") == b.ev("net.info().host"), "dois donos"
+    assert a.ev("net.all().size") == b.ev("net.all().size") == 1
+
+
+@caso
+def quem_ja_esta_em_grupo_responde_ao_convite(br):
+    a, b, c = novo(br, "Ana", "Bruno", "Caio")
+    a.abre(), b.abre(), c.abre()
+    vira_amigo(a, b), vira_amigo(c, b)
+    grupo(a, b)
+    c.ev(f"net.invite('{b.cod}')")
+    ate(c, "/outro grupo/.test(document.getElementById('tip').textContent)")
+
+
+@caso
+def conexao_cai_no_meio_da_fase_e_volta(br):
+    a, b = novo(br, "Ana", "Bruno")
+    a.abre(), b.abre()
+    vira_amigo(a, b)
+    grupo(a, b)
+    fase(1, a, b)
+    sem = b.ev("run.seed")
+    b.ev("run.silver=321")
+    for x in (a, b):  # corta nos dois sentidos, uma vez de cada lado
+        x.ev("for(const c of cabos)c.close();cabos.length=0;void 0")
+        ate(b, "!net.mates().length", 20)
+        # enquanto o Bruno está fora, a Ana elimina dois e fecha um objetivo
+        a.ev("for(const e of E.filter(e=>!e.dead).slice(0,2))hitE(e,1e6,false,false,false,'')")
+        ate(a, "net.mates().length===1", 40), ate(b, "net.mates().length===1", 40)
+        ate(b, f"E.filter(e=>!e.dead).length==={a.ev('E.filter(e=>!e.dead).length')}", 15)
+        assert b.ev("run.seed") == sem and b.ev("run.silver") == 321 and b.ev("mode") == "play", "perdeu a fase"
+    antes = a.ev("run.got")
+    b.ev("hurtE(E.find(e=>!e.dead),1e5)")
+    ate(a, f"run.got==={antes}+1")
+
+
+@caso
+def dono_recarrega_e_ninguem_fica_preso(br):
+    a, b = novo(br, "Ana", "Bruno")
+    a.abre(), b.abre()
+    vira_amigo(a, b)
+    grupo(a, b)
+    fase(1, a, b)
+    a.page.reload()
+    a.page.wait_for_function("!document.getElementById('go').disabled", timeout=60000)
+    a.ev("hold=true;act('jogar')")
+    ate(b, "!net.party()&&mode==='play'&&!run.coop", 20)
+    amigos(a, b, 20)
+    b.ev("lobby()")
+    grupo(b, a)
+
+
+@caso
+def grupo_de_quatro(br):
+    p = novo(br, "Leo", "Ana", "Bruno", "Caio")
+    for x in p:
+        x.abre()
+    for x in p[1:]:
+        vira_amigo(p[0], x)
+    grupo(p[0], *p[1:])
+    for x in p:
+        ate(x, "net.all().size===3&&[...net.all().values()].every(q=>q.ch)")
+    fase(1, *p)
+    for x in p:
+        ate(x, "net.mates().length===3&&setas.size>=0")
+    sig = {x.ev("JSON.stringify(E.map(e=>[e.id,e.ty]))") for x in p}
+    assert len(sig) == 1, "mapas diferentes"
+    p[2].ev("hurtE(E.find(e=>!e.dead),1e5)")
+    for x in p:
+        ate(x, "run.got>=1")
+    p[3].fecha()
+    for x in p[:3]:
+        ate(x, "net.all().size===2", 30)
+
+
+@caso
+def duas_abas_do_mesmo_jogo(br):
+    a, b = novo(br, "Ana", "Bruno")
+    a.abre(), b.abre()
+    vira_amigo(a, b)
+    velha = a.page
+    a.page = None
+    a.abre(online=False)
+    amigos(a, b, 20)
+    assert velha.evaluate("net.info().state") == "outra", velha.evaluate("net.info().state")
+    velha.close()
+
+
+@caso
+def segundo_plano_no_celular(br):
+    a, b = novo(br, "Ana", "Bruno")
+    a.abre(), b.abre()
+    vira_amigo(a, b)
+    grupo(a, b)
+    # o iPhone congela a página: nada roda e a conexão morre
+    b.ev("Object.defineProperty(document,'hidden',{value:true,configurable:true});document.dispatchEvent(new Event('visibilitychange'));for(const c of cabos)c.close();void 0")
+    time.sleep(3)
+    b.ev("Object.defineProperty(document,'hidden',{value:false,configurable:true});document.dispatchEvent(new Event('visibilitychange'))")
+    ate(a, "[...net.all().values()].some(p=>!p.queda&&p.ch?.visible)", 30)
+    ate(b, "[...net.all().values()].some(p=>!p.queda&&p.ch?.visible)", 30)
+
+
+@caso
+def recusar_encerra_o_pedido(br):
+    a, b = novo(br, "Ana", "Bruno")
+    a.abre(), b.abre()
+    ate(b, "net.info().state==='on'")
+    a.ev(f"net.request('{b.cod}')")
+    ate(b, "net.info().pending.length===1")
+    b.ev(f"net.reply('{a.cod}',false)")
+    ate(a, "net.info().waiting.length===0")
+    assert a.ev("S.friends.length") == b.ev("S.friends.length") == 0
+
+
+@caso
+def sorteado(br):
+    """Pede, aceita, fecha, abre e corta em ordem aleatória. No fim, os dois têm que se achar."""
+    for rodada in range(REPETE):
+        semente = random.randrange(10**6)
+        r = random.Random(semente)
+        a, b = novo(br, "Ana", "Bruno")
+        a.abre(), b.abre()
+        ate(a, "net.info().state==='on'"), ate(b, "net.info().state==='on'")
+        ca, cb = a.cod, b.cod
+        try:
+            for _ in range(r.randint(5, 9)):
+                x, cod = r.choice(((a, cb), (b, ca)))
+                acao = r.choice(("pede", "aceita", "reabre", "mata", "corta", "espera", "servico"))
+                if acao == "pede":
+                    x.ev(f"net.info().est('{cod}')==='online'||net.request('{cod}')")
+                elif acao == "aceita":
+                    x.ev("net.info().pending.forEach(p=>net.reply(p.c,true))")
+                elif acao == "reabre":
+                    x.fecha(), x.abre(online=False)
+                elif acao == "mata":
+                    x.mata(), x.abre(online=False)
+                elif acao == "corta":
+                    x.ev("for(const c of cabos)c.close();void 0")
+                elif acao == "servico":
+                    servico.cai(), time.sleep(r.random() * 2), servico.liga()
+                time.sleep(r.random() * 1.5)
+            if a.ev(f"net.info().est('{cb}')!=='online'"):
+                a.ev(f"net.request('{cb}')")
+            fim = time.time() + 70
+            while time.time() < fim:
+                for x in (a, b):
+                    x.ev("net.info().pending.forEach(p=>net.reply(p.c,true));for(let i=0;i<2;i++)step(.05)")
+                if a.ev(f"net.info().est('{cb}')==='online'") and b.ev(f"net.info().est('{ca}')==='online'"):
+                    break
+                time.sleep(0.05)
+            amigos(a, b, 5)
+            time.sleep(2)
+            amigos(a, b, 5)  # e continuam conectados
+            grupo(a, b)
+        except AssertionError as e:
+            raise AssertionError(f"semente {semente}: {e}") from None
+
+
+so = sys.argv[2] if len(sys.argv) > 2 else ""
+falhas = []
+try:
+    with sync_playwright() as pw:
+        br = pw.chromium.launch(args=["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist",
+                                      "--disable-features=WebRtcHideLocalIpsWithMdns"])
+        for f in CASOS:
+            if so not in f.__name__:
+                continue
+            t = time.time()
+            try:
+                f(br)
+                erros = sum((x.erros for x in todos), [])
+                assert not erros, erros
+                print(f"  ok    {f.__name__.replace('_', ' ')} ({time.time() - t:.0f} s)", flush=True)
+            except Exception as e:
+                falhas.append(f.__name__)
+                print(f"  FALHA {f.__name__.replace('_', ' ')}: {str(e)[:900]}", flush=True)
+                if servico.p.poll() is not None:
+                    servico.liga()
+        for x in abertos():
+            x.fecha()
+        br.close()
+finally:
+    servico.cai()
+assert not falhas, falhas
+print("rede: tudo certo")
