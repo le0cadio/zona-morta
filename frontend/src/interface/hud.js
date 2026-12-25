@@ -21,8 +21,8 @@ function hud() {
     )
     .join('');
   if (sh !== P.sh) $('slots').innerHTML = P.sh = sh;
-  $('sv').textContent = mode === 'play' ? run.silver : S.silver;
-  $('gd').textContent = mode === 'play' ? run.gold : S.gold;
+  $('sv').textContent = ehDono ? '∞' : mode === 'play' ? run.silver : S.silver;
+  $('gd').textContent = ehDono ? '∞' : mode === 'play' ? run.gold : S.gold;
   for (const [i, v] of [
     ['np', S.pots],
     ['nf', S.cesta],

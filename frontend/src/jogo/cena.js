@@ -256,6 +256,7 @@ function setMap(w, bm) {
 function dress() {
   if (me) rm(me);
   me = buildChar(lookOpts(S.look));
+  if (ehDono) me.add((me.userData.placa = placaNome(S.name, true)));
   scene.add(me);
   vmKey = '';
 }

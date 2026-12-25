@@ -103,6 +103,8 @@ function abreTroca(p, id = '') {
 }
 // o que o outro lado enxerga da minha oferta
 function publica() {
+  // o que é infinito não pode sair daqui, senão todo amigo do dono teria tudo também
+  if (ehDono) T.meu = vazioT();
   const L = armasT(),
     a = id => L.find(w => w.id === +id);
   return {
@@ -429,10 +431,10 @@ const faixaT = (t, max, v, k, id = '') =>
     ? `<label class="tq"><span>${t}</span><input type="range" min="0" max="${max}" value="${v}" data-tr="${k}" data-id="${id}" aria-label="${t}"><b>${v}</b></label>`
     : '';
 function telaTroca() {
-  const L = armasT();
+  const L = ehDono ? [] : armasT();
   panel(
     'Troca com ' + esc(T.n),
-    `<div class="tro"><section id="tr-m"><h3 class="sec">Você dá</h3>${faixaT('Prata', prataT(), T.meu.s, 's')}${faixaT('Poções', S.pots, T.meu.p, 'p')}${L.map(
+    `<div class="tro"><section id="tr-m"><h3 class="sec">Você dá</h3>${ehDono ? '<p>A conta de dono recebe itens, mas não dá: só ela pode ter tudo.</p>' : ''}${ehDono ? '' : faixaT('Prata', prataT(), T.meu.s, 's') + faixaT('Poções', S.pots, T.meu.p, 'p')}${L.map(
       w => {
         const n = balasT(w),
           d = T.meu.w.includes(w.id);

@@ -1652,3 +1652,21 @@ body.pergunta #wrap {
     margin-bottom: -18px;
   }
 }
+
+/* nome da conta de dono */
+.divino {
+  background: linear-gradient(#fffbe0, #ffd34d 45%, #e79a12 58%, #fff0a8);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 6px #ffc53a99);
+}
+.mycode i.divino {
+  display: block;
+  font-style: normal;
+  font-weight: 700;
+}
+.dono #nick {
+  color: #9a5f00;
+  font-weight: 700;
+}

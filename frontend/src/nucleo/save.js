@@ -175,6 +175,7 @@ const store = {
   },
   save() {
     S.t = Date.now();
+    encheDono();
     guardaSessao();
     try {
       localStorage.setItem(this.key, JSON.stringify(S));

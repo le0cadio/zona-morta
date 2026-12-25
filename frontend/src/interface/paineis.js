@@ -82,7 +82,7 @@ function closeP() {
 // 12345 vira 12,3 mil, para caber em janela estreita
 const curto = v => (v < 1e4 ? v : (v / 1e3).toFixed(v < 1e5 ? 1 : 0).replace('.', ',') + ' mil');
 const purse = () =>
-  `<div class="purse"><span class="sv">${curto(S.silver)}</span><span class="gd">${curto(S.gold)}</span></div>`;
+  `<div class="purse"><span class="sv">${ehDono ? '∞' : curto(S.silver)}</span><span class="gd">${ehDono ? '∞' : curto(S.gold)}</span></div>`;
 
 let tR, tS, tC;
 const th = {};
@@ -199,7 +199,7 @@ const LOOT = {
 const matRow = () =>
   '<div class="mats">' +
   Object.entries(MATS)
-    .map(([k, v]) => `<span style="--r:${v[1]}">${v[0]} <b>${S.mat[k]}</b></span>`)
+    .map(([k, v]) => `<span style="--r:${v[1]}">${v[0]} <b>${ehDono ? '∞' : S.mat[k]}</b></span>`)
     .join('') +
   '</div>';
 let chest = null;

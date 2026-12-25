@@ -99,7 +99,11 @@ function act(a, d = {}) {
       amigos();
       break;
     case 'addamigo':
-      net.request($('fcod').value);
+      if (pareceChave($('fcod').value)) {
+        const v = $('fcod').value;
+        $('fcod').value = '';
+        ativaDono(v);
+      } else net.request($('fcod').value.trim().slice(0, 6));
       break;
     case 'fsim':
       net.reply(d.c, true);
@@ -493,6 +497,7 @@ addEventListener('input', e => {
   if (e.target.id === 'fcod') e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (e.target.id === 'nick') {
     S.name = e.target.value.trim() || 'Recruta';
+    if (ehDono) dress();
     store.save();
   }
   if (e.target.id === 'sens') {

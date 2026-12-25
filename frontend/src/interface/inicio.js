@@ -61,6 +61,12 @@ function start(d) {
     // quem já tem código fica alcançável, mesmo sem amigos: o primeiro pedido precisa de alguém para receber
     // com uma partida guardada, espera a escolha: conectar antes faria o grupo achar que a pessoa saiu
     if (S.code && !temSessao()) net.start();
+    ligaDono().then(ok => {
+      if (!ok) return;
+      if (mode === 'title') loadout();
+      resumo();
+      hud();
+    });
     store.connect(() => {
       if (mode === 'title' || (mode === 'lobby' && !ui)) {
         store.adopt();

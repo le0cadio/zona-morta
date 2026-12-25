@@ -13,6 +13,7 @@ function lobby(pronto) {
   P.down = 0;
   mode = 'lobby';
   if (!pronto) setMap(seeded(20261224, genLobby));
+  recargaDono();
   dress();
   loadout();
   P.hp = maxHp();
@@ -36,6 +37,7 @@ function phase(n, keep, o = {}) {
     seed = o.seed ?? newSeed(),
     pc = o.pc || 1;
   keep = keep && !!run;
+  recargaDono();
   if (!keep) {
     guardaVitoria();
     run = { n, silver: 0, gold: 0, items: [], kills: 0, st: {} };

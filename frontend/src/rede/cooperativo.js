@@ -247,6 +247,7 @@ const net = (() => {
     for (const p of [...others.values()])
       if (p.queda && now - p.queda > ESPERA) gone(p.code, 'ficou fora por muito tempo');
     vigiaDono(now);
+    vigiaDivino(now);
     // a resposta pode ter ido por uma ligação que fechou: pede de novo até o mundo chegar
     if (falta && host && !isHost() && links.has(host) && (falta = (falta % 3) + 1) === 3) raw(links.get(host), meuGr());
     if (vote && isHost()) tally();
@@ -1305,6 +1306,7 @@ const net = (() => {
           return;
         }
       }
+    if ((d.t === 'dq' || d.t === 'dp') && !d.to) return provaDono(from, d);
     // mensagens de jogador: o dono do mundo repassa aos outros
     if (!guestOf && !mine) return;
     const who = guestOf && okCode(d.c) ? d.c : from;
@@ -1315,7 +1317,36 @@ const net = (() => {
     }
     if (mine && 'p f q o b w lv em dn pz'.split(' ').includes(d.t))
       for (const c of others.keys()) if (c !== from) raw(links.get(c), { ...d, c: from });
+    if (d.t === 'dq' || d.t === 'dp') return provaDono(who, d);
     player(who, d, guestOf && who === from);
+  }
+  // ---------- nome dourado ----------
+  // Ter o código da conta não basta: cada aparelho faz uma pergunta nova e só a chave do dono sabe responder.
+  let provado = false,
+    pergunta = null;
+  const divino = c => provado && c === DONO.c,
+    falaCom = (c, m) => (links.has(c) ? fala(c, m) : to(c, m));
+  function vigiaDivino(now) {
+    if (me() === DONO.c) return;
+    if (!links.has(DONO.c) && !others.has(DONO.c)) {
+      provado = false;
+      pergunta = null;
+    } else if (!provado && now - (pergunta?.t || 0) > 4000) {
+      pergunta = { t: now, x: random(16) };
+      falaCom(DONO.c, { t: 'dq', x: pergunta.x });
+    }
+  }
+  async function provaDono(who, d) {
+    if (d.t === 'dq') {
+      if (!ehDono || typeof d.x !== 'string' || d.x.length > 40) return;
+      return falaCom(who, { t: 'dp', s: await assinaDono(d.x, who) });
+    }
+    if (who !== DONO.c || provado || !pergunta) return;
+    if (!(await confereDono(d.s, pergunta.x, me()))) return;
+    provado = true;
+    const p = others.get(who);
+    if (p) kill(p); // volta no próximo quadro, já com o nome de ouro
+    refresh();
   }
   function player(who, d, boss1) {
     const p = others.get(who);
@@ -1324,6 +1355,7 @@ const net = (() => {
       p.loc = String(d.l).slice(0, 24);
       p.n = { x: pos(d.x), y: num(d.y, -5, 40), z: pos(d.z), w: num(d.w, -1e4, 1e4), p: num(d.p, -1.5, 1.5) };
       p.cr = !!d.r;
+      p.dz = d.r === 2;
       p.hid = !!d.i;
       const dn = !!d.d;
       if (dn && !p.down && here(p)) {
@@ -1691,7 +1723,7 @@ const net = (() => {
         z: R2(P.z),
         w: R2(S.cam === 2 ? P.face || 0 : P.yaw),
         p: R2(P.pitch),
-        r: P.cr ? 1 : 0,
+        r: P.dz > 0 ? 2 : P.cr ? 1 : 0,
         i: P.hid ? 1 : 0,
         d: P.down ? 1 : 0,
         h: Math.round((P.hp / maxHp()) * 100),
@@ -1749,10 +1781,7 @@ const net = (() => {
       }
       if (!p.ch) {
         p.ch = buildChar(lookOpts(p.look));
-        p.tag = label(p.name, '#2f7d3a');
-        p.tag.scale.multiplyScalar(0.42);
-        p.tag.userData.fix = 1;
-        p.tag.position.y = 2.35;
+        p.tag = placaNome(p.name, divino(p.code));
         p.ch.add(p.tag);
         scene.add(p.ch);
         p.x = p.n.x;
@@ -1792,6 +1821,7 @@ const net = (() => {
         p.ch.userData.hand.visible = true;
         p.ch.userData.rl = p.rl || 0;
         p.ch.userData.kick = Math.max(0, (p.ch.userData.kick || 0) - dt * 9);
+        p.ch.userData.dz = p.dz && !p.down;
         animChar(p.ch, p.down ? 0 : sp, dt, p.cr, p.n.p, p.air, p.sw, p.vy || 0);
       }
       {
@@ -1860,6 +1890,7 @@ const net = (() => {
     remove,
     desiste,
     on: () => !!run?.coop && inParty() && mode === 'play',
+    divino: c => (c === me() ? ehDono : divino(c)),
     guest: () => !!run?.coop && !!host && !isHost(),
     party: inParty,
     isHost,

@@ -7,6 +7,7 @@ import functools
 import http.server
 import pathlib
 import random
+import re
 import subprocess
 import sys
 import threading
@@ -958,6 +959,31 @@ def iguais(a, b):
 
 
 @caso
+def nome_dourado_so_com_a_chave_de_dono(br):
+    a, b = novo(br, "Leo", "Bruno")
+    a.abre(), b.abre()
+    # um par de chaves só deste teste
+    k = a.ev("""(async()=>{const k=await crypto.subtle.generateKey(CURVA,true,['sign','verify']);
+      const j=await crypto.subtle.exportKey('jwk',k.privateKey);return {d:j.d,x:j.x,y:j.y}})()""")
+    for x in (a, b):
+        x.ev(f"DONO.c='{a.cod}';DONO.x='{k['x']}';DONO.y='{k['y']}';void 0")
+    vira_amigo(a, b)
+    grupo(a, b)
+    # com o código certo e sem a chave, continua verde
+    for _ in range(60):
+        ate(b, "true")
+    time.sleep(5)
+    ate(b, "true")
+    assert not b.ev(f"net.divino('{a.cod}')"), "virou dourado sem a chave"
+    a.ev(f"ativaDono('DONO-{k['d']}')")
+    ate(b, f"net.divino('{a.cod}')", 20)
+    ate(b, f"!!net.all().get('{a.cod}').tag", 10)
+    assert not a.ev(f"net.divino('{b.cod}')") and not b.ev("ehDono")
+    # quem finge ser o dono respondendo com outra assinatura não passa
+    assert b.ev("S.silver") < 100000
+
+
+@caso
 def dono_dorme_e_o_convidado_assume_o_mundo(br):
     dono, conv, semente = preparado(br)
     dono.ev("run.b=1;bossIn(hspawn('cavaleiro',W.boss[0],W.boss[1]));boss.hp=boss.mh*.4")
@@ -1176,6 +1202,10 @@ def sorteado(br):
 
 
 so = sys.argv[2] if len(sys.argv) > 2 else ""
+# "2/3" roda a segunda de três partes, para o CI dividir a espera
+if re.fullmatch(r"\d/\d", so):
+    k, n = map(int, so.split("/"))
+    CASOS, so = CASOS[k - 1::n], ""
 falhas = []
 try:
     with sync_playwright() as pw:

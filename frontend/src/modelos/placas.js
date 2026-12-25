@@ -22,22 +22,47 @@ function emojiSprite(e) {
   return s;
 }
 
+// nome em cima do jogador; o do dono da conta especial é de ouro
+function placaNome(nome, ouro) {
+  const s = label(nome, ouro ? 'ouro' : '#2f7d3a');
+  s.scale.multiplyScalar(ouro ? 0.5 : 0.42);
+  s.userData.fix = 1;
+  s.position.y = ouro ? 2.45 : 2.35;
+  return s;
+}
+function letraDeOuro(x, txt, y) {
+  const g = x.createLinearGradient(0, y - 56, 0, y + 12);
+  g?.addColorStop?.(0, '#fffbe0');
+  g?.addColorStop?.(0.45, '#ffd34d');
+  g?.addColorStop?.(0.55, '#e79a12');
+  g?.addColorStop?.(1, '#fff0a8');
+  x.shadowColor = '#ffcf3a';
+  x.shadowBlur = 26;
+  x.lineWidth = 9;
+  x.strokeStyle = '#4a2a00';
+  x.strokeText(txt, 256, y, 430);
+  x.fillStyle = g;
+  x.fillText(txt, 256, y, 430);
+  x.shadowBlur = 0;
+}
 function label(txt, bg = '#0d3038', sub = '') {
   const c = document.createElement('canvas');
   c.width = 512;
   c.height = sub ? 168 : 112;
   const x = c.getContext('2d');
+  const ouro = bg === 'ouro';
   x.fillStyle = bg;
   x.beginPath();
   x.moveTo(24, 0);
   x.lineTo(512, 0);
   x.lineTo(488, c.height);
   x.lineTo(0, c.height);
-  x.fill();
+  if (!ouro) x.fill();
   x.fillStyle = '#fff';
   x.textAlign = 'center';
   x.font = '64px "Lilita One",Impact,sans-serif';
-  x.fillText(txt, 256, 78, 440);
+  if (ouro) letraDeOuro(x, txt, 78);
+  else x.fillText(txt, 256, 78, 440);
   if (sub) {
     x.font = '600 36px Rubik,sans-serif';
     x.fillText(sub, 256, 136, 430);
