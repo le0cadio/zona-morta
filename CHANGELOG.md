@@ -2,6 +2,10 @@
 
 A versão tem quatro números: `lançamento.mundo.feature.fix`. Cada um sobe quando sai aquele tipo de mudança e zera os que vêm depois. A versão aparece no menu de pausa.
 
+## 0.2.5.2 (25/12/2026)
+
+- Cavaleiro trava a direção antes de investir: faixa laranja enquanto mira, vermelha quando travou, e ele passa exatamente por ela. Dicas da tela de queda conferidas uma a uma, dano do Verme com nome e chefes do mundo 2 com a cor original
+
 ## 0.2.5.1 (25/12/2026)
 
 - Rodapé da troca encosta no fim da janela também em tablet

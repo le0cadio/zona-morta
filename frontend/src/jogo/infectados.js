@@ -213,7 +213,7 @@ function poder2(e, dt, T, d) {
         } else if ((e.bat -= dt) <= 0) {
           e.bat = 0;
           e.pT = 6.5;
-          lanca2('an', anel, e.x, e.z, e.dm);
+          lanca2('an', anel, e.x, e.z, e.dm, e.ty);
         }
         u.golpe = true;
         return true;

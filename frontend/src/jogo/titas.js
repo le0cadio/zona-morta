@@ -793,7 +793,7 @@ function updTita(e, dt, T) {
       if (e.kt < 0) {
         vai('anda', rnd(0.9, 1.6));
         e.sw = 1;
-        lanca2('an', anel, e.x, e.z, e.dm * 0.7);
+        lanca2('an', anel, e.x, e.z, e.dm * 0.7, e.ty);
         if (e.ty === 'golem') lanca2('pl', pocaLava, ...mira(0.3), 2.2);
       }
       break;

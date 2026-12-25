@@ -43,6 +43,8 @@ const claroLonge = m => {
   m.customProgramCacheKey = () => 'claroLonge';
   return m;
 };
+// só onde o chão é escuro; em chão claro o inimigo escuro já se destaca
+const CLARO_LONGE = new Set(['deserto', 'selva', 'neve', 'pantano']);
 const VCE = claroLonge(new T3.MeshLambertMaterial({ vertexColors: true }));
 const VC = rim(new T3.MeshLambertMaterial({ vertexColors: true })),
   CLOUD = new T3.MeshLambertMaterial({ vertexColors: true, fog: false, emissive: '#8fa6b5', emissiveIntensity: 0.45 });

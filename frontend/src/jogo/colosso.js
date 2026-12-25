@@ -423,7 +423,7 @@ function updColosso(e, dt, T) {
       const q = gomoPerto(e, f.x, f.y + 0.9, f.z);
       if (q && q.d < 0.75) {
         f.clT = time + 1.3;
-        hitT(f, { x: q.p.x, z: q.p.z }, e.dm * (e.ks === 'suga' && !q.i ? 1.3 : q.i ? 0.6 : 1));
+        hitT(f, { x: q.p.x, z: q.p.z, ty: 'colosso' }, e.dm * (e.ks === 'suga' && !q.i ? 1.3 : q.i ? 0.6 : 1));
         if (f === P && P.ride == null) {
           P.vy = 8;
           P.gr = false;

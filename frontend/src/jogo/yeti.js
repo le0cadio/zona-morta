@@ -207,9 +207,9 @@ function updGelo(dt) {
   }
   pedras = pedras.filter(q => q.t > 0);
 }
-const lanca2 = (t, f, x, z, d) => {
-  net.cast({ t, x: R2(x), z: R2(z), d: R2(d || 0) });
-  f(x, z, d);
+const lanca2 = (t, f, x, z, d, s) => {
+  net.cast({ t, x: R2(x), z: R2(z), d: R2(d || 0), s });
+  f(x, z, d, s);
 };
 function updYeti(e, dt, T) {
   const ox = e.x,
@@ -255,7 +255,7 @@ function updYeti(e, dt, T) {
     if (e.kt < 0) {
       vai('anda', rnd(1, 1.7));
       e.sw = 1;
-      lanca2('an', anel, e.x, e.z, e.dm * 0.7);
+      lanca2('an', anel, e.x, e.z, e.dm * 0.7, e.ty);
     }
   } else if (e.ks === 'gelo') {
     turn(ang(dx, dz), 2.5);

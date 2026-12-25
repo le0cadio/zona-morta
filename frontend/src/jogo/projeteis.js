@@ -36,6 +36,7 @@ function updShots(dt) {
   shots = shots.filter(s => s.l > 0);
 }
 function updFx(dt) {
+  if (faixaK?.visible && (mode !== 'play' || boss?.ty !== 'cavaleiro' || boss.dead)) somefaixa();
   updFire(dt);
   updCacos(dt);
   updAvisos(dt);

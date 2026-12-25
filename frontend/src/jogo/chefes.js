@@ -6,36 +6,44 @@ const hitT = (T, e, d) =>
 function allFoes() {
   return [...(P.down ? [] : [P]), ...(run?.coop ? net.mates().filter(m => !m.down) : [])];
 }
-// Aviso do golpe no chão, igual para todos do grupo: faixa por onde ele vai passar, ou círculo de onde vai cair
+// Aviso do golpe no chão, igual para todos do grupo. Laranja: ainda está mirando e a faixa gira com ele.
+// Vermelho: travou, vai exatamente por ali. É a hora de sair de lado. O círculo mostra onde o salto cai.
+const CARGA = 26, // metros: a faixa e a investida têm o mesmo tamanho
+  TRAVA = 0.55;
 let faixaK = null;
+function somefaixa() {
+  if (faixaK) faixaK.visible = false;
+}
 function faixaCavaleiro(e) {
   const mira = e.ks === 'mira',
-    on = !e.dead && (mira || e.ks === 'salto');
-  if (!on) {
-    if (faixaK) faixaK.visible = false;
-    return;
-  }
+    trava = e.ks === 'trava';
+  if (e.dead || (!mira && !trava && e.ks !== 'salto')) return somefaixa();
   if (!faixaK) {
     faixaK = new T3.Group();
-    const f = new T3.Mesh(new T3.PlaneGeometry(1, 1), glow('#ff1a1a', 0.62)),
-      c = new T3.Mesh(G.disc, glow('#ff1a1a', 0.62));
-    for (const m of [f, c]) {
+    for (const [geo, c, o] of [
+      [new T3.PlaneGeometry(1, 1), '#ffa024', 0.45],
+      [new T3.PlaneGeometry(1, 1), '#ff1a1a', 0.7],
+      [G.disc, '#ff1a1a', 0.62],
+    ]) {
+      const m = new T3.Mesh(geo, glow(c, o));
       m.rotation.x = -Math.PI / 2;
       m.renderOrder = 2;
       faixaK.add(m);
     }
   }
   if (faixaK.parent !== scene) scene.add(faixaK);
-  const [f, c] = faixaK.children,
-    p = 0.9 + Math.sin(time * 18) * 0.1;
+  const [f, v, c] = faixaK.children;
   faixaK.visible = true;
   f.visible = mira;
-  c.visible = !mira;
+  v.visible = trava;
+  c.visible = !mira && !trava;
   faixaK.position.set(e.x, 0.1, e.z);
   faixaK.rotation.y = e.yaw;
-  f.scale.set(4.2 * p, 26, 1);
-  f.position.z = -13;
-  c.scale.setScalar(6.5 * p);
+  for (const m of [f, v]) {
+    m.scale.set(4.4, CARGA, 1);
+    m.position.z = -CARGA / 2;
+  }
+  c.scale.setScalar(6.5 * (0.92 + Math.sin(time * 18) * 0.08));
 }
 function animSpec(e, dt) {
   if (e.g.userData.spec === 4) return animYeti(e, dt);
@@ -53,7 +61,7 @@ function animSpec(e, dt) {
     u.leg.forEach((l, i) => (l.rotation.x = Math.sin(u.ph * 1.6 + (i < 2 ? 0 : 2.2) + (i % 2) * 0.6) * a * 0.95));
     u.H.position.y = Math.abs(Math.sin(u.ph * 1.6)) * a * 0.22;
     u.H.rotation.x =
-      e.ks === 'mira'
+      e.ks === 'mira' || e.ks === 'trava'
         ? -0.22 + Math.sin(time * 20) * 0.02
         : e.ks === 'salto'
           ? -0.55
@@ -147,26 +155,34 @@ function updKnight(e, dt, T) {
     if (e.kt < 0) {
       const r = RND();
       if (d < 8.5 && r < 0.6) {
-        vai('salto', 0.75);
+        vai('salto', 1);
         snd.tone(120, 300, 0.6, 0.16, 'sawtooth');
       } else if (d > 20 && r < 0.45) {
         vai('lanca', 0.9);
         snd.tone(300, 700, 0.6, 0.12, 'sawtooth');
+      } else if (d > CARGA - 3) {
+        // longe demais para a investida: chega mais perto antes
+        e.kt = 0.5;
       } else {
-        vai('mira', 1.35 / raiva);
+        vai('mira', 0.95 / raiva);
         snd.tone(160, 420, 0.5, 0.16, 'sawtooth');
       }
     }
   } else if (e.ks === 'mira') {
     turn(lead, 3.4);
     if (e.kt < 0) {
-      vai('carga', Math.min(3.6, 1.1 + d / 14));
+      vai('trava', TRAVA);
+      snd.tone(700, 700, 0.14, 0.14, 'square');
+    }
+  } else if (e.ks === 'trava') {
+    if (e.kt < 0) {
+      e.vc = (16 + Math.min(5, run.n * 0.3)) * raiva;
+      vai('carga', CARGA / e.vc);
       e.bt = 0;
       snd.play('boom');
     }
   } else if (e.ks === 'carga') {
-    turn(lead, d < 6 ? 0.15 : 0.6);
-    sp = (16 + Math.min(5, run.n * 0.3)) * raiva;
+    sp = e.vc || 16;
     if (e.kt < 0) vai('anda', rnd(0.6, 1.5));
   } else if (e.ks === 'salto') {
     turn(ang(dx, dz), 2);
