@@ -36,7 +36,20 @@ function act(a, d = {}) {
     case 'lobby':
       lobby();
       break;
+    case 'trw':
+      armaT(id);
+      break;
+    case 'trok':
+      confirmaT();
+      break;
+    case 'trm':
+      mudaT();
+      break;
     case 'fechar':
+      if (ui === 'troca') {
+        saiTroca();
+        break;
+      }
       closeP();
       if (mode === 'play') retoma();
       lock();
@@ -180,7 +193,7 @@ function act(a, d = {}) {
       break;
     case 'buy': {
       const i = SHOP.find(q => q[0] === d.id);
-      if (S.silver >= i[3]) {
+      if (S.silver >= i[3] && S.pots < POTS) {
         S.silver -= i[3];
         i[4]();
         snd.play('coin');
@@ -260,6 +273,41 @@ function act(a, d = {}) {
       store.save();
       ui = null;
       pausa();
+      break;
+    case 'reset':
+      reset();
+      break;
+    case 'resetsim':
+      resetaSave();
+      lobby();
+      toast('Progresso apagado');
+      break;
+    case 'resetvolta':
+      if (desfazReset()) {
+        lobby();
+        toast('Progresso recuperado');
+      }
+      break;
+    case 'mundo':
+      if (S.mundo !== 2 && !S.viu) {
+        S.viu = 1;
+        S.mundo = 2;
+        ct('avesso', 1, 1);
+        store.save();
+        queda();
+        break;
+      }
+      S.mundo = S.mundo === 2 ? 1 : 2;
+      store.save();
+      lobby();
+      clarao2();
+      toast('Mundo ' + S.mundo);
+      break;
+    case 'pulacena':
+      if (cena) {
+        if (cena.lado !== 2) trocaMundo();
+        fimCena();
+      }
       break;
     case 'prog':
       prog();

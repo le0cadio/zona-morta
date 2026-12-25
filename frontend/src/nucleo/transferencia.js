@@ -34,5 +34,14 @@ function loadCode(t) {
     bag: L.bag ? 1 : 0,
   };
   f.own = [...new Set([...f.own, ...(d.own || []).filter(k => Object.hasOwn(HATS, k) || Object.hasOwn(FITS, k))])];
+  f.mundo = d.mundo === 2 && f.max > FASES_M ? 2 : 1;
+  f.viu = d.viu ? 1 : 0;
+  f.ch2 = (Array.isArray(d.ch2) ? d.ch2 : []).filter(k => BOSS2.includes(k));
+  // o código de amigo e os amigos vão junto: é a mesma conta em outro aparelho
+  if (/^[A-HJ-NP-Z2-9]{6}$/.test(d.code)) f.code = d.code;
+  f.friends = (Array.isArray(d.friends) ? d.friends : [])
+    .filter(q => q && /^[A-HJ-NP-Z2-9]{6}$/.test(q.c) && /^[A-Z2-9]{32}$/.test(q.k))
+    .slice(0, 40)
+    .map(q => ({ c: q.c, k: q.k, n: String(q.n || 'Amigo').slice(0, 16) }));
   S = norm(f);
 }

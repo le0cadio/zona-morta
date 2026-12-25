@@ -48,6 +48,8 @@ function step(dt) {
       etapas();
       updWorms(dt);
       updClima(dt);
+      updInv(dt);
+      if (run?.cena > 0 && (run.cena -= dt) <= 0) comecaQueda();
       updRev(dt);
     }
     if (mode === 'play' && run.arena) updArena(dt);
@@ -55,6 +57,10 @@ function step(dt) {
     findUse();
   }
   updFx(dt);
+  if (mode === 'cena') {
+    updCena(dt);
+    return;
+  }
   updCam(dt);
   if (mode === 'play') aimLoot();
   else $('item').hidden = true;

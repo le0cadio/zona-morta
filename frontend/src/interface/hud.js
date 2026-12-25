@@ -56,20 +56,26 @@ function live() {
             ? boss.arm > 0
               ? 'Armadura: ' + boss.arm
               : 'Cavaleiro ferido'
-            : boss.ty === 'colosso'
-              ? { tonto: 'Verme tonto: ataque!', suga: 'Redemoinho: jogue um barril', fundo: 'O Verme está embaixo' }[
-                  boss.ks
-                ] || 'Verme Colossal'
-              : boss.ty === 'yeti'
-                ? boss.ks === 'tonto'
-                  ? 'Yeti tonto: ataque!'
-                  : 'Yeti'
-                : 'Chefe'
+            : ehTita(boss)
+              ? TITAS[boss.ty].n +
+                (boss.ks === 'tonto' || boss.ks === 'frio' ? ': ataque!' : boss.ks === 'cansa' ? ' cansou' : '')
+              : boss.ty === 'colosso'
+                ? { tonto: 'Verme tonto: ataque!', suga: 'Redemoinho: jogue um barril', fundo: 'O Verme está embaixo' }[
+                    boss.ks
+                  ] || 'Verme Colossal'
+                : boss.ty === 'yeti'
+                  ? boss.ks === 'tonto'
+                    ? 'Yeti tonto: ataque!'
+                    : 'Yeti'
+                  : 'Chefe'
         : [
             run.bt != null && !run.b
-              ? 'Chefe em ' + ((run.bt / 60) | 0) + ':' + String(Math.floor(run.bt % 60)).padStart(2, '0')
+              ? (run.modo === 'colapso' ? 'Colapso em ' : 'Chefe em ') +
+                ((run.bt / 60) | 0) +
+                ':' +
+                String(Math.floor(run.bt % 60)).padStart(2, '0')
               : '',
-            run.got < run.need ? 'Bots ' + run.got + '/' + run.need : '',
+            run.got < run.need ? (W.inv ? 'Zumbis ' : 'Bots ') + run.got + '/' + run.need : '',
             ...ativos()
               .filter(o => o.got < o.need)
               .map(o => OBJ[o.k][2] + ' ' + o.got + '/' + o.need),
@@ -77,7 +83,7 @@ function live() {
             .filter(Boolean)
             .join('  ');
     if (run.def) g = run.def.fa ? 'Sinal caído: gire a antena' : 'Defenda o rádio: ' + Math.ceil(run.def.t) + 's';
-    if (!boss) g = (run.def || etapa() > 2 ? 'Fase ' + run.n : 'Etapa ' + (etapa() + 1) + '/3') + '  ' + g;
+    if (!boss) g = (run.def || etapa() > 2 ? nomeFase(run.n) : 'Etapa ' + (etapa() + 1) + '/3') + '  ' + g;
   }
   if (run?.arena && mode === 'play')
     g = boss
@@ -124,6 +130,8 @@ function live() {
         );
     if (run.mut) st.push('Evento: ' + EVENTOS[run.mut][0]);
     if (run.modo === 'furtivo') st.push('Alertas: ' + (run.al || 0));
+    if (P.leva != null) st.push('Carregando um núcleo');
+    if (W.fechaT > time - 0.4) st.push('Fechando a fenda: ' + Math.round(W.fecha * 100) + '%');
     if (P.rodeo > 0) st.push('Segure firme: ' + Math.ceil(P.rodeo) + 's');
     else if (P.ride != null) st.push('Montado: ' + Math.ceil(P.rideT) + 's');
     for (const w of W.worms || [])
@@ -197,11 +205,13 @@ function map() {
       q = Math.min(1, 33 / d);
     D(P.x + dx * q, P.z + dz * q, r, c);
   };
-  if (etapa() === 1) for (const e of E) if (e.ty === 'capitao' && !e.dead) pin(e.x, e.z, '#ffc72e', 1.8);
+  if (etapa() === 1)
+    for (const e of E) if ((e.ty === 'capitao' || e.ty === 'guardiao') && !e.dead) pin(e.x, e.z, '#ffc72e', 1.8);
   for (const t of W.tuneis || [])
     for (const p of t) if (Math.hypot(p[0] - P.x, p[1] - P.z) < 14) D(p[0], p[1], 1, '#c9b8ff');
+  if (P.leva != null && W.farol) pin(W.farol.x, W.farol.z, '#7dffcf', 2.2);
   for (const o of ativos())
-    if (o.got < o.need)
+    if (o.got < o.need && !(o.k === 'nucleo' && P.leva != null))
       for (const p of o.pts)
         if (!p.done) {
           if (p.hint) {

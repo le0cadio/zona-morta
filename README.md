@@ -10,7 +10,8 @@ Você entra em uma fase, limpa casas, abre baús, enfrenta o chefe e decide: sai
 
 ## O que já tem
 
-- Fases sem fim em sete cenários: deserto, submarino, selva, neve, vulcão, pântano e cidade morta
+- Dois mundos. O primeiro tem oito fases em sete cenários: deserto, submarino, selva, neve, vulcão, pântano e cidade morta
+- No fim dele o chão se abre e o grupo cai no **mundo 2**, o avesso: cores invertidas, uma cidade pendurada no céu, infectados, oito chefes e missões próprias
 - Cada fase tem três etapas (explorar, caçar capitães, defender o rádio) antes do chefe
 - Passagens secretas, cofres escondidos e casas que desmoronam
 - A dificuldade se ajusta ao jogador
@@ -18,19 +19,20 @@ Você entra em uma fase, limpa casas, abre baús, enfrenta o chefe e decide: sai
 - 30 armas em cinco raridades; as fortes só aparecem em fases altas
 - Dois objetivos por fase, além de matar: pintar paredes, sabotar antenas, descobrir segredos, abrir baús
 - Fases com ritmos diferentes: normal, contra o tempo, furtiva e caçada
-- Chefes próprios: o Cavaleiro de Fogo incendeia a selva, a Máquina só se vence fugindo o Yeti rola na sua direção até bater numa coluna de gelo e o Verme Colossal engole casas no deserto
+- Chefes próprios: o Cavaleiro de Fogo incendeia a selva, a Máquina só se vence fugindo, o Yeti rola na sua direção até bater numa coluna de gelo, o Verme Colossal engole casas no deserto e o Golem de Magma precisa ser esfriado com hidrantes
 - O cenário se transforma durante a fase: tempestade, erupção, enchente, terremoto, nevasca e incêndio
-- Bichos para domar e montar: minhoca, pantera e urso, cada um de um jeito
+- Bichos para domar e montar: minhoca, pantera e urso; no mundo 2, lacraia, aranha e cervo morto
 - Inimigos com papéis: espreitador, granadeiro, escudo, capitão e feras de cada cenário
-- 52 conquistas, que liberam 13 danças e 9 chapéus exclusivos
+- 60 conquistas, que liberam 13 danças e 12 chapéus exclusivos
 - Dançar perto de um inimigo distraído faz ele dançar também
 - Metade das fases a partir da segunda tem um evento: cabeções, gravidade da Lua, dia de festa, ouro em dobro ou miniaturas
 - Cooperativo: adicione amigos por código, entre no mundo deles e joguem a mesma fase
+- Troca entre amigos, na ilha e no meio da fase: armas, balas, poções e prata
 - Arena em grupo, pausa que vale para todos e resgate de amigos caídos
 - Atualiza sozinho: o jogo procura versão nova a cada 10 minutos e recarrega quando você está na ilha
 - Ilha com arena de ondas, escalada, pesca, cristais, treino e missões
 - Personagem com roupas e chapéus
-- Progresso salvo no aparelho
+- Progresso salvo no aparelho, com cópia de segurança e código para levar a outro
 
 ## Para onde vai
 
@@ -83,17 +85,15 @@ Quer ajudar? Leia [como contribuir](CONTRIBUTING.md).
 
 No celular, os botões aparecem na tela.
 
-## Como o código está dividido
+## Testes
 
-| Arquivo | Responsabilidade |
-|---|---|
-| `core.js` | Armas, chances de drop, save, missões, som e música |
-| `world.js` | Modelos, personagens e geração dos mapas |
-| `net.js` | Amigos, grupo, votação e sincronização entre aparelhos |
-| `game.js` | Jogador, bots, combate, loot, fases e câmera |
-| `ui.js` | Menus, HUD e controles |
-| `index.html` | Página e estilos |
-| `tests/` | Testes unitários e automáticos |
+Toda mudança entra com teste e passa pelo agente testador, que joga as fases de jeitos diferentes e dá uma nota. As regras estão em [CLAUDE.md](CLAUDE.md) e o roteiro dele em [testador.md](.claude/agents/testador.md).
+
+```bash
+npm test                                               # unitários
+python3 tests/navegador/smoke.py                       # navegador
+python3 tests/navegador/avalia.py --fases 1,5,9-12     # robô joga e dá nota
+```
 
 Bibliotecas incluídas, ambas com licença MIT: [Three.js](https://threejs.org) 0.147 e [PeerJS](https://peerjs.com) 1.5.4.
 

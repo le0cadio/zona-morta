@@ -82,7 +82,14 @@ function updP(dt) {
   const cr = !!(K.KeyC || inp.crT);
   if (cr) P.cr = true;
   else if (P.cr && !hits(W, P.x, P.y + 0.02, P.z, 0.32, 1.72)) P.cr = false;
-  P.run = !P.cr && !inp.aim && !P.drag && !P.rev && !!(K.ShiftLeft || K.ShiftRight || inp.runT || J.run) && l > 0.25;
+  P.run =
+    !P.cr &&
+    P.leva == null &&
+    !inp.aim &&
+    !P.drag &&
+    !P.rev &&
+    !!(K.ShiftLeft || K.ShiftRight || inp.runT || J.run) &&
+    l > 0.25;
   if (
     W.lava &&
     mode === 'play' &&
@@ -131,7 +138,7 @@ function updP(dt) {
     }
     P.x += (W1.x - P.x) * Math.min(1, dt * 14);
     P.z += (W1.z - P.z) * Math.min(1, dt * 14);
-    P.y = W1.tipo ? W1.y + (W1.tipo === 'urso' ? 1.05 : 0.75) + W1.g.userData.H.position.y : W1.y + 1.15;
+    P.y = W1.tipo ? W1.y + MONTA[W1.tipo].a + W1.g.userData.H.position.y : W1.y + 1.15;
     P.vx = P.vz = P.vy = 0;
     P.gr = true;
     if (K.Space || inp.jump) {
@@ -216,7 +223,7 @@ function updP(dt) {
       }
       if (W.o2 > 50) W.w = 0;
     }
-    if (W.kind === 'deserto' && !(W.cl > 0.5)) {
+    if (W.kind === 'deserto' && !W.inv && !(W.cl > 0.5)) {
       P.storm += dt;
       const q = P.storm % 50,
         on = q > 34;

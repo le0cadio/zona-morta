@@ -70,8 +70,15 @@ function rayWorm(ox, oy, oz, v, max) {
   });
   return { t: b, i: hit };
 }
-const NOME = { pantera: 'Pantera', urso: 'Urso' },
-  nomeW = w => (w.tipo ? NOME[w.tipo] : 'Minhoca'),
+// t: tamanho, v: vida, a: altura de quem monta, d: dano, f: nome feminino
+const MONTA = {
+    pantera: { n: 'Pantera', t: 1.75, v: 300, a: 0.75, d: 18, f: 1 },
+    urso: { n: 'Urso', t: 1.7, v: 420, a: 1.05, d: 24 },
+    lacraia: { n: 'Lacraia gigante', t: 2, v: 460, a: 0.85, d: 15, f: 1 },
+    aranha: { n: 'Aranha gigante', t: 2.3, v: 440, a: 1.35, d: 14, f: 1 },
+    cervo: { n: 'Cervo morto', t: 1.6, v: 480, a: 1.45, d: 16 },
+  },
+  nomeW = w => (w.tipo ? MONTA[w.tipo].n : 'Minhoca'),
   podeMontar = w => w.stun > 0 || (w.tipo === 'pantera' && !w.brava);
 // pantera: chegue agachado, sem ser percebido. urso: canse em combate.
 function makeMonta(tipo, n) {
@@ -80,7 +87,7 @@ function makeMonta(tipo, n) {
     const c = pick(W.spawns.filter(c => Math.hypot(c[0] - W.start[0], c[1] - W.start[1]) > 24)),
       q = spot(W, c[0], c[1], 6),
       g = buildFera(tipo);
-    g.scale.setScalar(tipo === 'urso' ? 1.7 : 1.75);
+    g.scale.setScalar(MONTA[tipo].t);
     W.g.add(g);
     const s = [0, 1].map(() => ({ position: new T3.Vector3() }));
     g.userData.segs = s;
@@ -99,7 +106,7 @@ function makeMonta(tipo, n) {
       sp: 0,
       rod: 0,
       hp: 1,
-      mh: (tipo === 'urso' ? 420 : 300) * (1 + 0.14 * (run.n - 1)) * (1 + 0.5 * (run.pc - 1)),
+      mh: MONTA[tipo].v * (1 + 0.14 * (run.n - 1)) * (1 + 0.5 * (run.pc - 1)),
       stun: 0,
       cd: 0,
       n: null,
@@ -167,7 +174,7 @@ function updMonta(w, i, dt, guest) {
         if (d < 2.7 && w.cd < 0) {
           w.cd = 1.9;
           w.at = 1;
-          hitT(F, w, (w.tipo === 'urso' ? 24 : 18) + run.n);
+          hitT(F, w, MONTA[w.tipo].d + run.n);
         }
       } else {
         w.ph -= dt;
@@ -319,7 +326,7 @@ function domou() {
   w.rod = 0;
   if (net.guest()) net.host({ t: 'wr', i: P.ride, o: 2 });
   ct('minhoca');
-  toast(nomeW(w) + (w.tipo === 'pantera' ? ' domada' : w.tipo ? ' domado' : ' domada'));
+  toast(nomeW(w) + (!w.tipo || MONTA[w.tipo].f ? ' domada' : ' domado'));
   tip('Ela vai para onde você anda. Pule para descer.');
   snd.play('win');
 }

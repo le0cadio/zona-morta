@@ -87,6 +87,64 @@ try:
         assert host.evaluate("(W.poca||[]).length") == guest.evaluate("(W.poca||[]).length"), "terreno diferente"
         guest.evaluate("for(let i=0;i<30;i++)net.host({t:'h',i:boss.id,d:2900,h:1,m:0})")
         until(guest, "!!extract")
+        # troca na fase: o botão aparece em cima do amigo e as poções passam
+        for p in (a, b):
+            p.evaluate("closeP();P.down=0;P.hp=100;P.inv=1e9;S.pots=5")
+        x, z = a.evaluate("[P.x,P.z]")
+        b.evaluate(f"P.x={x}+1.6;P.z={z};loot.length=0;extract=null")
+        a.evaluate("loot.length=0;extract=null")
+        until(a, "use&&/Trocar com/.test(use.t)")
+        a.evaluate("use.f()")
+        until(b, "askF")
+        b.evaluate("act('asksim')")
+        until(a, "ui==='troca'")
+        until(b, "ui==='troca'")
+        a.evaluate("T.meu.p=3;mudei()")
+        until(b, "T.dele.p===3")
+        b.evaluate("act('trok')")
+        until(a, "T.okd")
+        a.evaluate("act('trok')")
+        until(b, "!T&&S.pots===8")
+        assert a.evaluate("S.pots") == 2
+        # fim do mundo 1: os dois caem juntos e acordam no mundo 2
+        for p in (a, b):
+            p.evaluate("S.max=8;S.viu=0;S.mundo=1;act('extrair');ui&&closeP();mode!=='lobby'&&lobby()")
+        until(a, "net.party()&&mode==='lobby'")
+        b.evaluate("net.propose(8)")
+        until(a, "askF")
+        a.evaluate("act('asksim')")
+        until(b, "mode==='play'&&run.n===8")
+        until(a, "mode==='play'&&run.n===8")
+        for p in (a, b):
+            p.evaluate("P.inv=1e9")
+        host, guest = (a, b) if a.evaluate("net.isHost()") else (b, a)
+        host.evaluate("run.b=1;bossIn(hspawn('colosso',P.x,P.z-18))")
+        until(guest, "boss&&boss.ty==='colosso'")
+        host.evaluate("hitE(boss,1e9,true,true,false,'')")
+        for p in (a, b):
+            until(p, "mode==='cena'&&cena.gente.length===2")
+        for p in (a, b):
+            until(p, "mode==='lobby'&&S.mundo===2&&S.max===9&&W.inv===1", 90)
+        # mundo 2 em dupla: mapa, inimigos e missões iguais; o convidado fecha uma fenda
+        until(a, "net.party()")
+        b.evaluate("net.propose(9)")
+        until(a, "askF")
+        a.evaluate("act('asksim')")
+        for p in (a, b):
+            until(p, "mode==='play'&&run.n===9")
+            p.evaluate("P.inv=1e9")
+        for sig in ("JSON.stringify(E.map(e=>[e.id,e.ty]))", "JSON.stringify(W.objs.map(o=>[o.k,o.pts.map(p=>[p.x,p.z])]))"):
+            assert a.evaluate(sig) == b.evaluate(sig), sig
+        host, guest = (a, b) if a.evaluate("net.isHost()") else (b, a)
+        guest.evaluate("P.x=W.objs[0].pts[0].x;P.z=W.objs[0].pts[0].z;const q=W.objs[0].pts[0];window.fica=setInterval(()=>{P.x=q.x;P.z=q.z},5)")
+        until(host, "W.objs[0].got===1", 40)
+        guest.evaluate("clearInterval(fica)")
+        host.evaluate("run.b=1;bossIn(hspawn('viuva',P.x,P.z-14))")
+        until(guest, "boss&&boss.ty==='viuva'")
+        guest.evaluate("window.vistos=new Set();const u2=updR;updR=(...a)=>{if(a[0]?.ks)vistos.add(a[0].ks);if(a[0])u2(...a)};void 0")
+        until(guest, "vistos.size>=5", 90)
+        host.evaluate("hitE(boss,1e9,true,true,false,'')")
+        until(guest, "!!extract")
         assert not a.errors + b.errors, a.errors + b.errors
         print("cooperativo: tudo certo")
 finally:

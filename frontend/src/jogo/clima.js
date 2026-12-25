@@ -23,7 +23,7 @@ const _k1 = new T3.Color(),
 // quanto o cenário já mudou: um pouco por etapa, tudo com o chefe, e alivia quando ele cai
 const climaAlvo = () => (extract ? 0.3 : boss ? 1 : W.objs ? Math.min(3, etapa()) * 0.16 : 0);
 function updClima(dt) {
-  const c = CLIMA[W.kind];
+  const c = W.inv ? CLIMA2 : CLIMA[W.kind];
   if (!c || !run || run.arena) return;
   const u = skyMat.uniforms;
   if (!W.cl0)
@@ -43,7 +43,7 @@ function updClima(dt) {
   const k = W.cl;
   if (boss && k > 0.6 && !W.clAv) {
     W.clAv = 1;
-    tip(AVISO_CLIMA[W.kind]);
+    tip(W.inv ? 'O céu está desabando' : AVISO_CLIMA[W.kind]);
   }
   const cor = (o, a, b) => o.copy(a).lerp(_k1.set(b), k);
   cor(u.a.value, z.a, c.a);
@@ -52,14 +52,14 @@ function updClima(dt) {
   cor(sun.color, z.s, c.s);
   cor(hemi.color, z.h, c.h);
   hemi.intensity = mix(z.i, c.i, k);
-  if (!(W.kind === 'deserto' && k < 0.5)) {
+  if (W.inv || !(W.kind === 'deserto' && k < 0.5)) {
     scene.fog.far = mix(z.far, Math.min(z.far, c.far), k);
     scene.fog.near = scene.fog.far * 0.22;
   }
   dust.visible = z.d || k > 0.12;
   if (k > 0.12) dust.material.color.set(c.p);
-  W.vento = k > 0.5 ? { deserto: 16, neve: 13 }[W.kind] || 0 : 0;
-  if (k > 0.5) CENA[W.kind]?.(dt, k);
+  W.vento = k > 0.5 && !W.inv ? { deserto: 16, neve: 13 }[W.kind] || 0 : 0;
+  if (k > 0.5) (W.inv ? ceuCai : CENA[W.kind])?.(dt, k);
   agua(k);
 }
 // água do pântano e do submarino: sobe com o chefe e pesa nas pernas
@@ -90,6 +90,18 @@ const longe = (r0, r1) => {
     r = rnd(r0, r1);
   return [clamp(P.x + Math.cos(a) * r, -W.hx + 3, W.hx - 3), clamp(P.z + Math.sin(a) * r, -W.hz + 3, W.hz - 3)];
 };
+const CLIMA2 = { a: '#1c0208', b: '#d8285a', f: '#4a1230', s: '#ff9ac0', h: '#ffb0d0', i: 0.72, far: 74, p: '#ff8ab8' };
+// pedaços da cidade pendurada despencam durante a luta
+function ceuCai(dt) {
+  if (RND() < dt * 0.25) {
+    hemi.intensity *= 1.9;
+    snd.noise(1.2, 180, 0.35);
+  }
+  if (W.kind === 'sub' || net.guest() || !boss || boss.dead || time < (W.me || 0)) return;
+  W.me = time + 4.4 - S.hab;
+  const f = pick(allFoes());
+  if (f) lanca2('pd', pedra, f.x + f.vx * 0.5 + rnd(-6, 6), f.z + f.vz * 0.5 + rnd(-6, 6), boss.dm * 0.6);
+}
 const CENA = {
   selva() {
     if (time < (W.nf || 0) || (W.fires || []).length >= 60) return;
@@ -113,7 +125,14 @@ const CENA = {
     if (net.guest() || !boss || boss.dead || time < (W.me || 0)) return;
     W.me = time + 2.3 - S.hab * 0.6;
     const f = pick(allFoes());
-    if (f) lanca2('pd', pedra, f.x + f.vx * 0.5 + rnd(-5, 5), f.z + f.vz * 0.5 + rnd(-5, 5), boss.dm * 1.6);
+    if (f)
+      lanca2(
+        'pd',
+        pedra,
+        f.x + f.vx * 0.5 + rnd(-5, 5),
+        f.z + f.vz * 0.5 + rnd(-5, 5),
+        boss.dm * (boss.ty === 'chefe' ? 1.6 : 0.5),
+      );
   },
   pantano(dt) {
     if (RND() < dt * 12) {
@@ -171,5 +190,6 @@ function pressagio() {
     cidade: 'Os prédios estão rangendo',
     sub: 'O casco gemeu',
   }[W.kind];
+  if (W.inv) return feed('Alguém riu com a sua voz', '#c9b8ff');
   if (t) feed(t, '#ffb98a');
 }

@@ -1,6 +1,8 @@
 // ---------- interação ----------
 let use = null;
+const _k1v = new T3.Vector3();
 function findUse() {
+  updTroca();
   use = null;
   let b = 9;
   const c = (d, o) => {
@@ -62,6 +64,8 @@ function findUse() {
     (W.objs || []).forEach(
       (o, j) =>
         o.e <= etapa() &&
+        o.k !== 'fenda' &&
+        !(o.k === 'nucleo' && P.leva != null) &&
         o.pts.forEach((p, i) => {
           if (p.done || (o.k === 'radio' && run.def && !run.def.fa)) return;
           const d = Math.hypot(p.x - P.x, p.z - P.z);
@@ -70,10 +74,15 @@ function findUse() {
               d - 0.5,
               run.def && o.k === 'radio'
                 ? { t: 'Girar a antena', hot: 1, f: giraAntena }
-                : { t: OBJ[o.k][1], f: () => (o.k === 'radio' ? ligaRadio() : objHit(j, i)) },
+                : {
+                    t: OBJ[o.k][1],
+                    f: () => (o.k === 'radio' ? ligaRadio() : o.k === 'nucleo' ? pegaNucleo(i) : objHit(j, i)),
+                  },
             );
         }),
     );
+    if (P.leva != null && W.farol && Math.hypot(W.farol.x - P.x, W.farol.z - P.z) < 3.2)
+      c(-1, { t: 'Acender com o núcleo', hot: 1, f: entregaNucleo });
     (W.worms || []).forEach((w, i) => {
       const d = Math.hypot(w.x - P.x, w.z - P.z);
       if (P.ride == null && !w.ride && podeMontar(w) && (w.stun > 0 || P.cr) && d < (w.tipo ? 2.9 : 4.5))
@@ -116,7 +125,24 @@ function findUse() {
       }
     if (P.down) use = null;
   }
+  // perto de um amigo de pé: o botão aparece em cima dele
+  if (!P.down && !T && !ui)
+    for (const m of net.all().values()) {
+      const d = m.ch && !m.down && net.aqui(m) ? Math.hypot(m.x - P.x, m.z - P.z) : 9;
+      if (d < 2.8) c(d + 1, { t: 'Trocar com ' + m.name, em: m, f: () => pedeTroca(m) });
+    }
   const p = $('use');
+  let lugar = null;
+  if (use?.em) {
+    cam.updateMatrixWorld();
+    const v = _k1v.set(use.em.x, use.em.y + 3, use.em.z).project(cam);
+    if (v.z < 1 && Math.abs(v.x) < 0.8 && Math.abs(v.y) < 0.85) lugar = v;
+  }
+  p.style.left = lugar ? (lugar.x * 0.5 + 0.5) * 100 + '%' : '';
+  p.style.top = lugar ? clamp((0.5 - lugar.y * 0.5) * 100, 16, 66) + '%' : '';
+  p.style.bottom = p.style.right = lugar ? 'auto' : '';
+  p.style.transform = lugar ? 'translate(-50%, -50%)' : '';
+  p.style.animation = lugar ? 'none' : '';
   p.hidden = !use;
   p.classList.toggle('hot', !!use?.hot);
   if (use && p.dataset.t !== use.t) {

@@ -153,8 +153,11 @@ function take(l) {
     }
   }
   if (l.k === 'pot') {
-    S.pots++;
-    feed('+1 poção de vida', '#ff8a98');
+    if (ganhaPot()) feed('+1 poção de vida', '#ff8a98');
+    else {
+      drop('pot', 0, P.x, P.z);
+      tip('Você já carrega ' + POTS + ' poções: ficou no chão');
+    }
   }
   if (l.k === 'vest') {
     if (P.vest < 100) {

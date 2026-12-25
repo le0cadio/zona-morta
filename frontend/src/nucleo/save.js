@@ -25,6 +25,10 @@ const fresh = () => ({
   ach: [],
   bio: [],
   evs: [],
+  ch2: [],
+  // mundo em que a ilha abre e se a queda já foi vista
+  mundo: 1,
+  viu: 0,
   code: '',
   friends: [],
   gfx: 0,
@@ -77,6 +81,7 @@ function conserta(d) {
   d.silver = Math.max(0, d.silver);
   d.gold = Math.max(0, d.gold);
   d.max = Math.max(1, Math.floor(d.max));
+  if (d.mundo !== 2 || d.max <= FASES_M) d.mundo = 1;
   d.inv = d.inv.filter(w => o(w) && WEAP[w.k]);
   d.inv.forEach((w, i) => {
     w.r = clamp0(num(w.r, 0), 0, RAR.length - 1);
@@ -133,6 +138,11 @@ function norm(d) {
   d.eq = [...new Set(d.eq.map(i => id[i]).filter(i => d.inv.some(w => w.id === i)))];
   d.mel = id[d.mel] || by.faca?.id || 2;
   d.silver += sv;
+  // limite de poções: o que passar vira prata pelo preço da loja
+  if (d.pots > POTS) {
+    d.silver += (d.pots - POTS) * 40;
+    d.pots = POTS;
+  }
   if (d.xpots) {
     d.silver += d.xpots * 25;
     d.xpots = 0;
@@ -158,6 +168,7 @@ const store = {
     const d = le(this.key),
       c = le(this.key + '-copia');
     if (d || c) S = d || c;
+    this.vazio = !d && !c;
     try {
       // leitura boa vira a cópia de segurança; a ruim fica guardada para análise
       const cru = localStorage.getItem(this.key);
@@ -170,6 +181,7 @@ const store = {
     try {
       localStorage.setItem(this.key, JSON.stringify(S));
     } catch (e) {}
+    cofreS.grava(S);
     clearTimeout(this.tm);
     this.tm = setTimeout(() => this.push(), 1500);
   },
@@ -221,3 +233,77 @@ const store = {
     return true;
   },
 };
+
+// Segunda cópia no banco do navegador. Se o armazenamento comum for limpo, o progresso volta daqui.
+const cofreS = {
+  db: null,
+  abre() {
+    return (this.db ||= new Promise((ok, no) => {
+      const r = indexedDB.open('zona-morta', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('save');
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => no(r.error);
+    }));
+  },
+  async grava(s) {
+    try {
+      const db = await this.abre();
+      db.transaction('save', 'readwrite').objectStore('save').put(JSON.stringify(s), 'atual');
+    } catch (e) {}
+  },
+  async le() {
+    try {
+      const db = await this.abre();
+      return await new Promise(ok => {
+        const r = db.transaction('save').objectStore('save').get('atual');
+        r.onsuccess = () => ok(r.result ? migrate(JSON.parse(r.result)) : null);
+        r.onerror = () => ok(null);
+      });
+    } catch (e) {
+      return null;
+    }
+  },
+};
+// chamado ao abrir: recupera o save perdido e pede ao navegador para não apagar os dados
+async function protegeSave(feito) {
+  try {
+    navigator.storage?.persist?.();
+  } catch (e) {}
+  if (!store.vazio) return cofreS.grava(S);
+  const d = await cofreS.le();
+  if (d && !S.t && mode === 'title') {
+    S = d;
+    store.save();
+    feito();
+  }
+}
+// recomeça do zero, mas mantém quem você é: nome, código, amigos e ajustes
+function resetaSave() {
+  try {
+    localStorage.setItem(store.key + '-antes', JSON.stringify(S));
+  } catch (e) {}
+  const a = S;
+  S = fresh();
+  for (const k of ['name', 'code', 'friends', 'gfx', 'cam', 'sens', 'snd', 'mus']) S[k] = a[k];
+  store.cloud = null;
+  store.save();
+  try {
+    localStorage.setItem(store.key + '-copia', JSON.stringify(S));
+  } catch (e) {}
+}
+const temAntes = () => {
+  try {
+    return !!localStorage.getItem(store.key + '-antes');
+  } catch (e) {
+    return false;
+  }
+};
+function desfazReset() {
+  const d = migrate(JSON.parse(localStorage.getItem(store.key + '-antes')));
+  if (!d) return false;
+  S = d;
+  store.save();
+  localStorage.removeItem(store.key + '-antes');
+  return true;
+}
+addEventListener('pagehide', () => S.t && store.save());

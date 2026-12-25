@@ -194,6 +194,142 @@ const FERAS = {
     rabo: 0,
     garra: 1,
   },
+  // mundo 2. esc: tamanho, hp e vel: multiplicadores, pe: pares de patas
+  cachorro: {
+    n: 'Cão infectado',
+    c: '#6e6a5a',
+    c2: '#7a1f24',
+    w: 0.42,
+    l: 1.15,
+    h: 0.62,
+    cab: 0.42,
+    foc: 0.36,
+    rabo: 0.5,
+    olho: '#ffe25a',
+    osso: 1,
+    esc: 1.15,
+    vel: 1.12,
+  },
+  lacraia: {
+    n: 'Lacraia',
+    c: '#3a2a5a',
+    c2: '#ff4fd8',
+    w: 0.6,
+    l: 2.6,
+    h: 0.3,
+    cab: 0.55,
+    foc: 0.2,
+    rabo: 0.9,
+    pe: 7,
+    esc: 1.2,
+    hp: 1.5,
+    olho: '#7dffcf',
+  },
+  andarilho: {
+    n: 'Peixe andarilho',
+    c: '#3a5a6a',
+    c2: '#8a4a3a',
+    w: 0.8,
+    l: 1.2,
+    h: 0.5,
+    cab: 0.75,
+    foc: 0.25,
+    rabo: 0.8,
+    pe: 2,
+    esc: 1.2,
+    hp: 1.5,
+    isca: 1,
+    olho: '#ffffff',
+  },
+  aranha: {
+    n: 'Aranha',
+    c: '#241a2a',
+    c2: '#4a2a4a',
+    w: 0.75,
+    l: 1,
+    h: 0.5,
+    cab: 0.4,
+    foc: 0,
+    rabo: 0,
+    pe: 4,
+    longa: 1,
+    esc: 1.2,
+    hp: 1.1,
+    vel: 1.1,
+    olho: '#ff3a5a',
+  },
+  cervo: {
+    n: 'Cervo morto',
+    c: '#6a5a4c',
+    c2: '#e2dcc8',
+    w: 0.5,
+    l: 1.3,
+    h: 1.05,
+    cab: 0.4,
+    foc: 0.36,
+    rabo: 0.2,
+    osso: 1,
+    chifre: 1,
+    esc: 1.25,
+    hp: 2,
+    olho: '#ffb45a',
+  },
+  brasa: {
+    n: 'Cão de gelo negro',
+    c: '#141c24',
+    c2: '#4ae0ff',
+    w: 0.5,
+    l: 1.25,
+    h: 0.66,
+    cab: 0.46,
+    foc: 0.34,
+    rabo: 0.7,
+    esc: 1.25,
+    hp: 1.5,
+    vel: 1.08,
+    olho: '#4ae0ff',
+    osso: 1,
+  },
+  crocodilo: {
+    n: 'Crocodilo gigante',
+    c: '#4a3a6a',
+    c2: '#7a64a4',
+    w: 0.95,
+    l: 2.1,
+    h: 0.34,
+    cab: 0.72,
+    foc: 1.1,
+    rabo: 1.7,
+    esc: 1.55,
+    hp: 4.2,
+    vel: 0.86,
+    dm: 1.6,
+    olho: '#d8ff5a',
+  },
+  ratazana: {
+    n: 'Ratazana',
+    c: '#5a5048',
+    c2: '#c08a8a',
+    w: 0.42,
+    l: 0.85,
+    h: 0.32,
+    cab: 0.36,
+    foc: 0.26,
+    rabo: 1.1,
+    esc: 1.15,
+    hp: 0.75,
+    vel: 1.15,
+    olho: '#ff4a4a',
+  },
+};
+const FERA2_DE = {
+  deserto: 'lacraia',
+  sub: 'andarilho',
+  selva: 'aranha',
+  neve: 'cervo',
+  vulcao: 'brasa',
+  pantano: 'crocodilo',
+  cidade: 'ratazana',
 };
 const FERA_DE = {
   deserto: 'escorpiao',
@@ -254,11 +390,33 @@ function buildFera(k) {
       part(H, b, f.c, s * f.w * 0.62, y, hz - 0.12, 0.18, 0.18, 0.5);
       part(H, b, f.c2, s * f.w * 0.66, y + 0.02, hz - 0.5, 0.34, 0.24, 0.36);
     }
-  const n = f.garra || f.ferrao ? 3 : 2;
+  if (f.osso)
+    for (let i = 0; i < 4; i++)
+      for (const s of [-1, 1])
+        part(H, b, '#e2dcc8', s * f.w * 0.5, y, -f.l * 0.28 + i * f.l * 0.17, 0.05, f.w * 0.6, 0.07);
+  if (f.chifre)
+    for (const s of [-1, 1]) {
+      part(H, b, '#c8b898', s * 0.3, hy + 0.5, hz, 0.08, 0.75, 0.08, [0, 0, -s * 0.6]);
+      part(H, b, '#c8b898', s * 0.58, hy + 0.95, hz, 0.07, 0.6, 0.07, [0, 0, s * 0.2]);
+      part(H, b, '#c8b898', s * 0.42, hy + 0.85, hz - 0.18, 0.06, 0.45, 0.06, [-0.6, 0, 0]);
+    }
+  if (f.isca) {
+    part(H, b, f.c2, 0, hy + 0.65, hz - 0.2, 0.05, 0.6, 0.05, [0.5, 0, 0]);
+    part(H, G.ball, glow('#7dffcf'), 0, hy + 0.95, hz - 0.45, 0.22, 0.22, 0.22);
+    for (let i = 0; i < 5; i++) part(H, G.cone, '#ffffff', (i - 2) * 0.13, hy - 0.12, hz - 0.42, 0.09, 0.24, 0.09);
+  }
+  const n = f.pe || (f.garra || f.ferrao ? 3 : 2);
   for (let i = 0; i < n; i++)
     for (const s of [-1, 1]) {
       const l = new T3.Group();
       l.position.set(s * f.w * (f.h > 0.5 ? 0.36 : 0.55), f.h + 0.05, -f.l * 0.36 + (f.l * 0.72 * i) / (n - 1));
+      if (f.longa) {
+        part(l, b, f.c2, s * 0.4, 0.2, 0, 0.9, 0.1, 0.1, [0, 0, s * 0.5]);
+        part(l, b, f.c, s * 0.9, -0.1, 0, 0.1, 1, 0.1, [0, 0, s * 0.3]);
+        H.add(bake(l));
+        leg.push(l);
+        continue;
+      }
       part(l, b, f.c2, 0, -f.h * 0.3, 0, 0.17, f.h * 0.65, 0.18);
       part(l, b, f.c, 0, -f.h * 0.78, -0.04, 0.15, f.h * 0.5, 0.24);
       H.add(bake(l));

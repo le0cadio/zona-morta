@@ -104,6 +104,13 @@ function animChar(ch, sp0, dt, cr, pitch = 0, air = false, swing = 0, vy = 0) {
     BD.rotation.x -= incl * 0.5;
     BE.rotation.x -= incl * 0.5;
   }
+  // infectado: braços esticados e passo torto
+  if (u.zumbi && !arma && !(swing > 0)) {
+    const z = u.zumbi * (u.vig ? 0.45 : 1);
+    BD.rotation.x = mix(BD.rotation.x, 1.45 + s * 0.12 - incl, z);
+    BE.rotation.x = mix(BE.rotation.x, 1.35 - s * 0.14 - incl, z);
+    u.tronco.rotation.z = s * 0.09 * z + 0.05;
+  }
   // cabeça: sempre olha para onde o jogador olha
   const olha = (pd || u.vig) && sp < 0.5 ? Math.sin(u.tm * 0.5) * Math.sin(u.tm * 1.1 + 1) * 0.8 : 0;
   u.oy = mix(u.oy || 0, olha, K(5));

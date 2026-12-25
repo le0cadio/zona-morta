@@ -15,6 +15,7 @@ function updShots(dt) {
       if (s.mine) {
         for (const e of E)
           if (e.ty === 'colosso') hit = hit || (!e.dead && (gomoPerto(e, s.x, s.y, s.z)?.d ?? 9) < 0.2);
+          else if (e.hb) hit = hit || (!e.dead && !e.oculto && distEsferas(e, s.x, s.y, s.z) < 0.15);
           else if (!e.dead && Math.hypot(e.x - s.x, e.z - s.z) < 0.6 * e.s && s.y < e.y + 2 * e.s && s.y > e.y)
             hit = true;
       } else if (Math.hypot(P.x - s.x, P.z - s.z) < 0.42 && s.y > P.y && s.y < P.y + (P.cr ? 1.1 : 1.85)) {
@@ -23,7 +24,8 @@ function updShots(dt) {
       }
       if (hit) {
         s.l = 0;
-        if (s.aoe) boom(s.x, Math.max(0.3, s.y), s.z, s.aoe, s.dmg, !!s.mine, s.fx);
+        if (s.ac) acido(s.x, s.z, s.dmg);
+        else if (s.aoe) boom(s.x, Math.max(0.3, s.y), s.z, s.aoe, s.dmg, !!s.mine, s.fx);
         else burst(s.x, s.y, s.z, '#ffb070', 3, 2, 0.07);
       }
     }
@@ -38,6 +40,8 @@ function updFx(dt) {
   updCacos(dt);
   updAvisos(dt);
   updGelo(dt);
+  updAcido(dt);
+  updTitaFx(dt);
   updVoando(dt);
   for (let i = 0; i < 160; i++) {
     const p = parts.L[i];
@@ -91,6 +95,7 @@ function updFx(dt) {
     if (
       l.t > 0.5 &&
       !(l.k === 'vest' && P.vest >= 100) &&
+      !(l.k === 'pot' && S.pots >= POTS) &&
       d < (l.k === 'weapon' ? 1.5 : 3) &&
       Math.abs(l.y - P.y) < 2.2 &&
       mode === 'play'
@@ -130,9 +135,10 @@ function updFx(dt) {
     dust.material.size = W.st || W.vento ? 0.14 : 0.08;
     for (let i = 0; i < a.count; i++) {
       let x = a.getX(i) + dt * n,
-        y = a.getY(i) - dt * (sn ? 2 : 0.15);
+        y = a.getY(i) - dt * (W.inv ? -0.9 : sn ? 2 : 0.15);
       if (x > 16) x -= 32;
       if (y < 0) y += 12;
+      else if (y > 12) y -= 12;
       a.setXYZ(i, x, y, a.getZ(i));
     }
     a.needsUpdate = true;

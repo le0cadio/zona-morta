@@ -6,6 +6,10 @@ function allFoes() {
 function animSpec(e, dt) {
   if (e.g.userData.spec === 4) return animYeti(e, dt);
   if (e.g.userData.spec === 5) return colossoRemoto(e, dt);
+  if (e.g.userData.spec === 6) {
+    titaFx(e, dt);
+    return animTita(e, dt);
+  }
   const u = e.g.userData,
     v = e.mv;
   u.ph += dt * (u.spec === 1 ? Math.min(v, 14) * 0.75 : v * 1.5);

@@ -1,4 +1,10 @@
 // ---------- início ----------
+function resumo() {
+  $('go').textContent = S.t ? 'Continuar' : 'Jogar';
+  $('ld').textContent = S.t
+    ? `${S.name}, ${nomeFase(S.max).toLowerCase()}${S.code ? '. Código ' + S.code : ''}`
+    : 'Solo contra bots. Celular e PC.';
+}
 function start(d) {
   try {
     store.local();
@@ -27,7 +33,13 @@ function start(d) {
     if (touch) pad();
     $('go').disabled = false;
     $('go').textContent = 'Jogar';
-    $('ld').textContent = S.t ? `Fase ${S.max} aberta` : 'Solo contra bots. Celular e PC.';
+    resumo();
+    protegeSave(() => {
+      setMap(seeded(20261224, genLobby));
+      dress();
+      loadout();
+      resumo();
+    });
     requestAnimationFrame(loop);
     notch();
     if (S.friends.length) net.start();
@@ -36,7 +48,7 @@ function start(d) {
         store.adopt();
         if (mode === 'lobby') lobby();
         else dress();
-        $('ld').textContent = `Fase ${S.max} aberta`;
+        resumo();
       }
     });
     document.fonts

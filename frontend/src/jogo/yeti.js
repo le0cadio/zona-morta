@@ -151,8 +151,9 @@ function anel(x, z, d) {
   burst(x, 0.3, z, '#ffffff', 24, 6, 0.24);
   P.shake = Math.max(P.shake || 0, 0.6 - Math.hypot(P.x - x, P.z - z) * 0.02);
 }
+const brasas = () => W.kind === 'vulcao' && !W.inv;
 function pedra(x, z, d) {
-  const m = new T3.Mesh(G.rock, W.kind === 'vulcao' ? glow('#ff7a1e') : mat(W.kind === 'neve' ? '#e6f1f8' : '#b87a48')),
+  const m = new T3.Mesh(G.rock, brasas() ? glow('#ff7a1e') : mat(W.kind === 'neve' && !W.inv ? '#e6f1f8' : '#b87a48')),
     s = new T3.Mesh(G.disc, glow('#ff5a3c', 0.4));
   m.scale.setScalar(2.3);
   m.position.set(x, 24, z);
@@ -187,15 +188,15 @@ function updGelo(dt) {
     q.t -= dt;
     q.m.position.y = 0.7 + Math.max(0, q.t) * 18;
     q.m.rotation.x += dt * 5;
-    if (W.kind === 'vulcao') flama(q.x, q.m.position.y + 1, q.z, 1.7);
+    if (brasas()) flama(q.x, q.m.position.y + 1, q.z, 1.7);
     q.s.scale.setScalar(2.1 * (1.05 - Math.max(0, q.t) * 0.5));
     if (q.t <= 0 || (q.teto && q.m.position.y < 4.4)) {
       q.t = 0;
       scene.remove(q.m);
       scene.remove(q.s);
-      const fogo = W.kind === 'vulcao',
+      const fogo = brasas(),
         y = q.teto ? 4.2 : 0.6;
-      burst(q.x, y, q.z, W.kind === 'neve' ? '#ffffff' : fogo ? '#ff9a3a' : '#c78a55', 16, 5, 0.3);
+      burst(q.x, y, q.z, W.kind === 'neve' && !W.inv ? '#ffffff' : fogo ? '#ff9a3a' : '#c78a55', 16, 5, 0.3);
       snd.noise(0.25, 500, 0.3);
       // o telhado segura a pedra
       if (!q.teto) {

@@ -38,16 +38,21 @@ const hurtX = (...a) => {
 };
 function hurtE(e, d, head, boomed) {
   if (e.dead) return;
-  if (e.ty === 'escudo' && !expl) {
-    let a = Math.atan2(-(P.x - e.x), -(P.z - e.z)) - e.yaw;
-    if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 0.85) {
+  if ((e.ty === 'escudo' || e.ty === 'casco') && !expl) {
+    // o casco é o escudo do avesso: protege as costas
+    let a = Math.atan2(-(P.x - e.x), -(P.z - e.z)) - e.yaw + (e.ty === 'casco' ? Math.PI : 0);
+    if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < (e.ty === 'casco' ? 1.3 : 0.85)) {
       d *= 0.1;
       head = false;
       snd.tone(1500, 700, 0.06, 0.06);
       burst(e.x, e.y + 1.2, e.z, '#ffe9a0', 4, 3, 0.06);
       if (time > (P.tipE || 0)) {
         P.tipE = time + 9;
-        tip('O escudo segura os tiros. Dê a volta ou use explosivo.');
+        tip(
+          e.ty === 'casco'
+            ? 'O casco protege as costas. Atire de frente.'
+            : 'O escudo segura os tiros. Dê a volta ou use explosivo.',
+        );
       }
     }
   }
@@ -75,6 +80,10 @@ function hurtE(e, d, head, boomed) {
     if (e.oculto) return;
     if (expl && e.ks === 'suga') net.guest() ? net.host({ t: 'bo' }) : colossoTonto(e);
     d = danoColosso(e, d, head);
+  }
+  if (ehTita(e)) {
+    if (e.oculto) return;
+    d = danoTita(e, d, head);
   }
   if (e.ty === 'yeti') d *= e.ks === 'tonto' ? 2 : e.ks === 'rola' ? 0.25 : 0.7;
   if (d < 5000) num(e, d, head);
@@ -137,6 +146,13 @@ function killE(e, head, mine, m) {
     }
     run.kills++;
   }
+  if (MORTOS.has(e.ty) && mine) ct('infectado');
+  if (e.ty === 'inchado') estouraInchado(e);
+  if (run.modo === 'colapso' && run.bt != null) run.bt = Math.min(260, run.bt + 5);
+  if (BOSS2.includes(e.ty)) {
+    S.ch2 = [...new Set([...S.ch2, e.ty])];
+    ct('chefes2', S.ch2.length, 1);
+  }
   if (isBoss(e)) {
     quest('chefe');
     ct('chefe');
@@ -148,8 +164,8 @@ function killE(e, head, mine, m) {
     e.x,
     e.z,
   );
-  if (e.ty === 'capitao') {
-    const j = (W.objs || []).findIndex(o => o.k === 'capitao' && o.got < o.need);
+  if (e.ty === 'capitao' || e.ty === 'guardiao') {
+    const j = (W.objs || []).findIndex(o => o.k === e.ty && o.got < o.need);
     if (j >= 0) objHit(j, 0, true);
   }
   if (e.fera) {
@@ -179,6 +195,8 @@ function killE(e, head, mine, m) {
   if (e.ty === 'colosso') toast('Verme abatido');
   drop('gold', 10 + run.n * 2, e.x, e.z);
   burst(e.x, 2, e.z, '#ffc72e', 30, 8, 0.2);
+  // o último chefe do mundo 1 não abre portal: abre o chão
+  if (run.n === FASES_M && (!S.viu || run.coop)) return fimMundo1();
   openExit();
   tip('Entre no portal de extração quando quiser. Ainda há baús para abrir.');
 }
@@ -235,6 +253,15 @@ function rayE(ox, oy, oz, d, max) {
         b = q.t;
         hit = e;
         head = q.i === 0;
+      }
+      continue;
+    }
+    if (e.hb) {
+      const q = raioEsferas(e, ox, oy, oz, d, b);
+      if (q.h >= 0) {
+        b = q.t;
+        hit = e;
+        head = q.h === 1;
       }
       continue;
     }
@@ -390,6 +417,15 @@ function fire(fresh) {
         if (q && q.d < d.melee) {
           byM = true;
           hurtE(e, wDmg(g.w), q.i === 0);
+          byM = false;
+          any = true;
+        }
+        continue;
+      }
+      if (ehTita(e)) {
+        if (distEsferas(e, P.x, P.y + 1.2, P.z) < d.melee) {
+          byM = true;
+          hurtE(e, wDmg(g.w), false);
           byM = false;
           any = true;
         }

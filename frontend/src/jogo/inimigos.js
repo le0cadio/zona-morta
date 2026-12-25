@@ -124,8 +124,8 @@ const andaE = (e, dt, ar) => {
   if (u.hand) u.hand.visible = true;
   u.vig = e.st !== 'fight';
   u.hot = e.st === 'fight';
-  u.golpe = e.ty === 'granadeiro';
-  pisca(e.g, (u.fl || 0) > 0.45);
+  u.golpe = e.ty === 'granadeiro' || !!u.zumbi;
+  if (!(e.pav > 0)) pisca(e.g, (u.fl || 0) > 0.45);
   return e.g.userData.spec === 3 ? animFera(e.g, e.mv, dt, e.sw) : animChar(e.g, e.mv, dt, !!e.agc, 0, ar, e.sw);
 };
 function updE(e, dt) {
@@ -169,6 +169,7 @@ function updE(e, dt) {
   if (e.ty === 'maquina') return updMachine(e, dt, T);
   if (e.ty === 'yeti') return updYeti(e, dt, T);
   if (e.ty === 'colosso') return updColosso(e, dt, T);
+  if (ehTita(e)) return updTita(e, dt, T);
   if (contagia(e, dt)) return;
   const dx = T.x - e.x,
     dz = T.z - e.z,
@@ -210,6 +211,13 @@ function updE(e, dt) {
       )
         s = true;
     }
+    // fase às cegas: só percebe quem faz barulho ou encosta
+    if (
+      s &&
+      run.modo === 'cego' &&
+      !(d < 3.4 || (d < 16 && !T.cr && Math.hypot(T.vx, T.vz) > 2.4) || (d < 26 && T.kick > 0))
+    )
+      s = false;
     e.see = s;
     if (s) {
       e.inv = [T.x, T.z];
@@ -240,7 +248,7 @@ function updE(e, dt) {
   }
   let vx = 0,
     vz = 0,
-    sp = t.sp * (e.vel || 1) * (isBoss(e) ? 1 : 0.94 + S.hab * 0.16),
+    sp = t.sp * (e.vel || 1) * (isBoss(e) ? 1 : 0.94 + S.hab * 0.16) * (e.furia > time ? 1.35 : 1),
     look = null;
   const melee = t.want < 2;
   if (!isBoss(e) && !e.fera) e.covC = (e.covC || 0) - dt;
@@ -374,9 +382,10 @@ function updE(e, dt) {
     }
     // ataque
     e.cd -= dt;
-    if (e.see && e.st === 'fight') {
+    const proprio = MORTOS.has(e.ty) && poder2(e, dt, T, d);
+    if (e.see && e.st === 'fight' && !proprio && !e.dead) {
       if (t.want < 2) {
-        if (e.fera && d < 6 && d > 2.4 && e.cd < 0 && e.gr) {
+        if ((e.fera || t.bote) && d < 6 && d > 2.4 && e.cd < 0 && e.gr) {
           e.vy = 4.6;
           e.bote = 0.42;
           e.cd = t.rate;

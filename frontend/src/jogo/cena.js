@@ -177,6 +177,9 @@ function setMap(w, bm) {
   shots = [];
   limpaGelo();
   some5();
+  limpaTitas();
+  limpaAcido();
+  P.leva = null;
   voando = [];
   if (P.camV != null) {
     S.cam = P.camV;
@@ -189,7 +192,21 @@ function setMap(w, bm) {
   W = finish(w);
   scene.add(W.g);
   const lob = w.kind === 'lobby' || w.kind === 'treino';
-  const s = lob ? { sky: '#3fa0cc', hor: '#ffe9c2', fog: '#cfe6df', far: 260, sun: '#fff0d2' } : bm;
+  const s =
+    lob && w.inv
+      ? {
+          sky: '#150a24',
+          hor: '#8a4ac0',
+          fog: '#2c1c46',
+          far: 170,
+          sun: '#d8c0ff',
+          ground2: '#2c2440',
+          ground: '#3a2c50',
+          inv: 1,
+        }
+      : lob
+        ? { sky: '#3fa0cc', hor: '#ffe9c2', fog: '#cfe6df', far: 260, sun: '#fff0d2' }
+        : bm;
   W.bm = s;
   skyMat.uniforms.a.value.set(s.sky);
   skyMat.uniforms.b.value.set(s.hor);
@@ -201,8 +218,18 @@ function setMap(w, bm) {
   hemi.intensity = s.night ? (sub ? 0.75 : 0.55) : sub ? 1.15 : 0.62;
   hemi.color.set(sub ? '#bfeaf2' : '#eaf6ff');
   hemi.groundColor.set(sub ? '#2a5560' : lob ? '#b99f6a' : bm.ground2);
-  dust.visible = w.kind === 'neve' || w.kind === 'deserto';
-  dust.material.color.set(w.kind === 'neve' ? '#ffffff' : '#f3cf8a');
+  CLOUD.color.set(w.inv ? '#3c2f58' : '#ffffff');
+  CLOUD.emissiveIntensity = w.inv ? 0.06 : 0.45;
+  if (w.inv) {
+    // cor fria, sem sol no céu e luz suficiente para enxergar
+    skyMat.uniforms.s.value = 0;
+    sun.intensity = 0.85;
+    hemi.intensity = sub ? 1.05 : 0.85;
+    hemi.color.set('#d8ccff');
+    hemi.groundColor.set('#4a3a66');
+  }
+  dust.visible = !!w.inv || w.kind === 'neve' || w.kind === 'deserto';
+  dust.material.color.set(w.inv ? '#d8b8ff' : w.kind === 'neve' ? '#ffffff' : '#f3cf8a');
   Object.assign(P, {
     x: W.start[0],
     y: 0,

@@ -99,14 +99,17 @@ function doFish() {
     S.cesta += 3;
     feed('Atum: +3 porções', '#bfeef5');
   } else if (q < 0.93) {
-    S.pots++;
     good = true;
-    feed('Pescou uma poção de vida', '#ff9aa6');
+    if (ganhaPot()) feed('Pescou uma poção de vida', '#ff9aa6');
+    else {
+      S.silver += 40;
+      feed('Poções no máximo: +40 prata', '#e8f0f2');
+    }
   } else {
-    const v = RND() < 0.5;
+    const v = RND() < 0.5 && S.pots < POTS;
     S.silver += 50;
     S.gold += 2;
-    if (v) S.pots++;
+    if (v) ganhaPot();
     good = true;
     feed('Baú afundado: +50 prata, +2 ouro' + (v ? ', +1 poção' : ''), '#ffc72e');
   }

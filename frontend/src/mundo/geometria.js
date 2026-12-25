@@ -15,6 +15,7 @@ const rim = m => {
 };
 const mats = {};
 const mat = (c, o) => {
+  c = tom(c);
   const k = c + (o ? JSON.stringify(o) : '');
   return mats[k] || (mats[k] = rim(new T3.MeshLambertMaterial(Object.assign({ color: c, flatShading: true }, o))));
 };
@@ -118,7 +119,7 @@ class Bld {
   add(g, x, y, z, sx, sy, sz, col, rx = 0, ry = 0, rz = 0, jit = 0.05) {
     _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz)), _s.set(sx, sy, sz));
     const a = g.attributes.position;
-    _col.set(col);
+    _col.set(tom(col));
     for (let i = 0; i < a.count; i += 3) {
       _a.fromBufferAttribute(a, i).applyMatrix4(_m);
       _b.fromBufferAttribute(a, i + 1).applyMatrix4(_m);

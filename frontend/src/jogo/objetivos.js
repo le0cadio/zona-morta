@@ -5,9 +5,13 @@ const OBJ = {
   segredo: ['Descubra 2 segredos', 'Pegar relíquia', 'Segredos'],
   baus: ['Abra 4 baús', '', 'Baús'],
   capitao: ['Derrote os capitães', '', 'Capitães'],
+  fenda: ['Feche 3 fendas: fique dentro do círculo', '', 'Fendas'],
+  guardiao: ['Derrote os guardiões', '', 'Guardiões'],
+  nucleo: ['Leve 3 núcleos ao farol', 'Pegar núcleo', 'Núcleos'],
   radio: ['Ligue o rádio e defenda', 'Ligar o rádio', 'Rádio'],
 };
 const ETAPAS = ['Explorar', 'Caçar os capitães', 'Defender o rádio'];
+const ETAPAS2 = ['Fechar as fendas', 'Caçar os guardiões', 'Acender o farol'];
 const etapa = () => {
     const l = (W.objs || []).filter(o => o.got < o.need).map(o => o.e);
     return l.length ? Math.min(...l) : 3;
@@ -157,6 +161,10 @@ function objHit(j, i, remote) {
         part(p.g, G.ball, glow(col), -0.7 + q * 0.35, -0.85 - ((q * 7) % 3) * 0.12, 0, 0.2, 0.34, 0.05).castShadow =
           false;
       if (!remote) ct('parede');
+    } else if (o.k === 'nucleo') {
+      W.g.remove(p.g);
+      if (P.leva === i) P.leva = null;
+      if (!remote) ct('nucleo');
     } else if (o.k === 'radio') {
       if (!remote) snd.play('win');
     } else {

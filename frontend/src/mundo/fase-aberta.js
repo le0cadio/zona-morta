@@ -98,8 +98,8 @@ function genOutdoor(n, bm) {
         m = new T3.Mesh(
           G.disc,
           lv
-            ? new T3.MeshBasicMaterial({ color: '#ff7a1e' })
-            : new T3.MeshLambertMaterial({ color: '#5a7a4a', transparent: true, opacity: 0.85 }),
+            ? new T3.MeshBasicMaterial({ color: tom('#ff7a1e') })
+            : new T3.MeshLambertMaterial({ color: tom('#5a7a4a'), transparent: true, opacity: 0.85 }),
         );
       m.rotation.x = -Math.PI / 2;
       m.position.set(x, 0.05, z);
@@ -120,7 +120,13 @@ function genOutdoor(n, bm) {
           k,
         );
       }
-      if (lv) W.tick.push(t => m.material.color.setRGB(1, 0.3 + Math.sin(t * 2 + x) * 0.09, 0.05));
+      if (lv) {
+        const frio = TINT;
+        W.tick.push(t => {
+          const k = 0.3 + Math.sin(t * 2 + x) * 0.09;
+          frio ? m.material.color.setRGB(0.05, k + 0.25, 1) : m.material.color.setRGB(1, k, 0.05);
+        });
+      }
     }
     if (bm.id === 'vulcao') W.lava = L;
     else W.poca = L;

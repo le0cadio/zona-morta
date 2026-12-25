@@ -140,7 +140,16 @@ function hurtB(b, d, fx) {
   if (!fx) net.cast({ t: 'b', i: W.breaks.indexOf(b) });
   const y = (b.y0 + b.y1) / 2;
   navGrid(W);
-  if (!fx && run && b.kind !== 'gelo') ct('quebra');
+  if (!fx && run && !['gelo', 'ovo', 'hidrante'].includes(b.kind)) ct('quebra');
+  if (b.kind === 'hidrante') {
+    jato(b.x, b.z);
+    return;
+  }
+  if (b.kind === 'ovo') {
+    burst(b.x, 0.8, b.z, '#ff3a5a', 18, 5, 0.2);
+    snd.noise(0.2, 900, 0.3);
+    return;
+  }
   if (b.kind === 'gelo') {
     burst(b.x, 1.4, b.z, '#d8f2ff', 22, 6, 0.24);
     estilhaca(b.x, 1.2, b.z, '#a9dcf5', 14, 1.5);

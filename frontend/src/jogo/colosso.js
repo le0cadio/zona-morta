@@ -78,7 +78,11 @@ function gomoPerto(e, x, y, z) {
 }
 // distância até o inimigo contando o corpo inteiro do Verme
 const distE = (e, x, y, z) =>
-  e.g.userData.spec === 5 ? (gomoPerto(e, x, y, z)?.d ?? 99) : Math.hypot(e.x - x, e.y + 1 - y, e.z - z);
+  e.g.userData.spec === 5
+    ? (gomoPerto(e, x, y, z)?.d ?? 99)
+    : e.hb
+      ? distEsferas(e, x, y, z)
+      : Math.hypot(e.x - x, e.y + 1 - y, e.z - z);
 function raioColosso(e, ox, oy, oz, v, max) {
   let b = max,
     i = -1;

@@ -364,7 +364,7 @@ const net = (() => {
   }
   const askVote = (name, n, f) =>
     ask(
-      n === 0 ? `${name} quer jogar na Arena` : `${name} quer ir para ${biomeOf(n).n}, fase ${n}`,
+      n === 0 ? `${name} quer jogar na Arena` : `${name} quer ir para ${biomeOf(n).n}: ${nomeFase(n).toLowerCase()}`,
       () => f(true),
       () => f(false),
       24,
@@ -646,6 +646,10 @@ const net = (() => {
       if (p.ch && EMOJI[d.i]) setEmo(p.ch, p, d.i | 0);
       return;
     }
+    if (d.t === 'tr') {
+      if (p.ch || d.a === 'fim') chegaTroca(p, d);
+      return;
+    }
     if (d.t === 'dn') {
       p.dance = DANCES[d.i] ? d.i | 0 : null;
       p.dt = 0;
@@ -841,6 +845,30 @@ const net = (() => {
       case 'tq':
         tremor(num(d.i, 0, 60) | 0);
         return;
+      case 'mk':
+        if (marcas.length < 8) marca(pos(d.x), pos(d.z), num(d.d, 1, 8));
+        return;
+      case 'ip':
+        impacto(pos(d.x), pos(d.z));
+        return;
+      case 'te':
+        if (teias.length < 12) teia(pos(d.x), pos(d.z));
+        return;
+      case 'ov':
+        if (W.breaks.length < 600) ovo(pos(d.x), pos(d.z));
+        return;
+      case 'hi':
+        if (W.breaks.length < 600) hidrante(pos(d.x), pos(d.z));
+        return;
+      case 'pl':
+        pocaLava(pos(d.x), pos(d.z), num(d.d, 1, 4));
+        return;
+      case 'gr':
+        grito(pos(d.x), pos(d.z));
+        return;
+      case 'tt':
+        avisoTita(!!d.k);
+        return;
       case 'yt':
         yetiTonto();
         return;
@@ -858,6 +886,7 @@ const net = (() => {
         const a = vec(d.a),
           v = vec(d.v);
         if (!a || !v || shots.length > 150) return;
+        if (d.c) return solta(a, v, num(d.d, 0, 400));
         const aoe = num(d.r, 0, 9),
           m = new T3.Mesh(G.ball, glow(aoe ? '#ff5a2e' : '#ff9a4a'));
         m.scale.setScalar(aoe ? 0.42 : 0.16);
@@ -900,6 +929,16 @@ const net = (() => {
     'engole',
     'cospe',
     'suga',
+    'cansa',
+    'some',
+    'agacha',
+    'grita',
+    'voa',
+    'ovo',
+    'teia',
+    'come',
+    'tiro',
+    'frio',
   ];
   const vec = a =>
     Array.isArray(a) && a.length === 3 && a.every(v => Number.isFinite(v) && Math.abs(v) < 1e3) ? a : null;
@@ -921,7 +960,7 @@ const net = (() => {
     mode === 'play' && run
       ? 'f' + (run.arena ? 'arena' + (run.coop ? run.seed : me()) : run.seed)
       : mode === 'lobby'
-        ? 'ilha'
+        ? 'ilha' + S.mundo
         : mode + me();
   const here = p => p.loc === place();
   const mates = () => (run?.coop && mode === 'play' ? [...others.values()].filter(here) : []);
@@ -1126,5 +1165,6 @@ const net = (() => {
       waiting: [...waiting.keys()],
     }),
     all: () => others,
+    aqui: p => here(p),
   };
 })();

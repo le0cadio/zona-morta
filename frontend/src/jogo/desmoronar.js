@@ -1,5 +1,8 @@
 // ---------- casas que caem ----------
 function derruba(i, remote) {
+  return W.inv ? comTinta(() => derrubaJa(i, remote)) : derrubaJa(i, remote);
+}
+function derrubaJa(i, remote) {
   const h = W.casas?.[i];
   if (!h || h.fim) return;
   h.fim = 1;

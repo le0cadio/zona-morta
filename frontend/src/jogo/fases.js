@@ -1,5 +1,5 @@
 // ---------- transições ----------
-function lobby() {
+function lobby(pronto) {
   setTimeout(() => window.upd?.tentar(), 1500);
   music.stop();
   climb = fish = null;
@@ -11,7 +11,7 @@ function lobby() {
   P.rodeo = 0;
   P.down = 0;
   mode = 'lobby';
-  setMap(seeded(20261224, genLobby));
+  if (!pronto) setMap(seeded(20261224, genLobby));
   dress();
   loadout();
   P.hp = maxHp();
@@ -27,7 +27,10 @@ function lobby() {
   }
 }
 function phase(n, keep, o = {}) {
+  if (mundoDe(n) === 1 || S.max > FASES_M) S.mundo = mundoDe(n);
+  P.leva = null;
   const bm = biomeOf(n),
+    inv = !!bm.inv,
     seed = o.seed ?? newSeed(),
     pc = o.pc || 1;
   keep = keep && !!run;
@@ -55,7 +58,7 @@ function phase(n, keep, o = {}) {
     modo: modoDe(n),
     al: 0,
     alT: 0,
-    bt: modoDe(n) === 'tempo' ? 480 : null,
+    bt: modoDe(n) === 'tempo' ? 480 : modoDe(n) === 'colapso' ? 200 : null,
     mut: sorteiaEvento(n, seed),
     dur: 0,
     dano: 0,
@@ -66,11 +69,21 @@ function phase(n, keep, o = {}) {
   P.down = 0;
   eid = 0;
   setMap(
-    seeded(seed, () => (bm.id === 'sub' ? genSub(n, bm) : genOutdoor(n, bm))),
+    seeded(seed, () => {
+      if (!inv) return bm.id === 'sub' ? genSub(n, bm) : genOutdoor(n, bm);
+      const w = comTinta(() => (bm.id === 'sub' ? genSub(n, bm.raw) : genOutdoor(n, bm.raw)));
+      if (bm.id !== 'sub') ceuInvertido(w, 110);
+      w.inv = 1;
+      return w;
+    }),
     run.modo === 'furtivo'
       ? { ...bm, sky: '#0a1730', hor: '#2b4470', fog: '#15253f', far: bm.far * 0.85, sun: '#a9c4ff', night: 1 }
       : bm,
   );
+  if (run.modo === 'cego') {
+    scene.fog.far = Math.min(scene.fog.far, 46);
+    scene.fog.near = 6;
+  }
   dress();
   mode = 'play';
   if (run.mut === 'cabecao') me.userData.head.scale.setScalar(1.7);
@@ -81,6 +94,7 @@ function phase(n, keep, o = {}) {
     const cnt = Math.min(40, 15 + n * 2) + (pc - 1) * 5,
       sp = shuffle(W.spawns.slice()),
       papel = () => {
+        if (inv) return papel2();
         const r = RND();
         return n >= 2 && r < 0.1
           ? 'espreitador'
@@ -104,16 +118,19 @@ function phase(n, keep, o = {}) {
       spawn(papel(), q[0], q[1], n, bm);
     }
     run.need = Math.ceil(E.length * 0.5);
-    makeObjs(n, bm);
-    if (W.kind === 'deserto') makeWorms(n > 4 ? 2 : 1);
+    inv ? makeObjs2(n, bm) : makeObjs(n, bm);
+    if (inv) {
+      const m = { deserto: 'lacraia', selva: 'aranha', neve: 'cervo' }[W.kind];
+      if (m) makeMonta(m, 1);
+    } else if (W.kind === 'deserto') makeWorms(n > 4 ? 2 : 1);
     else if (W.kind === 'selva') makeMonta('pantera', 2);
     else if (W.kind === 'neve') makeMonta('urso', 1);
     // matilhas espalhadas longe do começo
-    for (let m = 0; m < (n < 3 ? 1 : 2); m++) {
+    for (let m = 0; m < (n < 3 ? 1 : inv ? 3 : 2); m++) {
       const c = pick(sp.filter(c => Math.hypot(c[0] - W.start[0], c[1] - W.start[1]) > 26));
-      for (let i = 0; i < 2 + Math.min(2, n >> 2); i++) {
+      for (let i = 0; i < (inv && W.kind === 'pantano' && m < 2 ? 1 : 2 + Math.min(2, n >> 2)); i++) {
         const q = spot(W, c[0], c[1], 5);
-        spawn('fera', q[0], q[1], n, bm);
+        spawn(inv && m === 2 && W.kind !== 'sub' ? 'cachorro' : 'fera', q[0], q[1], n, bm);
       }
     }
   });
@@ -125,7 +142,7 @@ function phase(n, keep, o = {}) {
   hud();
   closeP();
   $('tip').className = '';
-  toast('Fase ' + n + ': ' + bm.n);
+  toast(nomeFase(n) + ': ' + bm.n);
   {
     const r = run;
     setTimeout(
@@ -135,7 +152,7 @@ function phase(n, keep, o = {}) {
         tip(
           (run.mut ? 'Evento: ' + EVENTOS[run.mut][0] + '. ' + EVENTOS[run.mut][1] + ' ' : '') +
             {
-              normal: '',
+              ...DICA_MODO2,
               tempo: 'O chefe chega em 8 minutos, pronto ou não. ',
               furtivo: 'Fase furtiva: agache e ataque pelas costas. ',
               cacada: 'Prepare a fuga: a Máquina vem no fim. ',
@@ -153,6 +170,26 @@ function phase(n, keep, o = {}) {
 // correção fina de fases que as partidas de teste mostraram fora da curva
 const AJUSTE = { 3: 0.8, 5: 1.1, 8: 0.82 };
 const ETY = {
+  // mundo 2
+  zumbi: { hp: 88, sp: 4.1, r: 30, want: 1.2, k: '', rate: 1.2, dmg: 19, sv: 9 },
+  veloz: { hp: 56, sp: 6.3, r: 34, want: 1.2, k: '', rate: 0.9, dmg: 15, sv: 10, bote: 1 },
+  cuspidor: { hp: 70, sp: 3, r: 36, want: 15, k: '', rate: 3, dmg: 16, sv: 12 },
+  inchado: { hp: 150, sp: 3, r: 28, want: 1.2, k: '', rate: 1.6, dmg: 24, sv: 14 },
+  gritador: { hp: 62, sp: 3.6, r: 40, want: 17, k: '', rate: 9, dmg: 10, sv: 16 },
+  vulto: { hp: 64, sp: 5, r: 32, want: 1.2, k: '', rate: 1.1, dmg: 24, sv: 16 },
+  casco: { hp: 130, sp: 3.9, r: 28, want: 1.2, k: '', rate: 1.4, dmg: 21, sv: 16 },
+  reflexo: { hp: 60, sp: 4.4, r: 60, want: 9, k: 'akm', rate: 2, burst: 3, dmg: 6, sv: 4 },
+  guardiao: { hp: 330, sp: 4, r: 44, want: 1.6, k: '', rate: 1.5, dmg: 26, sv: 45 },
+  cachorro: { hp: 58, sp: 6.8, r: 24, want: 1.2, k: '', rate: 1.2, dmg: 15, sv: 6 },
+  golem: { hp: 720, sp: 4, r: 200, want: 0, k: '', rate: 1, dmg: 42, sv: 120 },
+  escorpia: { hp: 860, sp: 5, r: 200, want: 0, k: '', rate: 1, dmg: 46, sv: 150 },
+  afogado: { hp: 840, sp: 4, r: 200, want: 0, k: '', rate: 1, dmg: 46, sv: 150 },
+  viuva: { hp: 820, sp: 6, r: 200, want: 0, k: '', rate: 1, dmg: 44, sv: 150 },
+  wendigo: { hp: 780, sp: 6, r: 200, want: 0, k: '', rate: 1, dmg: 48, sv: 150 },
+  dragao: { hp: 900, sp: 5, r: 200, want: 0, k: '', rate: 1, dmg: 46, sv: 160 },
+  reicroc: { hp: 960, sp: 5, r: 200, want: 0, k: '', rate: 1, dmg: 50, sv: 160 },
+  abominacao: { hp: 980, sp: 4, r: 200, want: 0, k: '', rate: 1, dmg: 48, sv: 160 },
+  eco: { hp: 900, sp: 6, r: 200, want: 0, k: '', rate: 1, dmg: 46, sv: 220 },
   espreitador: { hp: 60, sp: 5.3, r: 28, want: 1.2, k: 'adaga', rate: 1.1, dmg: 25, sv: 14 },
   granadeiro: { hp: 80, sp: 2.9, r: 36, want: 15, k: 'dinamite', rate: 4.2, dmg: 13, sv: 14 },
   escudo: { hp: 130, sp: 2.7, r: 28, want: 6, k: 'uzi', rate: 2.3, burst: 4, dmg: 6, sv: 16 },
@@ -181,22 +218,37 @@ function spawn(ty, x, z, n, bm) {
       (evento('mini') && !isBoss({ ty }) ? 0.6 : 1) *
       (1 + 0.5 * ((run?.pc || 1) - 1)) *
       (isBoss({ ty }) ? 0.8 + S.hab * 0.5 : 0.82 + S.hab * 0.4),
-    big = ty === 'chefe' ? 1.65 : ty === 'capitao' ? 1.28 : ty === 'pesado' ? 1.2 : 1,
-    mini = evento('mini') && !isBoss({ ty }) && ty !== 'fera' ? 0.62 : 1;
+    big =
+      ty === 'chefe'
+        ? 1.65
+        : ty === 'capitao'
+          ? 1.28
+          : ty === 'guardiao'
+            ? 1.42
+            : ty === 'pesado' || ty === 'inchado'
+              ? 1.2
+              : 1,
+    mini = evento('mini') && !isBoss({ ty }) && !BICHO.has(ty) ? 0.62 : 1;
+  const fk = ty === 'cachorro' ? 'cachorro' : (bm.inv ? FERA2_DE : FERA_DE)[bm.id] || 'lobo',
+    fd = BICHO.has(ty) ? FERAS[fk] : null,
+    mor = MORTOS.has(ty);
   const sp =
       ty === 'cavaleiro'
         ? buildKnight()
         : ty === 'maquina'
           ? buildMachine()
-          : ty === 'fera'
-            ? buildFera(FERA_DE[bm.id] || 'lobo')
+          : BICHO.has(ty)
+            ? buildFera(fk)
             : ty === 'yeti'
               ? buildYeti()
               : ty === 'colosso'
                 ? buildColosso()
-                : null,
+                : CORPOS[ty]
+                  ? CORPOS[ty]()
+                  : null,
     g =
       sp ||
+      (mor && (ty === 'reflexo' ? buildReflexo() : buildInfectado(ty))) ||
       buildChar({
         skin: pick(SKINS),
         hair: 'curto',
@@ -273,9 +325,29 @@ function spawn(ty, x, z, n, bm) {
     dead: 0,
     rk: 5,
   };
-  if (ty === 'fera') {
+  if (fd) {
     e.s = 0.62;
     e.fera = 1;
+    if (fd.esc) {
+      const k = fd.esc,
+        y = (fd.h + 0.18) * k;
+      g.scale.setScalar(k);
+      e.hp = e.mh *= fd.hp || 1;
+      e.vel *= fd.vel || 1;
+      e.dm *= fd.dm || 1;
+      e.s = 0.62 * k;
+      e.hb = [
+        [0, y, Math.max(0.42, fd.w * 0.75) * k],
+        [(fd.l / 2 + fd.cab * 0.35) * k, y + (fd.h > 0.5 ? 0.24 : 0.04) * k, Math.max(0.3, fd.cab * 0.75) * k, 1],
+        [-fd.l * 0.4 * k, y, Math.max(0.35, fd.w * 0.6) * k],
+      ];
+    }
+  } else if (CORPOS[ty]) {
+    e.s = 2;
+    e.r = 0.9;
+    e.hb = TITAS[ty].hb;
+    e.ks = 'anda';
+    e.kt = 2;
   } else if (sp) {
     e.s = ty === 'cavaleiro' ? 2.1 : ty === 'yeti' ? 1.85 : ty === 'colosso' ? 2.4 : 1.75;
     e.r = 0.6;
@@ -293,3 +365,14 @@ function spawn(ty, x, z, n, bm) {
   E.push(e);
   return e;
 }
+
+const BICHO = new Set(['fera', 'cachorro']),
+  MORTOS = new Set(['zumbi', 'veloz', 'cuspidor', 'inchado', 'gritador', 'vulto', 'casco', 'guardiao', 'reflexo']);
+// reflexo do jogador, usado pelo Eco
+function buildReflexo() {
+  const g = CORPOS.eco();
+  g.userData.spec = 0;
+  g.userData.eco = 0;
+  return g;
+}
+const nomeFase = n => (n > FASES_M ? 'Mundo 2, fase ' + baseDe(n) + (n > 2 * FASES_M ? '+' : '') : 'Fase ' + n);

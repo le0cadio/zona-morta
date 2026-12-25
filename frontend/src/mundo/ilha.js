@@ -23,7 +23,15 @@ function portal(W, x, z, col, txt, sub, ry = 0) {
   return g;
 }
 
+// a mesma ilha nos dois mundos; no segundo, com as cores viradas e a cidade no céu
 function genLobby() {
+  if (S.mundo !== 2) return genIlha();
+  const w = comTinta(genIlha);
+  ceuInvertido(w, 105);
+  w.inv = 1;
+  return w;
+}
+function genIlha() {
   const RZ = 74,
     W = newWorld('lobby', RZ, RZ + 20),
     B = W.B,
@@ -98,20 +106,31 @@ function genLobby() {
       m = (l + s) / 2;
     B.box((x / l) * m, -0.05, (z / l) * m, 3.4, 0.1, l - s, '#e3cb92', Math.atan2(x, z));
   };
+  const m2 = S.mundo === 2;
   BIOMES.forEach((b, i) => {
     const a = -1.08 + (i * 2.16) / (BIOMES.length - 1),
       x = Math.sin(a) * 39,
       z = -Math.cos(a) * 39;
     let n = 0;
-    for (let p = 1; p <= S.max; p++) if ((p - 1) % BIOMES.length === i) n = p;
+    for (let p = m2 ? FASES_M + 1 : 1; p <= Math.min(S.max, m2 ? 9999 : FASES_M); p++)
+      if ((baseDe(p) - 1) % BIOMES.length === i) n = p;
+    const nb = m2 ? inverte(b) : b;
     path(x, z);
-    portal(W, x, z, n ? b.c : '#8b979a', b.n, n ? 'Fase ' + n : 'Bloqueado', -a);
+    portal(
+      W,
+      x,
+      z,
+      n ? nb.c : '#8b979a',
+      nb.n,
+      n ? 'Fase ' + (n > 2 * FASES_M ? n - FASES_M : m2 ? baseDe(n) : n) : 'Bloqueado',
+      -a,
+    );
     B.add(G.cyl, x, 0.04, z, 7, 0.1, 7, '#d9ceb4');
     W.uses.push({
       x: x - Math.sin(a) * 0.8,
       z: z + Math.cos(a) * 0.8,
       r: 3,
-      t: n ? 'Entrar: ' + b.n + ', fase ' + n : 'Vença a fase ' + i + ' para abrir',
+      t: n ? 'Entrar: ' + nb.n + ', ' + nomeFase(n).toLowerCase() : 'Vença a fase ' + i + ' para abrir',
       go: n ? 'fase' : '',
       n,
     });
@@ -188,6 +207,11 @@ function genLobby() {
     [14, 52, 2],
   ])
     house(W, x, z, bm, { chest: false, deco: 1, door: d });
+  // passagem entre os mundos, aberta depois da queda
+  if (S.max > FASES_M) {
+    portal(W, 8, 38, '#ff4fd8', m2 ? 'Mundo 1' : 'Mundo 2', m2 ? 'O lado de cima' : 'O Avesso');
+    W.uses.push({ x: 8, z: 37.2, r: 3, t: m2 ? 'Voltar ao mundo 1' : 'Ir para o mundo 2', go: 'mundo' });
+  }
   // píer, barcos, postes, bancos
   for (let i = 0; i < 17; i++) B.box(0, -0.16, RZ - 2 + i * 1.05, 3.4, 0.18, 0.95, i % 2 ? '#a87442' : '#96653a');
   for (let i = 0; i < 5; i++)
@@ -407,13 +431,13 @@ function genLobby() {
       N(i + 1, ['longo', 'curto', 'moicano'][i], ['#c98a3a', '#7a5aa8', '#3f8a5a'][i], '#fff6e4', 'nenhum'),
     );
     W.g.add(c);
-    const nm = sign(NPCS[i], '#0d3038'),
+    const nm = sign(nomeNpc(i), '#0d3038'),
       a1 = sign('Missão', '#ff6a3d'),
       a2 = sign('Prêmio', '#3f8a3a');
     nm.position.y = 2.25;
     a1.position.y = a2.position.y = 2.75;
     c.add(nm, a1, a2);
-    const u = { x: 0, z: 0, r: 2.8, t: 'Falar com ' + NPCS[i], go: 'quest' + i };
+    const u = { x: 0, z: 0, r: 2.8, t: 'Falar com ' + nomeNpc(i), go: 'quest' + i };
     W.uses.push(u);
     let a = i * 2.1 + 0.9,
       lt = 0,

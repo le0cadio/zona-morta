@@ -153,13 +153,13 @@ function inventario() {
   );
 }
 
-const SHOP = [['pot', 'Poção de vida', 'Recupera 60 de vida', 40, () => S.pots++, 'pot']];
+const SHOP = [['pot', 'Poção de vida', 'Recupera 60 de vida', 40, () => ganhaPot(), 'pot']];
 let aba = 'sup';
 function loja() {
   const have = { pot: S.pots },
     t = (k, n) => `<button role="tab" data-a="aba" data-k="${k}" aria-selected="${aba === k}">${n}</button>`;
   const sup = () =>
-    `<div class="cards mid">${SHOP.map(i => `<article>${svg(i[5])}<h3>${i[1]}</h3><p>${i[2]}</p><div class="rar">Você tem ${have[i[0]]}</div><div class="acts"><button class="pri" data-a="buy" data-id="${i[0]}" ${S.silver >= i[3] ? '' : 'disabled'}>Comprar <span class="sv">${i[3]}</span></button></div></article>`).join('')}${S.cesta ? `<article>${svg('fish')}<h3>Peixe</h3><p>Cura 20 na fase</p><div class="rar">Você tem ${S.cesta}</div><div class="acts"><button data-a="vendepeixe">Vender 1 <span class="sv">8</span></button></div></article>` : ''}</div>`;
+    `<div class="cards mid">${SHOP.map(i => `<article>${svg(i[5])}<h3>${i[1]}</h3><p>${i[2]}</p><div class="rar">Você tem ${have[i[0]]} de ${POTS}</div><div class="acts"><button class="pri" data-a="buy" data-id="${i[0]}" ${S.silver >= i[3] && S.pots < POTS ? '' : 'disabled'}>${S.pots < POTS ? `Comprar <span class="sv">${i[3]}</span>` : 'Máximo'}</button></div></article>`).join('')}${S.cesta ? `<article>${svg('fish')}<h3>Peixe</h3><p>Cura 20 na fase</p><div class="rar">Você tem ${S.cesta}</div><div class="acts"><button data-a="vendepeixe">Vender 1 <span class="sv">8</span></button></div></article>` : ''}</div>`;
   const mel = () =>
     `${matRow()}<div class="cards">${sorted()
       .map(w => {
@@ -237,14 +237,14 @@ function mochila() {
 }
 
 const qRow = (q, i) =>
-  `<div class="qst"><b>${NPCS[i]}</b> ${qText(q)}<i><b style="width:${(q.p / q.n) * 100}%"></b></i><span>${q.p} de ${q.n}</span></div>`;
+  `<div class="qst"><b>${nomeNpc(i)}</b> ${qText(q)}<i><b style="width:${(q.p / q.n) * 100}%"></b></i><span>${q.p} de ${q.n}</span></div>`;
 function talk(i) {
   const q = S.qs[i] || newQ(i),
     done = q.on && q.p >= q.n;
   store.save();
   const pr = `<div class="purse">Prêmio: <span class="sv">${q.s}</span>${q.g ? `<span class="gd">${q.g}</span>` : ''}</div>`;
   panel(
-    NPCS[i],
+    nomeNpc(i),
     `<p>${done ? 'Você conseguiu. Está aqui o combinado.' : q.on ? 'Ainda falta um pouco. Eu espero.' : 'Tenho um serviço para você nas fases. Topa?'}</p>${q.on ? qRow(q, i) : `<div class="big2">${qText(q)}</div>`}${pr}<p>O progresso conta mesmo se você cair na fase.</p><div class="acts">${done ? `<button class="pri" data-a="qpega" data-i="${i}">Receber prêmio</button>` : q.on ? '<button class="pri" data-a="fechar">Voltar à cidade</button>' : `<button class="pri" data-a="qsim" data-i="${i}">Aceitar missão</button><button data-a="qtroca" data-i="${i}">Outra missão</button>`}</div>`,
     true,
     'quest',

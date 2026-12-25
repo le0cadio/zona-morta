@@ -1,18 +1,14 @@
 // ---------- ritmo da fase ----------
 // normal: cumpra tudo e o chefe vem. tempo: ele vem na hora marcada. furtivo: noite, sem alarme. caçada: a Máquina persegue
-const modoDe = n => ['furtivo', 'normal', 'tempo', 'normal', 'furtivo', 'tempo', 'cacada', 'normal'][n % 8];
-const isBoss = e =>
-  !!e && (e.ty === 'chefe' || e.ty === 'cavaleiro' || e.ty === 'maquina' || e.ty === 'yeti' || e.ty === 'colosso');
+const modoDe = n =>
+  mundoDe(n) === 2
+    ? MODOS2[baseDe(n) - 1]
+    : ['furtivo', 'normal', 'tempo', 'normal', 'furtivo', 'tempo', 'cacada', 'normal'][n % 8];
+const CHEFES = new Set(['chefe', 'cavaleiro', 'maquina', 'yeti', 'colosso']);
+const isBoss = e => !!e && (CHEFES.has(e.ty) || ehTita(e));
+const CHEFE_DE = { selva: 'cavaleiro', neve: 'yeti', deserto: 'colosso', vulcao: 'golem' };
 const bossTipo = () =>
-  run.modo === 'cacada'
-    ? 'maquina'
-    : W.kind === 'selva'
-      ? 'cavaleiro'
-      : W.kind === 'neve'
-        ? 'yeti'
-        : W.kind === 'deserto'
-          ? 'colosso'
-          : 'chefe';
+  W.inv ? BOSS2[baseDe(run.n) - 1] : run.modo === 'cacada' ? 'maquina' : CHEFE_DE[W.kind] || 'chefe';
 function checkBoss(force) {
   if (!run || run.arena || run.b || mode !== 'play' || net.guest()) return;
   if (!force && (run.got < run.need || !objsDone())) return;
@@ -24,7 +20,8 @@ function bossIn(e) {
   boss = e;
   e.st = 'alert';
   e.alT = 999;
-  if (e.ty === 'cavaleiro') {
+  if (ehTita(e)) entraTita(e);
+  else if (e.ty === 'cavaleiro') {
     toast('Cavaleiro de Fogo');
     tip('A armadura bloqueia tudo. Atraia a investida dele para uma casa, 3 vezes.');
     W.burn = true;
@@ -96,13 +93,16 @@ function director(dt) {
   }
   if (run.alT > 0) run.alT -= dt;
 }
-const refTipos = () => [
-  'soldado',
-  'soldado',
-  'corredor',
-  ...(run.n > 1 ? ['espreitador', 'escudo'] : []),
-  ...(run.n > 2 ? ['granadeiro', 'atirador'] : []),
-];
+const refTipos = () =>
+  W?.inv
+    ? ['zumbi', 'zumbi', 'veloz', 'casco', 'cuspidor', 'vulto', 'inchado']
+    : [
+        'soldado',
+        'soldado',
+        'corredor',
+        ...(run.n > 1 ? ['espreitador', 'escudo'] : []),
+        ...(run.n > 2 ? ['granadeiro', 'atirador'] : []),
+      ];
 function ligaRadio() {
   if (net.guest()) return net.host({ t: 'ra' });
   if (run.def || etapa() !== 2) return;
@@ -155,7 +155,7 @@ function etapas() {
   snd.play('win');
   pressagio();
   toast('Etapa ' + (e + 1) + ' de 3');
-  tip(ETAPAS[e] + '. Reforços na área.');
+  tip((W.inv ? ETAPAS2 : ETAPAS)[e] + '. Reforços na área.');
   if (net.guest()) return;
   const L = allFoes(),
     c = W.spawns.filter(c => L.every(f => Math.hypot(c[0] - f.x, c[1] - f.z) > 32));
@@ -319,8 +319,8 @@ function winPanel() {
     .map(k => r.mat[k] + ' ' + MATS[k][0].toLowerCase())
     .join(', ');
   panel(
-    'Fase ' + r.n + ' vencida',
-    `<p>Se seguir e morrer, você perde metade de tudo o que está na mochila.</p>${rows([...bagRows(r), ...(mt ? [['Materiais', mt]] : [])])}${
+    nomeFase(r.n) + ' vencida',
+    `${mundoDe(r.n) === 2 ? '<p class="pista">' + PISTAS[baseDe(r.n) - 1] + '</p>' : ''}<p>Se seguir e morrer, você perde metade de tudo o que está na mochila.</p>${rows([...bagRows(r), ...(mt ? [['Materiais', mt]] : [])])}${
       r.items.length
         ? `<p>Escolha até ${KEEP} armas para levar. O resto vira prata.</p><div class="chips">${r.items
             .filter(w => LEVA(w.k))
@@ -330,17 +330,22 @@ function winPanel() {
             )
             .join('')}</div>`
         : ''
-    }<div class="acts"><button class="pri" data-a="extrair">Sair com tudo</button><button data-a="seguir">${r.coop ? 'Propor' : 'Arriscar'} fase ${r.n + 1}: ${nx.n}</button></div>`,
+    }<div class="acts"><button class="pri" data-a="extrair">Sair com tudo</button><button data-a="seguir">${r.coop ? 'Propor' : 'Arriscar'} ${nomeFase(r.n + 1).toLowerCase()}: ${nx.n}</button></div>`,
     true,
   );
 }
 function win(remote) {
   if (mode !== 'play') return;
   if (!remote) net.cast({ t: 'w' });
+  vence();
+  mode = 'end';
+  winPanel();
+}
+// tudo que conta ao vencer uma fase, sem a tela de vitória
+function vence() {
   P.venceu = true;
   ajusta(P.hp > maxHp() * 0.6 ? 0.07 : 0.03);
   P.down = 0;
-  mode = 'end';
   music.stop();
   if (run.n <= S.max) S.max = Math.max(S.max, run.n + 1);
   store.save();
@@ -361,8 +366,8 @@ function win(remote) {
     run.gold += 8;
     feed('Sem alertas: +8 ouro', '#ffc72e');
   }
+  if (run.n === FASES_M) ct('avesso', 1, 1);
   snd.play('win');
-  winPanel();
 }
 // com amigos na fase, cair não é o fim: alguém pode te levantar
 function goDown() {

@@ -9,7 +9,17 @@ const QUEST = {
   chefe: [n => `Derrote ${n} ${n > 1 ? 'chefes' : 'chefe'}`, [1, 2], 70],
 };
 const NPCS = ['Nina', 'Davi', 'Rosa'];
-const qText = q => QUEST[q.k][0](q.n);
+// no mundo 2 os moradores têm o nome ao contrário e falam de infectados
+const nomeNpc = i => {
+  const n = NPCS[i];
+  if (S.mundo !== 2) return n;
+  const r = [...n.toLowerCase()].reverse().join('');
+  return r[0].toUpperCase() + r.slice(1);
+};
+const qText = q => {
+  const t = QUEST[q.k][0](q.n);
+  return S.mundo === 2 ? t.replace('bots', 'infectados') : t;
+};
 function newQ(i) {
   const used = S.qs.map(q => q?.k);
   const k = i === 0 && !S.qd ? 'bau' : pick(Object.keys(QUEST).filter(k => !used.includes(k))),
@@ -33,7 +43,7 @@ function quest(k) {
     ch = 1;
     if (q.p >= q.n) {
       toast('Missão concluída');
-      feed('Fale com ' + NPCS[i] + ' no lobby', '#ffe2a8');
+      feed('Fale com ' + nomeNpc(i) + ' no lobby', '#ffe2a8');
       snd.play('win');
     } else feed(`Missão: ${q.p} de ${q.n}`, '#ffe2a8');
   });

@@ -39,10 +39,19 @@ function vest() {
   );
   if (same) document.querySelector('#panel .body').scrollTop = y;
 }
+function reset() {
+  ui = null;
+  panel(
+    'Apagar progresso?',
+    `<p>Você volta para a fase 1, sem armas, prata, roupas nem conquistas. Seu nome, código de amigo, amigos e ajustes ficam.</p><p>Se se arrepender, dá para desfazer neste mesmo menu.</p><div class="acts"><button class="pri" data-a="fechar">Não apagar</button><button class="perigo" data-a="resetsim">Apagar tudo</button>${temAntes() ? '<button data-a="resetvolta">Recuperar o progresso apagado</button>' : ''}</div>`,
+    true,
+    'telacheia',
+  );
+}
 function prog() {
   panel(
     'Levar progresso',
-    `<p>Copie o código aqui e cole no jogo aberto em outro endereço ou aparelho. Colar substitui o progresso de lá.</p><input id="cod" autocomplete="off" placeholder="Cole o código aqui"><p id="progm" role="status"></p><div class="acts"><button data-a="progcopia">Copiar meu código</button><button class="pri" data-a="progcola">Usar código colado</button></div>`,
+    `<p>Copie o código aqui e cole no jogo aberto em outro endereço ou aparelho. Colar substitui o progresso de lá e leva junto seu código de amigo. Não mande esse código para ninguém: ele é a sua conta.</p><input id="cod" autocomplete="off" placeholder="Cole o código aqui"><p id="progm" role="status"></p><div class="acts"><button data-a="progcopia">Copiar meu código</button><button class="pri" data-a="progcola">Usar código colado</button></div>`,
     true,
     'telacheia',
   );
@@ -57,7 +66,7 @@ function pausa(quem) {
   }
   panel(
     'Pausa',
-    `${run?.pzBy && mode === 'play' ? `<p>${esc(run.pzBy)} pausou o jogo</p>` : ''}<div class="acts duo"><button class="pri" data-a="fechar">Continuar</button><button data-a="cam">Câmera: ${CAMS[S.cam]}</button><button data-a="fs">Tela cheia</button><button data-a="som">Som: ${S.snd ? 'ligado' : 'desligado'}</button><button data-a="mus">Música: ${S.mus ? 'ligada' : 'desligada'}</button><button data-a="conq">Conquistas: ${S.ach.length} de ${ACH.length}</button><button data-a="gfx">Gráfico: ${['automático', 'alto', 'leve'][S.gfx]}</button>${mode === 'lobby' ? '<button data-a="prog">Levar progresso para outro endereço</button>' : ''}<div class="sens"><label for="sens">Sensibilidade</label><input type="range" id="sens" min="0.3" max="2.5" step="0.1" value="${S.sens}"></div>${mode === 'play' ? '<button data-a="desistir">' + (run.arena ? 'Sair da arena' : 'Abandonar fase (perde metade)') + '</button>' : mode === 'treino' ? '<button data-a="lobby">Voltar ao lobby</button>' : ''}</div>${S.qs.some(q => q?.on) ? '<h3>Missões</h3>' + S.qs.map((q, i) => (q?.on ? qRow(q, i) : '')).join('') : ''}${
+    `${run?.pzBy && mode === 'play' ? `<p>${esc(run.pzBy)} pausou o jogo</p>` : ''}<div class="acts duo"><button class="pri" data-a="fechar">Continuar</button><button data-a="cam">Câmera: ${CAMS[S.cam]}</button><button data-a="fs">Tela cheia</button><button data-a="som">Som: ${S.snd ? 'ligado' : 'desligado'}</button><button data-a="mus">Música: ${S.mus ? 'ligada' : 'desligada'}</button><button data-a="conq">Conquistas: ${S.ach.length} de ${ACH.length}</button><button data-a="gfx">Gráfico: ${['automático', 'alto', 'leve'][S.gfx]}</button>${mode === 'lobby' ? '<button data-a="prog">Levar progresso para outro aparelho</button><button class="perigo" data-a="reset">Apagar progresso</button>' : ''}<div class="sens"><label for="sens">Sensibilidade</label><input type="range" id="sens" min="0.3" max="2.5" step="0.1" value="${S.sens}"></div>${mode === 'play' ? '<button data-a="desistir">' + (run.arena ? 'Sair da arena' : 'Abandonar fase (perde metade)') + '</button>' : mode === 'treino' ? '<button data-a="lobby">Voltar ao lobby</button>' : ''}</div>${S.qs.some(q => q?.on) ? '<h3>Missões</h3>' + S.qs.map((q, i) => (q?.on ? qRow(q, i) : '')).join('') : ''}${
       touch
         ? ''
         : `<div class="keys">${[

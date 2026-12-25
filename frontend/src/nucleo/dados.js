@@ -283,7 +283,10 @@ const BIOMES = [
     c: '#e8b23a',
   },
 ];
-const biomeOf = n => BIOMES[(n - 1) % BIOMES.length];
+const biomeOf = n => {
+  const b = BIOMES[(baseDe(n) - 1) % BIOMES.length];
+  return mundoDe(n) === 2 ? inverte(b) : b;
+};
 const HATS = {
   nenhum: ['Sem chapéu', 0, 0],
   bone: ['Boné', 0, 0],
@@ -310,6 +313,9 @@ const HATS = {
   balde: ['Balde', 0, 0, 'i4'],
   polvo: ['Polvo', 0, 0, 't2'],
   verme: ['Boca de verme', 0, 0, 'c7'],
+  magma: ['Cabeça de magma', 0, 0, 'c8'],
+  cerebro: ['Cérebro exposto', 0, 0, 'z2'],
+  chifres: ['Galhada', 0, 0, 'z4'],
 };
 const FITS = {
   recruta: ['Recruta', '#2f7f86', '#3a4a55', '#f1c550', 0, 0],

@@ -583,8 +583,8 @@ function ground(W, bm, H) {
   const g = flat(new T3.PlaneGeometry(H * 2 + 110, H * 2 + 110, 64, 64)).clone(),
     p = g.attributes.position,
     c = [];
-  const a = new T3.Color(bm.ground),
-    b = new T3.Color(bm.ground2),
+  const a = new T3.Color(tom(bm.ground)),
+    b = new T3.Color(tom(bm.ground2)),
     n = (x, y) => Math.sin(x * 0.21) * Math.cos(y * 0.17) + Math.sin(x * 0.07 + y * 0.09);
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i),

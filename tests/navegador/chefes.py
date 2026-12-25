@@ -18,6 +18,7 @@ server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Qui
 threading.Thread(target=server.serve_forever, daemon=True).start()
 
 LUTA = """n => {
+  S.max = n; S.viu = 1; S.mundo = 1;
   phase(n, false, { seed: n * 131 });
   P.inv = 1e9;
   run.b = 1;
@@ -47,12 +48,12 @@ with sync_playwright() as pw:
     page.goto(f"http://127.0.0.1:{server.server_port}/")
     page.wait_for_function("!document.getElementById('go').disabled", timeout=60000)
     page.evaluate("hold = true; act('jogar')")
-    minimo = {"colosso": 4, "cavaleiro": 3, "yeti": 4}
-    for n in range(1, 8):
+    minimo = {"colosso": 4, "cavaleiro": 3, "yeti": 4, "golem": 4}
+    for n in range(1, 17):
         r = page.evaluate(LUTA, n)
         assert r["saida"], (n, r)
         assert r["clima"] == 1, (n, r)
-        assert r["estados"] >= minimo.get(r["chefe"], 0), (n, r)
+        assert r["estados"] >= minimo.get(r["chefe"], 5 if n > 8 else 0), (n, r)
         assert r["desenhos"] < 700, (n, r)
         print(f"fase {n}: {r['chefe']} ok, {r['desenhos']} desenhos")
     browser.close()

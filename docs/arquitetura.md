@@ -39,3 +39,9 @@ A ordem importa só para o que roda durante a carga (constantes e classes). Arqu
 **Eventos.** `sorteiaEvento` escolhe pela semente, então o grupo recebe o mesmo. Cada evento é consultado com `evento('nome')`.
 
 **Cenário mutável.** `jogo/clima.js` guarda as cores finais de cada lugar em `CLIMA` e o que acontece nele em `CENA`. O quanto mudou vai de 0 a 1 em `W.cl`.
+
+**Mundos.** Fases 1 a 8 são o mundo 1; da 9 em diante, o mundo 2. `mundoDe(n)` e `baseDe(n)` dizem qual é qual. O mundo 2 usa os mesmos geradores com `comTinta`, que inverte toda cor criada enquanto está ligada. Regras, missões e pistas ficam em `mundo/invertido.js`.
+
+**Chefes por golpes.** `jogo/titas.js` descreve cada chefe em `TITAS`: golpes, fraqueza e esferas de acerto. O corpo entra em `CORPOS`. Estado novo de chefe precisa entrar também na lista `KS` de `rede/cooperativo.js`, sempre no fim.
+
+**Troca.** Em `interface/troca.js`, um dos lados é o líder e só ele fecha a troca. Quem confirma fica travado até a resposta, para nenhum item sumir nem duplicar.
