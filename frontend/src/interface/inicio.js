@@ -4,6 +4,13 @@ function resumo() {
   $('ld').textContent = S.t
     ? `${S.name}, ${nomeFase(S.max).toLowerCase()}${S.code ? '. Código ' + S.code : ''}`
     : 'Solo contra bots. Celular e PC.';
+  const s = temSessao();
+  $('go3').hidden = !s;
+  if (!s) return;
+  const gente = (s.g?.r || []).map(p => p.n).join(' e ');
+  $('go').textContent = s.f ? 'Voltar para a fase' : 'Voltar para o grupo';
+  $('ld').textContent =
+    (s.f ? 'Você parou na ' + nomeFase(s.f.r.n).toLowerCase() : 'Você estava na ilha') + (gente ? ' com ' + gente : '');
 }
 function start(d) {
   try {
@@ -43,7 +50,8 @@ function start(d) {
     requestAnimationFrame(loop);
     notch();
     // quem já tem código fica alcançável, mesmo sem amigos: o primeiro pedido precisa de alguém para receber
-    if (S.code) net.start();
+    // com uma partida guardada, espera a escolha: conectar antes faria o grupo achar que a pessoa saiu
+    if (S.code && !temSessao()) net.start();
     store.connect(() => {
       if (mode === 'title' || (mode === 'lobby' && !ui)) {
         store.adopt();

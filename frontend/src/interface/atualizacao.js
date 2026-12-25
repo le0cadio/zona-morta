@@ -24,6 +24,7 @@ window.upd = (() => {
       )
     ).join('|');
   const aplicar = () => {
+    net.recarrega();
     store.save();
     try {
       sessionStorage.setItem('zm-att', '1');
@@ -57,7 +58,7 @@ window.upd = (() => {
     if (net.party()) {
       if (Date.now() - avisou > 6e5) {
         avisou = Date.now();
-        ask('Atualização pronta. Atualizar agora? O grupo precisa ser refeito.', aplicar, () => {}, 25);
+        ask('Atualização pronta. Atualizar agora? Você volta para o grupo.', aplicar, () => {}, 25);
       }
       return;
     }

@@ -2,6 +2,10 @@
 
 A versão tem quatro números: `lançamento.mundo.feature.fix`. Cada um sobe quando sai aquele tipo de mudança e zera os que vêm depois. A versão aparece no menu de pausa.
 
+## 0.2.4.0 (25/12/2026)
+
+- Tela desligada não tira mais ninguém do grupo: o lugar e o progresso ficam guardados, e só sai quem aperta em sair ou fecha o jogo. Se o celular encerrar o jogo sozinho, o botão Voltar para a fase continua de onde parou, no mesmo grupo. A votação não trava com alguém ausente, e a tela não apaga sozinha durante o jogo
+
 ## 0.2.3.1 (25/12/2026)
 
 - Troca entre amigos: o que você promete sai na hora em que confirma e volta se a troca não fechar, então nada some nem se gasta duas vezes. Expressão da personagem feminina mais suave e bolinhas de cor maiores

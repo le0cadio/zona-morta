@@ -7,7 +7,9 @@
 const net = (() => {
   const PREFIX = 'zona-morta-v1-',
     MAX = 4,
-    SILENT = 12000;
+    SILENT = 12000,
+    // Tela apagada ou sem internet não é sair: o lugar fica guardado. Sair é apertar em sair ou fechar o jogo.
+    ESPERA = 2 * 36e5;
   const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }] };
   const links = new Map(); // código -> conexão com amigo confirmado
   const others = new Map(); // código -> jogador do grupo, já no formato que a IA entende
@@ -236,19 +238,25 @@ const net = (() => {
     }
     // quem caiu do grupo tem um tempo para voltar
     for (const p of [...others.values()])
-      if (p.queda && now - p.queda > (p.code === host && mode === 'play' ? 25000 : 60000))
-        gone(p.code, 'perdeu a conexão');
+      if (p.queda && now - p.queda > ESPERA) gone(p.code, 'ficou fora por muito tempo');
+    if (vote && isHost()) tally();
+    if (mode === 'lobby' && !ui) for (const c of pending.keys()) perguntaAmigo(c);
     if (isHost() && !others.size && now - abriu > 10000) host = null;
-    resolveTrocas();
+    // em internet lenta o relógio começa antes de todos os arquivos chegarem
+    if (typeof resolveTrocas === 'function') resolveTrocas();
     for (const c in S.pedidos || {}) if (now - S.pedidos[c] > 7 * 864e5) delete S.pedidos[c];
   }
   let abriu = 0;
   setInterval(pulso, 1000);
   // voltou do segundo plano ou a internet voltou: não espera o próximo ciclo
   let escondeu = 0;
+  const avisaTela = v => {
+    for (const L of links.values()) raw(L, { t: 'zz', v });
+  };
   function acordou() {
     const fora = escondeu ? Date.now() - escondeu : 0;
     escondeu = 0;
+    avisaTela(0);
     if (state === 'outra') quer = true;
     if (!quer) return;
     for (const L of todas) L.seen = Date.now();
@@ -265,13 +273,24 @@ const net = (() => {
     pulso();
   }
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) escondeu = Date.now();
-    else acordou();
+    if (document.hidden) {
+      escondeu = Date.now();
+      avisaTela(1);
+    } else acordou();
   });
   addEventListener('online', acordou);
   addEventListener('pageshow', e => e.persisted && acordou());
   // fechou ou recarregou: avisa, para ninguém ficar esperando
-  addEventListener('pagehide', () => {
+  let recarregando = false; // atualização do jogo: volta para o mesmo grupo
+  addEventListener('pagehide', e => {
+    if (e.persisted || recarregando) return; // a página só foi congelada: não é uma saída
+    if (S.sess?.g) {
+      S.sess.g = null;
+      try {
+        localStorage.setItem(store.key, JSON.stringify(S));
+      } catch (x) {}
+      cofreS.grava(S);
+    }
     for (const L of todas) raw(L, { t: 'tc' });
     peer?.destroy();
     peer = null;
@@ -291,6 +310,7 @@ const net = (() => {
       if (!d || typeof d !== 'object' || typeof d.t !== 'string') return;
       L.seen = Date.now();
       if (d.t === 'pi') return;
+      if (d.t === 'zz') return telaDe(L.code, !!d.v);
       if (d.t === 'tc') {
         const code = L.code;
         drop(L);
@@ -314,6 +334,13 @@ const net = (() => {
       if (!L.ok && !pending.has(L.code) && !pediu(L.code || target)) c.close();
     }, 20000);
     return L;
+  }
+  function telaDe(c, v) {
+    const p = others.get(c);
+    if (!p || p.longe === v) return;
+    p.longe = v;
+    feed(p.name + (v ? ' desligou a tela. O lugar está guardado' : ' voltou para a tela'), v ? '#ffc9a0' : '#9be36a');
+    refresh();
   }
   const raw = (L, m) => {
     if (L?.c.open)
@@ -376,15 +403,8 @@ const net = (() => {
         refresh();
         if (!novo) return;
         snd.play('item');
-        if (mode === 'lobby')
-          ask(
-            `${L.name} quer ser seu amigo`,
-            () => reply(code, true),
-            () => reply(code, false),
-            30,
-            { tipo: 'amigo' + code, fim: () => tip('O pedido de ' + L.name + ' ficou em Amigos') },
-          );
-        else tip(L.name + ' quer ser seu amigo. Veja em Amigos, na ilha.');
+        if (mode === 'lobby') perguntaAmigo(code);
+        else tip(L.name + ' quer ser seu amigo. A pergunta aparece quando você estiver na ilha.');
         return;
       }
       case 'yes':
@@ -406,6 +426,19 @@ const net = (() => {
         L.c.close();
         refresh();
     }
+  }
+  // uma vez por pedido, na ilha. Quem recebeu na tela de início ou no meio de uma fase é perguntado quando chegar
+  function perguntaAmigo(code) {
+    const q = pending.get(code);
+    if (!q || q.perguntei) return;
+    q.perguntei = 1;
+    ask(
+      `${q.n} quer ser seu amigo`,
+      () => reply(code, true),
+      () => reply(code, false),
+      30,
+      { tipo: 'amigo' + code, fim: () => tip('O pedido de ' + q.n + ' ficou em Amigos') },
+    );
   }
   function tiraPedido(c) {
     delete S.pedidos[c];
@@ -488,11 +521,12 @@ const net = (() => {
         // caiu: segura o lugar e tenta religar já
         p.queda = Date.now();
         if (p.ch) p.ch.visible = false;
-        tip(
-          L.code === host
-            ? 'Conexão perdida. Tentando voltar ao grupo.'
-            : p.name + ' perdeu a conexão. Esperando voltar.',
-        );
+        if (!p.longe)
+          tip(
+            L.code === host
+              ? 'Conexão perdida. Tentando voltar ao grupo.'
+              : p.name + ' perdeu a conexão. O lugar está guardado.',
+          );
         dialT = 0;
         if (L.code === host && mode === 'play' && run?.coop) reconecta();
       }
@@ -505,9 +539,12 @@ const net = (() => {
   function reconecta() {
     if (ui) closeP();
     run.pz = 1;
+    const p = others.get(host),
+      n = esc(p?.name || 'o dono do mundo');
     panel(
-      'Reconectando ao grupo',
-      '<p>Sua conexão com o dono do mundo caiu. O jogo está parado para você e continua sozinho assim que ela voltar.</p><div class="acts"><button data-a="sozinho">Continuar sem o grupo</button></div>',
+      p?.longe ? 'Esperando ' + n : 'Reconectando ao grupo',
+      (p?.longe ? `<p>${n} está com a tela desligada.` : `<p>A conexão com ${n} caiu.`) +
+        ' Seu progresso está guardado e o jogo continua daqui assim que voltar.</p><div class="acts"><button data-a="sozinho">Continuar sem o grupo</button></div>',
       true,
       'reconecta',
     );
@@ -525,14 +562,14 @@ const net = (() => {
       p = others.get(from);
     if (host === from) {
       if (d.h !== from) return gone(from, 'fechou o mundo');
-      if (p) p.queda = 0;
+      if (p) p.queda = p.longe = 0;
       fimReconecta();
       return;
     }
     if (!isHost()) return;
     if (d.h === me() && p) {
       const voltou = p.queda;
-      p.queda = 0;
+      p.queda = p.longe = 0;
       if (!voltou) return;
       raw(L, { t: 'sy', r: roster(), w: late(true), m: mode });
       // a pergunta da votação pode ter se perdido na queda
@@ -552,8 +589,8 @@ const net = (() => {
     if (d.w && mode === 'play' && run?.seed === d.w.s) {
       run.coop = true;
       aplica(d.w);
-    } else if (d.w && (d.w.a || d.w.s === ultima)) {
-      // já tinha saído ou caído nesta fase, ou é uma arena em andamento: não puxa de volta
+    } else if (d.w && d.w.s === ultima) {
+      // já tinha saído ou caído nesta fase ou arena: não puxa de volta
     } else if (d.w && Number.isFinite(+d.w.n)) {
       if (mode === 'play' && run && !run.arena) bank(1);
       enter(d.w);
@@ -746,14 +783,17 @@ const net = (() => {
     tally();
   }
   let meuVoto = {};
-  const askVote = (name, n, f) =>
+  const askVote = (name, n, f) => {
+    hideAsk('voto'); // quem voltou de uma queda recebe a pergunta de novo: fica só a última
     ask(
       n === 0 ? `${name} quer jogar na Arena` : `${name} quer ir para ${biomeOf(n).n}: ${nomeFase(n).toLowerCase()}`,
       () => f(true),
       () => f(false),
       24,
-      { tipo: 'voto' },
+      // quem não respondeu não recusou: o dono avisa que faltou resposta
+      { tipo: 'voto', fim: () => {} },
     );
+  };
   function cancel(name) {
     if (!vote) return;
     vote = null;
@@ -762,7 +802,12 @@ const net = (() => {
     tip(name ? name + ' não aceitou' : 'Nem todos responderam a tempo. Proponha de novo.');
   }
   function tally() {
-    if (!vote || ![me(), ...others.keys()].every(c => vote.yes.has(c))) return;
+    // quem está com a tela apagada não trava o grupo: entra na fase quando voltar
+    const fora = c => {
+      const p = others.get(c);
+      return p && (p.longe || (p.queda && Date.now() - p.queda > 8000));
+    };
+    if (!vote || ![me(), ...others.keys()].every(c => vote.yes.has(c) || fora(c))) return;
     const m = { t: 'go', n: vote.n, s: newSeed(), k: vote.keep ? 1 : 0, p: others.size + 1 };
     vote = null;
     hideAsk('voto');
@@ -779,6 +824,9 @@ const net = (() => {
   function late(volta) {
     if (mode !== 'play' || !run || (run.arena && !volta)) return null;
     run.coop = true;
+    return mundo();
+  }
+  function mundo() {
     return {
       a: run.arena ? 1 : 0,
       wv: run.wave || 0,
@@ -796,7 +844,7 @@ const net = (() => {
     };
   }
   function enter(w) {
-    begin({ n: w.n, s: w.s, p: w.p, k: 0 });
+    begin({ n: w.a ? 0 : w.n, s: w.s, p: w.p, k: 0 });
     aplica(w);
   }
   // deixa a fase igual à do dono do mundo
@@ -1598,7 +1646,7 @@ const net = (() => {
       state,
       code: S.code,
       host,
-      others: [...others.values()].map(p => ({ c: p.code, n: p.name, loc: p.loc, queda: !!p.queda })),
+      others: [...others.values()].map(p => ({ c: p.code, n: p.name, loc: p.loc, queda: !!p.queda, longe: !!p.longe })),
       online: c => links.has(c),
       pending: [...pending].map(([c, q]) => ({ c, n: q.n })),
       waiting: Object.keys(S.pedidos || {}),
@@ -1617,10 +1665,30 @@ const net = (() => {
     all: () => others,
     aqui: p => here(p),
     // alguém da mesma fase está tentando voltar?
-    espera: () => !!run?.coop && [...others.values()].some(p => p.queda && !p.down && p.loc === place()),
+    espera: () =>
+      !!run?.coop &&
+      [...others.values()].some(p => p.queda && Date.now() - p.queda < 60000 && !p.down && p.loc === place()),
     ligado: c => links.has(c),
     direto: fala,
     alcanca: c => links.has(c) || (others.has(c) && !others.get(c).queda && inParty()),
+    recarrega: () => {
+      store.save();
+      recarregando = true;
+    },
+    // o que vai para o save, para voltar ao mesmo mundo e ao mesmo grupo
+    foto: () => ({ ...mundo(), z: 0 }),
+    aplicaFoto: aplica,
+    fotoGrupo: () => (inParty() ? { h: host, r: roster().slice(1) } : null),
+    refazGrupo(g, naFase) {
+      if (!okCode(g.h) || !Array.isArray(g.r)) return;
+      for (const q of g.r.slice(0, MAX - 1)) if (okCode(q.c) && q.c !== me()) add(q.c, q.n, q.l).queda = Date.now();
+      if (!others.size) return;
+      host = g.h;
+      abriu = Date.now();
+      if (run) run.coop = naFase;
+      if (naFase && !isHost()) reconecta();
+      refresh();
+    },
     sozinho: () => gone(host, 'ficou para trás'),
   };
 })();

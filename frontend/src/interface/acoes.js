@@ -2,8 +2,13 @@ function act(a, d = {}) {
   const id = +d.id,
     w = S.inv.find(i => i.id === id);
   switch (a) {
+    case 'largar':
+      snd.on();
+      largaSessao();
+      break;
     case 'jogar':
       snd.on();
+      if (temSessao() && voltaSessao()) break;
       lobby();
       {
         const m = /^#amigo-([A-HJ-NP-Z2-9]{6})$/.exec(location.hash);

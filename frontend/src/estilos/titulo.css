@@ -34,7 +34,8 @@
   padding: 5px 12px;
   border-radius: 6px;
 }
-#go2 {
+#go2,
+#go3 {
   background: #0d3038;
 }
 #go {

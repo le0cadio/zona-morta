@@ -610,6 +610,171 @@ def votacao_com_a_conexao_caindo(br):
     ate(dono, "mode==='play'&&run.n===1", 30)
 
 
+ESCONDE = "Object.defineProperty(document,'hidden',{value:true,configurable:true});document.dispatchEvent(new Event('visibilitychange'));"
+MOSTRA = "Object.defineProperty(document,'hidden',{value:false,configurable:true});document.dispatchEvent(new Event('visibilitychange'));"
+
+
+def congela(x):
+    """Tela apagada no iPhone: o aviso sai, a conexão morre e nenhum código da página roda mais."""
+    x.ev(ESCONDE + "void 0")
+    time.sleep(0.4)
+    x.ev(CORTA)
+    x.cdp = x.ctx.new_cdp_session(x.page)
+    x.cdp.send("Debugger.enable")
+    x.cdp.send("Debugger.pause")
+    todos.remove(x)
+
+
+def descongela(x):
+    x.cdp.send("Debugger.resume")
+    x.cdp.send("Debugger.disable")
+    todos.append(x)
+    x.ev(MOSTRA + "void 0")
+
+
+JUNTOS = "net.mates().length===1&&!net.mates()[0].queda"
+
+
+def preparado(br):
+    a, b = dupla(br)
+    for x in (a, b):
+        x.ev("P.inv=1e9;run.silver=321;run.items.push({id:S.nid++,k:'akm',r:2,l:3});run.kills=7;void 0")
+    dono, conv = (a, b) if a.ev("net.isHost()") else (b, a)
+    dono.ev("E.slice(0,4).forEach(e=>hitE(e,1e6,false,false,false,''))")
+    ate(conv, f"E.filter(e=>!e.dead).length==={dono.ev('E.filter(e=>!e.dead).length')}", 15)
+    return dono, conv, dono.ev("run.seed")
+
+
+def intacto(x, semente):
+    r = x.ev("[mode,run&&run.seed,run&&run.silver,run&&run.items.some(w=>w.k==='akm'),run&&run.kills>=7]")
+    assert r == ["play", semente, 321, True, True], (x.nome, r)
+
+
+@caso
+def tela_desligada_meia_hora_nao_perde_nada(br):
+    for quem in (1, 0):  # convidado e dono do mundo
+        dono, conv, semente = preparado(br)
+        dorme, fica = (conv, dono) if quem else (dono, conv)
+        dorme.ev("pausa()")
+        congela(dorme)
+        ate(fica, "[...net.all().values()][0].longe", 10)
+        ate(fica, "[...net.all().values()][0].queda>0", 20)
+        fica.ev("for(const p of net.all().values())p.queda-=18e5")
+        time.sleep(2.5)
+        assert fica.ev("net.party()"), "perdeu o lugar"
+        if not quem:
+            assert "tela desligada" in fica.ev("$('panel').textContent"), fica.ev("[ui,mode,$('panel').textContent]")
+        descongela(dorme)
+        for x in (fica, dorme):
+            ate(x, JUNTOS, 40)
+            ate(x, "ui!=='reconecta'", 10)
+            intacto(x, semente)
+
+
+@caso
+def celular_encerra_o_jogo_com_a_tela_desligada(br):
+    for quem in (1, 0):
+        dono, conv, semente = preparado(br)
+        dorme, fica = (conv, dono) if quem else (dono, conv)
+        dorme.ev("P.x+=1;P.hp=55;" + ESCONDE + "void 0")
+        x0 = dorme.ev("P.x")
+        dorme.mata()
+        ate(fica, "[...net.all().values()][0].queda>0", 30)
+        dorme.abre(online=False)  # abre de novo e toca em Voltar para a fase
+        for x in (fica, dorme):
+            ate(x, JUNTOS, 40)
+            intacto(x, semente)
+        assert abs(dorme.ev("P.x") - x0) < 1.5 and dorme.ev("P.hp") == 55, dorme.ev("[P.x,P.hp]")
+        viv = "E.filter(e=>!e.dead&&!e.gone).length"
+        ate(conv, f"{viv}==={dono.ev(viv)}", 15)
+
+
+@caso
+def sair_de_verdade_sai(br):
+    for jeito in ("botao", "fechar", "sair ao reabrir"):
+        dono, conv, _ = preparado(br)
+        if jeito == "botao":
+            conv.ev("net.leave()")
+        elif jeito == "fechar":
+            conv.page.goto("about:blank")
+        else:
+            conv.ev(ESCONDE + "void 0")
+            conv.mata()
+            conv.page = conv.ctx.new_page()
+            conv.page.goto(URL)
+            conv.page.wait_for_function("!document.getElementById('go').disabled", timeout=60000)
+            assert conv.ev("[$('go').textContent,$('go3').hidden]") == ["Voltar para a fase", False]
+            conv.ev("hold=true;act('largar')")
+            assert conv.ev("mode") == "lobby" and not conv.ev("S.sess")
+        if jeito == "fechar":
+            conv.page = None
+        ate(dono, "!net.party()", 30, jeito)
+        assert dono.ev("mode") == "play" and dono.ev("run.silver") == 321, jeito
+
+
+@caso
+def votacao_nao_trava_com_alguem_de_tela_desligada(br):
+    a, b = dupla(br, 0)
+    dono, conv = (a, b) if a.ev("net.isHost()") else (b, a)
+    congela(conv)
+    ate(dono, "[...net.all().values()][0].queda>0", 20)
+    dono.ev("net.propose(1)")
+    ate(dono, "mode==='play'", 20)
+    descongela(conv)
+    ate(conv, "mode==='play'&&run.coop", 30)
+    assert conv.ev("run.seed") == dono.ev("run.seed")
+
+
+@caso
+def votacao_da_arena_com_a_conexao_caindo(br):
+    a, b, c = novo(br, "Ana", "Bruno", "Caio")
+    for x in (a, b, c):
+        x.abre()
+    vira_amigo(a, b), vira_amigo(a, c)
+    grupo(a, b, c)
+    a.ev("net.propose(0)")
+    ate(b, "askF"), ate(c, "askF")
+    b.ev("act('asksim')")
+    time.sleep(0.5)
+    b.ev(CORTA)
+    c.ev("act('asksim')")
+    ate(a, "mode==='play'&&run.arena", 30)
+    ate(b, "mode==='play'&&!!run.arena", 40)
+    assert b.ev("run.seed") == a.ev("run.seed")
+
+
+@caso
+def pergunta_da_votacao_nao_repete_depois_da_queda(br):
+    a, b = dupla(br, 0)
+    dono, conv = (a, b) if a.ev("net.isHost()") else (b, a)
+    dono.ev("net.propose(1)")
+    ate(conv, "askF")
+    conv.ev(CORTA)
+    ate(conv, "[...net.all().values()][0].queda>0", 10)
+    ate(conv, "[...net.all().values()].every(p=>!p.queda)", 30)
+    time.sleep(1)
+    n = conv.ev("(askF?1:0)+perguntas.length")
+    assert n <= 1, n
+
+
+@caso
+def item_da_troca_fica_guardado_enquanto_espera(br):
+    a, b = dupla(br, 0)
+    lider, outro = (a, b) if a.ev("net.me()") < b.ev("net.me()") else (b, a)
+    troca_aberta(a, b)
+    da = outro.ev("T.meu.s")
+    outro.ev("confirmaT()")
+    assert outro.ev("S.silver") == 100 - da, "a prata prometida continua disponível"
+    ate(lider, "T.okd")
+    lider.ev(CORTA + ";confirmaT();void 0")
+    outro.ev("act('buy',{id:'pot'})")
+    pend = "!Object.keys(S.travas).length&&!Object.keys(S.feitas).length&&!T"
+    amigos(a, b, 40)
+    ate(lider, pend, 40), ate(outro, pend, 40)
+    pots = outro.ev("S.pots") - 5
+    assert lider.ev("S.silver") + outro.ev("S.silver") + pots * 40 == 200, [x.ev("[S.silver,S.pots]") for x in (lider, outro)]
+
+
 @caso
 def remover_amigo_que_esta_no_grupo(br):
     a, b = dupla(br, 0)

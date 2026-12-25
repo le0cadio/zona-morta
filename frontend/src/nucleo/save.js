@@ -48,6 +48,7 @@ const fresh = () => ({
   park: 0,
   fish: null,
   cr: null,
+  sess: null, // fase e grupo em andamento, para voltar se o celular encerrar o jogo
 });
 // saves da versão 1: armas antigas viram prata, o resto fica
 function migrate(d) {
@@ -174,6 +175,7 @@ const store = {
   },
   save() {
     S.t = Date.now();
+    guardaSessao();
     try {
       localStorage.setItem(this.key, JSON.stringify(S));
     } catch (e) {}

@@ -280,6 +280,7 @@ function bank(f) {
   const lose = v => (f === 1 ? 0 : Math.ceil(v / 2)),
     r = run,
     l = { silver: lose(r.silver), gold: lose(r.gold) };
+  r.guardada = 1; // daqui para a frente a mochila já é do inventário
   r.items = r.items.filter(w => LEVA(w.k) || ((r.silver += 20), false));
   let keep,
     sold = 0;
