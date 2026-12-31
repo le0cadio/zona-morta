@@ -11,9 +11,9 @@ on:
 permissions:
   contents: read
 jobs:
-  unidade:
+  area:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 3
     outputs:
       navegador: ${{ steps.area.outputs.navegador }}
     steps:
@@ -37,9 +37,16 @@ jobs:
               areas = areasDe(git('diff', '--name-only', process.env.ANTES, 'HEAD'));
             } catch (e) {}
           const l = ['smoke.py', ...testesDe(areas).navegador].flatMap(t =>
-            t === 'rede.py' ? ['rede.py 1 1/3', 'rede.py 1 2/3', 'rede.py 1 3/3'] : [t]);
+            t === 'rede.py' ? [1, 2, 3, 4, 5, 6].map(k => `rede.py 1 ${k}/6`) : [t]);
           console.log('navegador=' + JSON.stringify(l));
           JS
+  unidade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
       - name: Sintaxe
         run: find frontend/src backend ferramentas -name '*.js' -not -path '*/node_modules/*' -print0 | xargs -0 -n1 node --check
       - name: Formatação
@@ -47,13 +54,13 @@ jobs:
       - name: Unitários
         run: npm test
   navegador:
-    needs: unidade
+    needs: area
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        teste: ${{ fromJson(needs.unidade.outputs.navegador) }}
+        teste: ${{ fromJson(needs.area.outputs.navegador) }}
     name: ${{ matrix.teste }}
     steps:
       - uses: actions/checkout@v4
@@ -67,3 +74,17 @@ jobs:
           pip install playwright
           playwright install --with-deps chromium
       - run: python3 tests/navegador/${{ matrix.teste }}
+  # ninguém fica esperando o GitHub: se algo falhar na main, vira issue sozinho
+  avisa:
+    needs: [area, unidade, navegador]
+    if: failure() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITULO: Teste automático falhou na main (${{ github.sha }})
+          CORPO: 'Veja qual teste falhou: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}'
+        run: gh issue create --title "$TITULO" --body "$CORPO" --label bug --label prioridade-alta

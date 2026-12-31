@@ -4,7 +4,7 @@
 //   npm run area -- movimento --roda  escolhe a área na mão
 //   npm run area -- online --roda --tudo  inclui a suíte de rede inteira, que leva 9 minutos
 //   npm run area -- --desde <commit>  compara com outro ponto
-const { execFileSync, spawnSync } = require('node:child_process');
+const { execFileSync, spawn } = require('node:child_process');
 const path = require('node:path');
 const AREAS = require('./areas.json');
 const RAIZ = path.join(__dirname, '..');
@@ -50,25 +50,42 @@ if (require.main === module) {
   }
   if (!nomes.length) console.log('Nenhuma área do jogo mudou.');
   for (const n of nomes) console.log(`${n}: ${AREAS[n].cuida}\n  agente: testador-${n}`);
-  if (a.includes('--roda') && nomes.length) {
-    const falhou = [],
-      roda = (nome, cmd, args) => {
-        const t0 = Date.now(),
-          r = spawnSync(cmd, args, { cwd: RAIZ, encoding: 'utf8' }),
-          ok = r.status === 0;
-        console.log(`${ok ? 'ok   ' : 'FALHA'} ${nome} (${Math.round((Date.now() - t0) / 1000)} s)`);
-        if (!ok) {
+  if (a.includes('--roda') && nomes.length) roda(t, a.includes('--tudo'));
+}
+
+// dois testes por vez, e nenhum passa de 2 minutos: quem espera demais não entrega
+async function roda(t, tudo) {
+  const t0 = Date.now(),
+    fila = [
+      ...[...t.navegador].map(n => [n, 'python3', ['tests/navegador/' + n]]),
+      ['smoke.py', 'python3', ['tests/navegador/smoke.py']],
+      ...t.unidade.map(u => ['unidade ' + u, 'node', ['--test', `tests/unidade/${u}.test.js`]]),
+    ].filter(([n]) => n !== 'rede.py' || tudo),
+    falhou = [];
+  if (!tudo && t.navegador.includes('rede.py'))
+    console.log('rede.py inteiro fica para o GitHub. Aqui, só o caso da mudança: rede.py 1 <parte do nome>');
+  const um = ([nome, cmd, args]) =>
+    new Promise(ok => {
+      const ini = Date.now(),
+        p = spawn(cmd, args, { cwd: RAIZ, timeout: tudo ? 9e5 : 12e4 });
+      let s = '';
+      p.stdout.on('data', d => (s += d));
+      p.stderr.on('data', d => (s += d));
+      p.on('close', c => {
+        console.log(`${c === 0 ? 'ok   ' : 'FALHA'} ${nome} (${Math.round((Date.now() - ini) / 1000)} s)`);
+        if (c !== 0) {
           falhou.push(nome);
-          console.log((r.stdout + r.stderr).split('\n').slice(-30).join('\n'));
+          console.log(s.split('\n').slice(-30).join('\n'));
         }
-      };
-    roda('unidade', 'node', ['--test', ...t.unidade.map(u => `tests/unidade/${u}.test.js`)]);
-    for (const n of ['smoke.py', ...t.navegador])
-      if (n === 'rede.py' && !a.includes('--tudo'))
-        console.log(
-          'pulei rede.py (9 min): rode só os casos da mudança, python3 tests/navegador/rede.py 1 <parte do nome>',
-        );
-      else roda(n, 'python3', ['tests/navegador/' + n]);
-    if (falhou.length) process.exit(1);
-  }
+        ok();
+      });
+    });
+  const linha = async () => {
+    while (fila.length) await um(fila.shift());
+  };
+  await Promise.all([linha(), linha()]);
+  console.log(
+    `${falhou.length ? 'FALHOU: ' + falhou.join(', ') : 'tudo certo'} em ${Math.round((Date.now() - t0) / 1000)} s`,
+  );
+  if (falhou.length) process.exitCode = 1;
 }

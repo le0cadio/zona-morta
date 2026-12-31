@@ -1,6 +1,6 @@
 # Agentes testadores
 
-Cada parte do jogo tem um agente. Ele testa só o que mudou na área dele, responde em poucos minutos e abre issue do que não ficou bom. O jogo inteiro é testado uma vez por semana, no domingo de madrugada.
+Cada parte do jogo tem um agente. Ele testa só o que mudou na área dele, responde em poucos minutos e abre issue do que não ficou bom. O jogo inteiro é testado só uma vez por semana, no domingo de madrugada.
 
 | Agente | Cuida de |
 |---|---|
@@ -23,7 +23,7 @@ Cada parte do jogo tem um agente. Ele testa só o que mudou na área dele, respo
 
 ## Regras de todo testador
 
-- **Tempo: até 8 minutos.** Acabou o tempo, entregue o que viu e diga o que faltou.
+- **Tempo: até 5 minutos.** Acabou o tempo, entregue o que viu e diga o que faltou.
 - Não altere o jogo, os testes nem o git. Escreva só em uma pasta temporária sua.
 - Só afirme o que você viu rodar. Se a mudança parece boa no código e você não jogou, isso não conta.
 - Não arredonde a nota. Se está chato, diga que está chato.

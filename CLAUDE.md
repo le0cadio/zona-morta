@@ -5,8 +5,8 @@ Jogo de tiro no navegador, JavaScript puro, sem etapa de build. Como tudo se enc
 ## Toda mudança segue este caminho
 
 1. **Teste junto.** Feature, ajuste ou correção entra com teste em `tests/unidade`. Se aparece na tela ou na rede, também em `tests/navegador`. Correção de defeito começa por um teste que falha.
-2. **Rodar só o que mudou.** `npm run area -- --roda` descobre as áreas pelos arquivos alterados e roda os testes delas.
-3. **Agentes da área.** `npm run area` diz quais chamar (`.claude/agents/testador-<área>.md`). Para gastar poucos tokens, um agente só faz o papel de todas as áreas afetadas. Vários ao mesmo tempo, cada um na sua cópia da pasta, só em mudança grande. Cada um testa só a área dele, em até 8 minutos, e abre issue do que não impede publicar. As regras estão em `docs/testadores.md`.
+2. **Rodar só o que mudou.** `npm run area -- --roda`: dois testes por vez, cerca de 2 minutos. Mexeu na rede: só o caso da mudança em `rede.py`. A suíte inteira é do GitHub.
+3. **Agente da área.** Só para funcionalidade nova ou mudança de regra do jogo. Um agente, só as áreas que mudaram, até 5 minutos (`npm run area` diz quais, regras em `docs/testadores.md`). Correção pequena vai só com teste automático.
 4. **NÃO OK volta para o passo 1.** Corrija e chame de novo só o agente que reprovou. O jogo inteiro não é testado a cada mudança: isso é do agente `testador`, aos domingos.
 5. **Guardar o laudo.** Vai para `docs/laudos/<versão>.md`, com o que está bom e o que não está.
 6. **Nada fica solto.** Cada linha de "O que não está" termina com o número da issue ou com a versão que corrigiu. O que não foi corrigido na hora vira issue com o rótulo `testador`, mesmo que o laudo seja OK.
@@ -28,3 +28,14 @@ O mesmo vale antes de fechar uma issue.
 - Texto do jogo em português simples.
 - Os arquivos dividem o mesmo escopo global. Antes de criar uma `const`, confira se o nome já existe.
 - O que é sorteado no mapa usa `rnd`, `pick` e `RND`, na mesma ordem para todos: é isso que mantém o cooperativo igual nos dois aparelhos.
+
+## Velocidade
+
+O Leo quer receber rápido. Meta: correção pequena em até 5 minutos, funcionalidade em até 15.
+
+- **Entregar em partes.** Pedido com vários itens: cada um vai para a `main` assim que fica pronto, começando pelo mais importante. Nunca juntar tudo para o fim.
+- **Não esperar o GitHub.** O jogo entra no ar segundos depois do push. Confira a versão no ar e responda. Se um teste falhar depois, o GitHub abre a issue sozinho.
+- **Não rodar aqui o que o GitHub repete**: `npm test` inteiro, `rede.py` inteira, `test:navegador`.
+- **Robô (`avalia.py`)** só quando a mudança é de dificuldade: uma vez, nas fases mudadas, 2 estilos. As 16 fases são do domingo.
+- **Enquanto um teste ou agente roda, seguir para o próximo item.** Nunca ficar parado esperando.
+- **Pedido novo do teste de domingo não entra de uma vez**: os 3 itens mais importantes primeiro.
