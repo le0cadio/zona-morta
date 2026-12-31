@@ -1,9 +1,23 @@
 const rows = a => '<dl>' + a.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('') + '</dl>';
 let tipT, toT;
+// a dica desce o que for preciso para não tampar a barra do chefe, a linha de estado nem os botões do topo
+function poeDica() {
+  const e = $('tip'),
+    topo = $('hud').getBoundingClientRect().top;
+  e.style.top = '';
+  for (let v = 0; v < 2; v++)
+    for (const q of ['tc', 'tr']) {
+      const a = e.getBoundingClientRect(),
+        b = $(q).getBoundingClientRect();
+      if (b.height && a.left < b.right && b.left < a.right && a.top < b.bottom + 4 && b.top < a.bottom)
+        e.style.top = b.bottom - topo + 6 + 'px';
+    }
+}
 function tip(t) {
   const e = $('tip');
   e.textContent = t;
   e.className = 'on';
+  poeDica();
   clearTimeout(tipT);
   tipT = setTimeout(() => (e.className = ''), 3200);
 }
@@ -204,6 +218,7 @@ const matRow = () =>
   '</div>';
 let chest = null;
 function bau(c) {
+  if (!c.items.length) return; // já esvaziado: apertar rápido não abre janela vazia
   chest = c;
   panel(
     'Baú',

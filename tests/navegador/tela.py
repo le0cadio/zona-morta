@@ -86,6 +86,32 @@ with sync_playwright() as pw:
                 page.wait_for_timeout(200)
                 assert not page.evaluate("$('tr-f').classList.contains('tem')"), (nome, armas, "aviso ficou no fim da lista")
             page.evaluate("saiTroca(); closeP()")
+        # todas as janelas: nenhum texto abaixo de 11 px
+        janelas = {"inventário": "inventario()", "melhorias": "aba='mel';loja()", "conquistas": "conq()", "vestiário": "vest()",
+                   "amigos": "act('amigos')", "troca": "T=null;abreTroca({code:'AAAAAA',name:'Ana'},'y1')"}
+        ruins = []
+        for j, js in janelas.items():
+            page.evaluate("closeP();" + js)
+            page.wait_for_timeout(120)
+            assert page.evaluate("ui||''"), (nome, j, "não abriu")
+            pq = page.evaluate(PEQUENOS.replace("#hud *", "#panel *"))
+            if pq: ruins.append((j, pq[:5]))
+        assert not ruins, (nome, ruins)
+        page.evaluate("saiTroca();closeP()")
+        # dica com chefe e linha de estado: nada em cima da barra de vida
+        page.evaluate("phase(2,false,{seed:5});P.inv=1e9;run.b=1;bossIn(hspawn('chefe',P.x+8,P.z));P.rel=2;live();hud();tip('Uma dica bem comprida para ocupar duas linhas na tela do celular deitado, como as das missões')")
+        page.wait_for_timeout(400)
+        v = page.evaluate("(()=>{live();const a=$('tip').getBoundingClientRect(),b=$('bw').getBoundingClientRect();return [a.top,b.bottom,$('bw').hidden]})()")
+        assert v[0] >= v[1] and not v[2], (nome, "dica em cima da barra do chefe", v)
+        # tela de vitória com as três vantagens
+        page.evaluate("boss=null;win(true)")
+        page.wait_for_timeout(150)
+        assert page.evaluate("document.querySelectorAll('.vants button').length") == 3, nome
+        page.evaluate("document.querySelectorAll('.vants button')[1].click()")
+        assert page.evaluate("document.querySelectorAll('.vants button')[1].getAttribute('aria-pressed')") == "true", nome
+        if FOTOS:
+            page.screenshot(path=f"{FOTOS}/tela-vitoria-{nome}.jpg", type="jpeg", quality=80)
+        page.evaluate("act('extrair')")
         # conta de dono: o que ela vê, e o que uma conta comum não vê
         for dono in (False, True):
             page.evaluate("d => {act('lobby'); S.code = DONO.c; ehDono = d; if (d) viraDono(); hud(); act('amigos')}", dono)
@@ -109,5 +135,26 @@ with sync_playwright() as pw:
         assert not erros, erros
         print(nome + ": textos legíveis, nada tampado")
         page.close()
+    # no computador: a dica não cobre os botões da ilha nem a linha de estado
+    page = browser.new_page(viewport={"width": 1280, "height": 720})
+    page.goto(f"http://127.0.0.1:{server.server_port}/")
+    page.wait_for_function("!document.getElementById('go').disabled", timeout=60000)
+    page.evaluate("hold=true;act('jogar');closeP();live();hud();tip('Ande até um portal e aperte E, ou use os atalhos que ficam no alto da tela')")
+    LIVRE = "(()=>{const a=$('tip').getBoundingClientRect();return ['tc','tr'].filter(q=>{const b=$(q).getBoundingClientRect();return b.height&&a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom})})()"
+    assert not page.evaluate(LIVRE), page.evaluate(LIVRE)
+    page.evaluate("phase(5,false,{seed:5});P.rel=2;live();hud();tip('Segure firme e empurre o controle para o lado contrário da inclinação até ele se acalmar')")
+    assert not page.evaluate(LIVRE), page.evaluate(LIVRE)
+    print("1280x720: dica livre")
+    # botão de desligar, no meio da fase: grava, sai e volta igual
+    page.evaluate("run.silver=77;P.hp=44;store.save()")
+    page.route("**/estado.json", lambda r: r.fulfill(json={"pausado": True}))
+    page.evaluate("confereEstado()")
+    page.wait_for_url("**/pausado.html", timeout=10000)
+    assert "Jogo pausado" in page.inner_text("h1")
+    page.goto(f"http://127.0.0.1:{server.server_port}/")
+    page.wait_for_function("!document.getElementById('go').disabled", timeout=60000)
+    page.evaluate("hold=true;act('jogar')")
+    assert page.evaluate("[mode,run.n,run.silver,P.hp]") == ["play", 5, 77, 44]
+    print("desligar no meio da fase: ok")
     browser.close()
 server.shutdown()

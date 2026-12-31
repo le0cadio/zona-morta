@@ -169,6 +169,8 @@ function live() {
   }
   $('blur').classList.toggle('on', !!P.run && Math.hypot(P.vx, P.vz) > 6.4 && P.ride == null && S.gfx !== 2 && !ui);
   $('bw').hidden = !boss;
+  $('bw').className = boss?.fz ? 'f' + boss.fz : '';
+  if ($('tip').className === 'on') poeDica();
   if (boss)
     $('bb').style.width =
       Math.max(0, boss.ty === 'maquina' ? ((run.fuga || 0) / 80) * 100 : (boss.hp / boss.mh) * 100) + '%';

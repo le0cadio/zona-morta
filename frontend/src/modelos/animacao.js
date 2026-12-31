@@ -155,12 +155,12 @@ function animChar(ch, sp0, dt, cr, pitch = 0, air = false, swing = 0, vy = 0) {
   // deslizando: quadril no chão, uma perna esticada para a frente, a outra dobrada e o tronco para trás
   const D = (u.dzm = mix(u.dzm || 0, u.dz ? 1 : 0, K(15)));
   if (D > 0.01) {
-    const y = mix(LE.position.y, 0.26, D);
+    const y = mix(LE.position.y, 0.3, D);
     membro(LE, mix(LE.rotation.x, 1.42, D), 0, -0.06 * D);
     membro(LD, mix(LD.rotation.x, 1.22, D), 0, 0.24 * D);
     LE.position.y = LD.position.y = y;
     LD.position.y += 0.05 * D;
-    u.tronco.position.y = mix(u.tronco.position.y, 0.24, D);
+    u.tronco.position.y = mix(u.tronco.position.y, 0.3, D);
     const volta = mix(0, 0.42 - u.tronco.rotation.x, D);
     u.tronco.rotation.x += volta;
     u.head.rotation.x -= volta * 0.9;
