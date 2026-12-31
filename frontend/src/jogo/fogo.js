@@ -175,6 +175,6 @@ function updFire(dt) {
     W.fires.some(f => f.l - f.t > 0.6 && Math.hypot(f.x - P.x, f.z - P.z) < 0.95 * f.s)
   ) {
     P.burn = 0.55;
-    hurtP(5, P.x, P.z, 'fogo');
+    hurtP(4, P.x, P.z, 'fogo');
   }
 }

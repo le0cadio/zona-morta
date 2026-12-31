@@ -37,6 +37,26 @@ function bossIn(e) {
     tip('Fique atrás de uma coluna de gelo quando ele rolar. Pule os anéis.');
   } else toast('O chefe chegou');
 }
+// Todo chefe com vida muda em 60% e em 30%. O sinal aparece igual para o grupo inteiro.
+const etapaChefe = e => (e.ty === 'maquina' ? 0 : e.hp < e.mh * 0.3 ? 2 : e.hp < e.mh * 0.6 ? 1 : 0);
+function vigiaChefe(dt) {
+  const e = boss;
+  if (!e || e.dead) return;
+  const f = etapaChefe(e);
+  if (e.fz === undefined) e.fz = f; // entrou agora no meio da luta: sem alarde
+  if (f > e.fz) {
+    e.fz = f;
+    toast(f > 1 ? 'Última resistência' : 'O chefe se enfureceu');
+    snd.tone(f > 1 ? 150 : 190, 70, 0.9, 0.2, 'sawtooth');
+    burst(e.x, e.y + 1.4 * (e.s || 1), e.z, f > 1 ? '#ff3b1f' : '#ffa02e', 40, 7);
+  }
+  // brasas em volta: laranja depois de 60%, vermelho depois de 30%
+  if (e.fz && S.gfx !== 2 && (e.brT = (e.brT || 0) - dt) < 0) {
+    e.brT = e.fz > 1 ? 0.12 : 0.22;
+    const a = Math.random() * 6.28;
+    burst(e.x + Math.cos(a) * 1.3, e.y + 0.4, e.z + Math.sin(a) * 1.3, e.fz > 1 ? '#ff3b1f' : '#ffa02e', 2, 2.2, 0.14);
+  }
+}
 function director(dt) {
   passosAmigos(dt);
   const D = run.def;
@@ -92,6 +112,11 @@ function director(dt) {
     }
   }
   if (run.alT > 0) run.alT -= dt;
+  if (run.leva && !run.b && (run.levaT -= dt) <= 0) {
+    const f = pick(allFoes().filter(f => !f.down));
+    if (f) chamaLeva(f.x, f.z, run.leva + (run.pc - 1) * 2, 26);
+    run.leva = 0;
+  }
 }
 const refTipos = () =>
   W?.inv
@@ -139,6 +164,9 @@ function avisoLado(x, z) {
   tip('Eles vêm ' + l);
   snd.tone(520, 520, 0.12, 0.08, 'triangle');
 }
+// Nas primeiras fases ninguém passava aperto: uma leva procura o jogador uns segundos depois da etapa.
+// Na fase 1 elas são menores, e a caixa de suprimentos da etapa chega antes.
+const PRESSAO = { 1: [4, 5], 2: [6, 8], 4: [5, 6] };
 // cada etapa cumprida traz reforços
 function etapas() {
   if (run.b || run.arena) return;
@@ -164,6 +192,8 @@ function etapas() {
   }
   if (e === 1 && W.objs.some(o => o.extra)) feed('Um cofre apareceu num lugar por onde você já passou', '#ffc72e');
   if (net.guest()) return;
+  run.leva = PRESSAO[run.n]?.[e - 1] || 0;
+  run.levaT = 9;
   const L = allFoes(),
     c = W.spawns.filter(c => L.every(f => Math.hypot(c[0] - f.x, c[1] - f.z) > 32));
   for (let i = 0; i < 2 + Math.min(5, run.n) && c.length; i++) {
@@ -344,7 +374,7 @@ function winPanel() {
             )
             .join('')}</div>`
         : ''
-    }<div class="acts"><button class="pri" data-a="extrair">Sair com tudo</button><button data-a="seguir">${r.coop ? 'Propor' : 'Arriscar'} ${nomeFase(r.n + 1).toLowerCase()}: ${nx.n}</button></div>`,
+    }${telaV()}<div class="acts"><button class="pri" data-a="extrair">Sair com tudo</button><button data-a="seguir">${r.coop ? 'Propor' : 'Arriscar'} ${nomeFase(r.n + 1).toLowerCase()}: ${nx.n}</button></div>`,
     true,
   );
 }

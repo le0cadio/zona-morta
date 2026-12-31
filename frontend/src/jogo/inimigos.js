@@ -418,18 +418,21 @@ function updE(e, dt) {
             e.dsh = 0.4;
             e.str = pick([-1, 1]);
           }
-          if (e.rk % 3 === 0) {
+          // 60%: passa a jogar dinamite e chama corredores. 30%: rajada maior, menos pausa e dois escudeiros
+          if (e.fz > 1) e.cd *= 0.75;
+          if (e.fz && Math.abs(e.rk) % 4 === 2) egran(e);
+          else if (e.rk % 3 === 0) {
             eshoot(e, 17, 0.02, 3.4);
           } else {
-            e.bu = t.burst;
+            e.bu = t.burst + (e.fz > 1 ? 3 : 0);
             e.bT = 0;
           }
-          if (e.hp < e.mh * 0.5 && !e.call) {
-            e.call = 1;
+          if ((e.call || 0) < e.fz) {
+            e.call = e.fz;
             tip('O chefe chamou reforços');
             for (let i = 0; i < 2; i++) {
               const q = spot(W, e.x, e.z, 4);
-              hspawn('corredor', q[0], q[1]).st = 'fight';
+              hspawn(e.fz > 1 ? 'escudo' : 'corredor', q[0], q[1]).st = 'fight';
             }
           }
         } else if (e.ty === 'atirador') {

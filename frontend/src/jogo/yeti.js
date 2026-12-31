@@ -226,8 +226,8 @@ function updYeti(e, dt, T) {
       e.ks = k;
       e.kt = t;
     },
-    fur = e.hp < e.mh * 0.5,
-    raiva = 1 + (fur ? 0.2 : 0) + S.hab * 0.12;
+    fur = e.hp < e.mh * 0.6,
+    raiva = 1 + (fur ? 0.2 : 0) + (e.fz > 1 ? 0.08 : 0) + S.hab * 0.12;
   e.see = true;
   e.kt -= dt;
   e.hcd = (e.hcd || 0) - dt;

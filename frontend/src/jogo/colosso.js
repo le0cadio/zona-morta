@@ -282,8 +282,8 @@ function updColosso(e, dt, T) {
     dx = T.x - e.x,
     dz = T.z - e.z,
     d = Math.hypot(dx, dz) || 1,
-    fur = e.hp < e.mh * 0.5,
-    raiva = 1 + (fur ? 0.25 : 0) + S.hab * 0.15,
+    fur = e.hp < e.mh * 0.6,
+    raiva = 1 + (fur ? 0.25 : 0) + (e.fz > 1 ? 0.08 : 0) + S.hab * 0.15,
     vira = k => {
       let a = Math.atan2(-dx, -dz) - e.yaw;
       e.yaw += clamp(Math.atan2(Math.sin(a), Math.cos(a)), -k * dt, k * dt);

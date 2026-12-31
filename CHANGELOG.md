@@ -2,6 +2,10 @@
 
 A versão tem quatro números: `lançamento.mundo.feature.fix`. Cada um sobe quando sai aquele tipo de mudança e zera os que vêm depois. A versão aparece no menu de pausa.
 
+## 0.2.13.0 (30/12/2026)
+
+- Chefes mudam em 60% e 30% da vida, e as fases 1, 2 e 4 têm levas que procuram o jogador
+
 ## 0.2.12.0 (30/12/2026)
 
 - Vantagens: vença e escolha 1 de 3 para arriscar a próxima fase

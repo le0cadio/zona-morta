@@ -20,7 +20,7 @@ const etapa = () => {
   };
 const objText = () =>
     ativos()
-      .map(o => OBJ[o.k][0].toLowerCase())
+      .map(o => OBJ[o.k][0].replace(/^./, c => c.toLowerCase()))
       .join(' e '),
   objsDone = () => (W.objs || []).every(o => o.extra || o.got >= o.need);
 function makeObjs(n, bm) {

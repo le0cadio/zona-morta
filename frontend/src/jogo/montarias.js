@@ -618,7 +618,7 @@ function updWorms(dt) {
       !(w.stun > 0)
     ) {
       w.cd = 3;
-      hurtP((Math.hypot(w.x - P.x, w.z - P.z) < 2.6 ? 30 : 18) + run.n * 1.5, w.x, w.z, 'minhoca');
+      hurtP((Math.hypot(w.x - P.x, w.z - P.z) < 2.6 ? 25 : 15) + run.n, w.x, w.z, 'minhoca');
       P.vy = 8;
       P.gr = false;
     }

@@ -683,8 +683,8 @@ function updTita(e, dt, T) {
     dz = T.z - e.z,
     d = Math.hypot(dx, dz) || 1,
     ang = (x, z) => Math.atan2(-x, -z),
-    fur = e.hp < e.mh * 0.5,
-    raiva = 1 + (fur ? 0.2 : 0) + S.hab * 0.12,
+    fur = e.hp < e.mh * 0.6,
+    raiva = 1 + (fur ? 0.2 : 0) + (e.fz > 1 ? 0.08 : 0) + S.hab * 0.12,
     Lx = W.hx - 3,
     Lz = W.hz - 3,
     turn = (to, k) => {

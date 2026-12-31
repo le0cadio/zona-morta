@@ -1,5 +1,7 @@
 // ---------- resgate: arrastar até um lugar seguro e levantar em 10 segundos ----------
 const REV = 10;
+// resgate interrompido não volta ao zero: o que já foi feito vale por 12 segundos
+const jaLevantou = c => (P.rvG?.c === c && time < P.rvG.ate ? P.rvG.t : REV);
 const caido = () => net.mates().find(m => m.code === P.drag) || null;
 // seguro: nenhum inimigo colado, e nenhum enxergando o lugar
 function seguro(x, z) {
@@ -51,12 +53,13 @@ function updRev(dt) {
       tip('Inimigo por perto. Leve ' + q.name + ' para longe.');
     } else {
       r.t -= dt;
+      P.rvG = { c: r.c, t: r.t, ate: time + 12 };
       if (time > (r.s || 0)) {
         r.s = time + 0.25;
         net.to(r.c, { t: 'rg', v: R2(r.t) });
       }
       if (r.t <= 0) {
-        P.rev = null;
+        P.rev = P.rvG = null;
         net.to(r.c, { t: 'rv' });
         ct('levantou');
         snd.play('heal');

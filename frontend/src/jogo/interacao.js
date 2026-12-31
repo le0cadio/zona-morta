@@ -112,11 +112,11 @@ function findUse() {
             -3,
             ok
               ? {
-                  t: 'Levantar ' + m.name + ' (10 s)',
+                  t: 'Levantar ' + m.name + ' (' + Math.ceil(jaLevantou(m.code)) + ' s)',
                   hot: 1,
                   f: () => {
                     soltar();
-                    P.rev = { c: m.code, t: REV };
+                    P.rev = { c: m.code, t: jaLevantou(m.code) };
                     tip('Fique perto e não atire');
                   },
                 }

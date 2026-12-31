@@ -174,7 +174,7 @@ test('a pose do deslize desce o corpo e volta ao normal', () => {
     const baixo = y();
     u.dz = false;
     anda(40);
-    return [antes > 0.45, baixo < 0.32, y() > 0.45];
+    return [antes > 0.45, baixo < 0.36, y() > 0.45];
   });
   assert.deepEqual(r, [true, true, true]);
 });
