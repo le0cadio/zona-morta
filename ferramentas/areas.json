@@ -20,7 +20,7 @@
   "chefes": {
     "cuida": "todos os chefes dos dois mundos e as cenas deles",
     "arquivos": ["jogo/chefes.js", "jogo/titas.js", "jogo/colosso.js", "jogo/yeti.js", "jogo/cutscene.js"],
-    "unidade": ["chefes", "mundo2"],
+    "unidade": ["chefes", "mundo2", "domingo"],
     "navegador": ["chefes.py"]
   },
   "fases": {
@@ -35,9 +35,10 @@
       "jogo/interacao.js",
       "jogo/atividades.js",
       "jogo/clima.js",
-      "jogo/desmoronar.js"
+      "jogo/desmoronar.js",
+      "jogo/vantagens.js"
     ],
-    "unidade": ["mundo", "missoes", "mapa"],
+    "unidade": ["mundo", "missoes", "mapa", "vantagens"],
     "navegador": ["mapas.py"]
   },
   "aparencia": {
@@ -48,8 +49,8 @@
   },
   "conta": {
     "cuida": "save, voltar para a fase, loja, inventário, melhorias, conquistas e conta de dono",
-    "arquivos": ["nucleo/", "jogo/retomada.js", "interface/conquistas.js", "interface/acoes.js", "interface/inicio.js"],
-    "unidade": ["nucleo", "dono", "retomada"],
+    "arquivos": ["nucleo/", "jogo/retomada.js", "interface/conquistas.js", "interface/acoes.js", "interface/inicio.js", "interface/desligar.js"],
+    "unidade": ["nucleo", "dono", "retomada", "pausa"],
     "navegador": ["save.py"]
   },
   "online": {

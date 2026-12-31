@@ -33,5 +33,20 @@
   <body>
     <h1>Jogo pausado</h1>
     <p>O Zona Morta volta em breve. Seu progresso continua guardado neste aparelho.</p>
+    <script>
+      // quando o jogo voltar, esta página volta sozinha para ele
+      const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+      async function voltou() {
+        try {
+          const r = await fetch('estado.json', { cache: 'no-store' });
+          if (r.ok && (await r.json()).pausado === false) location.replace('/');
+        } catch (e) {}
+      }
+      if (!local) {
+        voltou();
+        setInterval(voltou, 30000);
+        document.addEventListener('visibilitychange', () => document.hidden || voltou());
+      }
+    </script>
   </body>
 </html>

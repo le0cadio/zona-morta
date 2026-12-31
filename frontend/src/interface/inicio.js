@@ -25,6 +25,7 @@ function start(d) {
   try {
     store.local();
     if (d && d.t >= S.t) S = migrate(d) || S;
+    conferePartida();
     boot3d();
     setMap(seeded(20261224, genLobby));
     dress();

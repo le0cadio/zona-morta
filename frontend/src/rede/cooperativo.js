@@ -9,7 +9,8 @@ const net = (() => {
     MAX = 4,
     SILENT = 12000,
     // Tela apagada ou sem internet não é sair: o lugar fica guardado. Sair é apertar em sair ou fechar o jogo.
-    ESPERA = 2 * 36e5;
+    ESPERA = 2 * 36e5,
+    RECARGA = 40000;
   const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }] };
   const links = new Map(); // código -> conexão com amigo confirmado
   const others = new Map(); // código -> jogador do grupo, já no formato que a IA entende
@@ -245,7 +246,9 @@ const net = (() => {
     }
     // quem caiu do grupo tem um tempo para voltar
     for (const p of [...others.values()])
-      if (p.queda && now - p.queda > ESPERA) gone(p.code, 'ficou fora por muito tempo');
+      if (!p.queda) p.fechou = 0;
+      else if (p.fechou && now - p.fechou > RECARGA) gone(p.code, 'saiu do jogo');
+      else if (now - p.queda > ESPERA) gone(p.code, 'ficou fora por muito tempo');
     vigiaDono(now);
     // a resposta pode ter ido por uma ligação que fechou: pede de novo até o mundo chegar
     if (falta && host && !isHost() && links.has(host) && (falta = (falta % 3) + 1) === 3) raw(links.get(host), meuGr());
@@ -295,14 +298,16 @@ const net = (() => {
   let recarregando = false; // atualização do jogo: volta para o mesmo grupo
   addEventListener('pagehide', e => {
     if (e.persisted || recarregando) return; // a página só foi congelada: não é uma saída
+    // daqui não dá para saber se é recarregar ou fechar. O grupo vai marcado: só a aba que recarrega guarda esta anotação
     if (S.sess?.g) {
-      S.sess.g = null;
+      S.sess.g.s = 1;
       try {
+        sessionStorage.setItem('zm-rec', '1');
         localStorage.setItem(store.key, JSON.stringify(S));
       } catch (x) {}
       cofreS.grava(S);
     }
-    for (const L of todas) raw(L, { t: 'tc' });
+    for (const L of todas) raw(L, { t: 'tc', r: S.sess?.g ? 1 : 0 });
     peer?.destroy();
     peer = null;
   });
@@ -323,9 +328,12 @@ const net = (() => {
       if (d.t === 'pi') return;
       if (d.t === 'zz') return telaDe(L.code, !!d.v);
       if (d.t === 'tc') {
-        const code = L.code;
+        const code = L.code,
+          p = others.get(code);
         drop(L);
-        if (others.has(code)) gone(code, 'saiu do jogo');
+        // se estiver só recarregando, volta logo: o lugar espera um pouco antes de ser desfeito
+        if (p && d.r) p.fechou = Date.now();
+        else if (p) gone(code, 'saiu do jogo');
         return L.c.close();
       }
       if (L.ok && !L.conf) return game(L, d);

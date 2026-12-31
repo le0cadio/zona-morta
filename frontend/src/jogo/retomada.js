@@ -30,14 +30,31 @@ function fotoFase() {
 // chamado em toda gravação do save
 function guardaSessao() {
   // na tela de início a partida guardada ainda espera a escolha da pessoa
-  if (restaurando || mode === 'title') return;
+  if (restaurando) return;
+  if (mode === 'title') {
+    if (desligando && S.sess) S.sess = { ...S.sess, g: null, pausa: 1 };
+    return;
+  }
+  // jogo pausado pelo dono: a partida espera o tempo que for, mas o grupo se desfaz
   const f = fotoFase(),
-    g = net.fotoGrupo();
-  S.sess = f || g ? { t: Date.now(), f, g } : null;
+    g = desligando ? null : net.fotoGrupo();
+  S.sess = f || g ? { t: Date.now(), f, g, ...(desligando ? { pausa: 1 } : {}) } : null;
+}
+// fechou o jogo de verdade: saiu do grupo. Se a mesma aba só recarregou, o grupo continua
+function conferePartida() {
+  let rec = false;
+  try {
+    rec = !!sessionStorage.getItem('zm-rec');
+    sessionStorage.removeItem('zm-rec');
+  } catch (e) {}
+  const s = S.sess;
+  if (!s?.g?.s) return;
+  if (rec) delete s.g.s;
+  else s.g = null;
 }
 const temSessao = () => {
   const s = S.sess;
-  return s && Date.now() - s.t < VALE && (s.f || s.g) ? s : null;
+  return s && (s.pausa || Date.now() - s.t < VALE) && (s.f || s.g) ? s : null;
 };
 function refazFase(f) {
   const o = { seed: f.r.seed, pc: f.r.pc };

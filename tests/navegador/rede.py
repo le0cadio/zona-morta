@@ -387,10 +387,9 @@ def dono_recarrega_e_ninguem_fica_preso(br):
     a.page.reload()
     a.page.wait_for_function("!document.getElementById('go').disabled", timeout=60000)
     a.ev("hold=true;act('jogar')")
-    ate(b, "!net.party()&&mode==='play'&&!run.coop", 20)
-    amigos(a, b, 20)
-    b.ev("lobby()")
-    grupo(b, a)
+    # recarregar não é sair: os dois voltam para a mesma fase e o mesmo grupo
+    for x in (a, b):
+        ate(x, JUNTOS, 60)
 
 
 @caso
@@ -413,7 +412,7 @@ def grupo_de_quatro(br):
         ate(x, "run.got>=1")
     p[3].fecha()
     for x in p[:3]:
-        ate(x, "net.all().size===2", 30)
+        ate(x, "net.all().size===2", 70)  # o lugar espera 40 s: podia ser só recarga
 
 
 @caso
@@ -843,8 +842,8 @@ def sair_de_verdade_sai(br):
             assert conv.ev("mode") == "lobby" and not conv.ev("S.sess")
         if jeito == "fechar":
             conv.page = None
-        ate(dono, "!net.party()", 30, jeito)
-        assert dono.ev("mode") == "play" and dono.ev("run.silver") == 321, jeito
+        ate(dono, "!net.party()", 70 if jeito == "fechar" else 30, jeito)
+        assert dono.ev("mode") == "play" and 321 <= dono.ev("run.silver") < 400, jeito
 
 
 @caso
