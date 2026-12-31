@@ -124,6 +124,7 @@ function take(l) {
   }
   if (l.k === 'silver') {
     l.v = l.v || (7 + rnd(5) * (1 + run.n * 0.1)) | 0;
+    l.v = Math.round(l.v * (1 + 0.3 * vant('prata')));
     r.silver += l.v;
     feed('+' + l.v + ' prata', '#e8f0f2');
   }

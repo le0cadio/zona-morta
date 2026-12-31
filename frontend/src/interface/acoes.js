@@ -76,6 +76,9 @@ function act(a, d = {}) {
       net.propose(+d.n);
       if (!net.party()) lock();
       break;
+    case 'vant':
+      escolheV(d.k);
+      break;
     case 'esc': {
       const k = run.keep;
       if (k.has(id)) k.delete(id);

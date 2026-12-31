@@ -48,6 +48,8 @@ function phase(n, keep, o = {}) {
     store.save();
   } else {
     run.n = n;
+    aplicaV();
+    P.vest = Math.max(P.vest, 35 * vant('colete'));
     P.hp = Math.min(maxHp(), P.hp + maxHp() * 0.4);
     for (const g of P.guns) {
       const d = WEAP[g.w.k],
@@ -169,12 +171,12 @@ function phase(n, keep, o = {}) {
             objText() +
             '.',
         ),
-      1300,
+      2600, // o nome da fase sai da tela antes
     );
   }
 }
 // correção fina de fases que as partidas de teste mostraram fora da curva
-const AJUSTE = { 3: 0.8, 8: 0.82, 10: 0.86, 14: 0.76, 15: 0.86, 16: 0.86 };
+const AJUSTE = { 2: 1.2, 3: 0.8, 5: 0.86, 8: 0.82, 10: 0.86, 14: 0.76, 15: 0.86, 16: 0.86 };
 const ETY = {
   // mundo 2
   zumbi: { hp: 88, sp: 4.1, r: 30, want: 1.2, k: '', rate: 1.2, dmg: 19, sv: 9 },
@@ -215,7 +217,14 @@ const ETY = {
 const canShoot = e =>
   e.ty === 'chefe' ||
   E.filter(o => o.tok > 0 && o !== e && !o.dead).length <
-    Math.min(6, 1 + (run?.pc || 1) + (((run?.n || 1) - 1) >> 2) + (S.hab > 0.55 ? 1 : S.hab < 0.2 ? -1 : 0));
+    Math.min(
+      6,
+      1 +
+        (run?.pc || 1) +
+        (((run?.n || 1) - 1) >> 2) +
+        (S.hab > 0.55 ? 1 : S.hab < 0.2 ? -1 : 0) +
+        (run?.n === 2 ? 1 : 0),
+    );
 function spawn(ty, x, z, n, bm) {
   const t = ETY[ty],
     m =

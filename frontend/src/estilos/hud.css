@@ -1630,3 +1630,34 @@ body:not(.touch) #tc {
     sans-serif;
   text-align: center;
 }
+
+/* chefe enfurecido: a barra muda de cor em 60% e em 30%, e os riscos mostram onde */
+#bw .bar {
+  position: relative;
+}
+#bw .bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(#0d3038, #0d3038) 30% 0 / 2px 100% no-repeat,
+    linear-gradient(#0d3038, #0d3038) 60% 0 / 2px 100% no-repeat;
+}
+#bw.f1 .bar b {
+  background: #ff9a1f;
+}
+#bw.f2 .bar b {
+  background: #ff2a12;
+  box-shadow: 0 0 8px #ff5a2e;
+}
+/* número de armas fora do desenho da mochila */
+#tr #nb:not(:empty) {
+  right: -4px;
+  bottom: -4px;
+  min-width: 16px;
+  padding: 0 3px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: #0d3038;
+  text-align: center;
+}

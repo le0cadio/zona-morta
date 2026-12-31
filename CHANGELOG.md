@@ -2,6 +2,10 @@
 
 A versão tem quatro números: `lançamento.mundo.feature.fix`. Cada um sobe quando sai aquele tipo de mudança e zera os que vêm depois. A versão aparece no menu de pausa.
 
+## 0.2.12.0 (30/12/2026)
+
+- Vantagens: vença e escolha 1 de 3 para arriscar a próxima fase
+
 ## 0.2.11.0 (30/12/2026)
 
 - Botão de desligar: com o jogo pausado, todos saem em até 30 segundos, com o progresso salvo

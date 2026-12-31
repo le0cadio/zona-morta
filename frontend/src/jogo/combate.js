@@ -145,6 +145,7 @@ function killE(e, head, mine, m) {
       ct('cabeca');
     }
     run.kills++;
+    if (vant('sede') && !P.down) P.hp = Math.min(maxHp(), P.hp + 4 * vant('sede'));
   }
   if (MORTOS.has(e.ty) && mine) ct('infectado');
   if (e.ty === 'inchado') estouraInchado(e);
@@ -219,10 +220,11 @@ function mede(dt) {
   if (k >= 3 && P.hp > maxHp() * 0.6) ajusta(0.006);
   else if (P.hp < maxHp() * 0.3) ajusta(-0.012);
 }
+const meuDano = w => wDmg(w) * (1 + 0.12 * vant('dano'));
 function hurtP(d, x, z, src) {
   if (P.inv > 0 || P.down || mode !== 'play') return;
   run.dano = 1;
-  d *= (0.3 + 0.98 * S.hab) * (run.n < 2 ? 0.85 : 1);
+  d *= (0.3 + 0.98 * S.hab) * (run.n < 2 ? 0.95 : run.n < 3 ? 1.3 : 1) * (1 - 0.12 * vant('pele'));
   if (P.vest > 0) {
     const a = Math.min(P.vest, d);
     P.vest -= a;
@@ -417,7 +419,7 @@ function fire(fresh) {
         const q = gomoPerto(e, P.x, P.y + 1.1, P.z);
         if (q && q.d < d.melee) {
           byM = true;
-          hurtE(e, wDmg(g.w), q.i === 0);
+          hurtE(e, meuDano(g.w), q.i === 0);
           byM = false;
           any = true;
         }
@@ -426,7 +428,7 @@ function fire(fresh) {
       if (ehTita(e)) {
         if (distEsferas(e, P.x, P.y + 1.2, P.z) < d.melee) {
           byM = true;
-          hurtE(e, wDmg(g.w), false);
+          hurtE(e, meuDano(g.w), false);
           byM = false;
           any = true;
         }
@@ -443,7 +445,7 @@ function fire(fresh) {
           ct('furtivo');
           feed('Golpe furtivo', '#c9b8ff');
         }
-        hurtE(e, sil ? 1e5 : wDmg(g.w));
+        hurtE(e, sil ? 1e5 : meuDano(g.w));
         byM = false;
         any = true;
       }
@@ -460,7 +462,7 @@ function fire(fresh) {
           .slice(0, 8)
           .some(s => s.position.y > -0.9 && Math.hypot(s.position.x - P.x, s.position.z - P.z) < d.melee + 1.3)
       ) {
-        wormShot(i, wDmg(g.w));
+        wormShot(i, meuDano(g.w));
         any = true;
       }
     });
@@ -525,7 +527,7 @@ function fire(fresh) {
     }
     const m = buildGun('dinamite', g.w.r);
     scene.add(m);
-    shots.push({ m, x: o[0], y: o[1], z: o[2], vx, vy, vz, g: 16, l: 4, mine: true, dmg: wDmg(g.w), aoe: d.aoe });
+    shots.push({ m, x: o[0], y: o[1], z: o[2], vx, vy, vz, g: 16, l: 4, mine: true, dmg: meuDano(g.w), aoe: d.aoe });
     net.cast({ t: 'q', g: 16, a: o.map(R2), v: [vx, vy, vz].map(R2), r: d.aoe });
   } else if (d.aoe) {
     const m = new T3.Group();
@@ -544,7 +546,7 @@ function fire(fresh) {
       vz: base.z * 34,
       l: 3,
       mine: true,
-      dmg: wDmg(g.w),
+      dmg: meuDano(g.w),
       aoe: d.aoe,
     });
     net.cast({
@@ -570,7 +572,7 @@ function fire(fresh) {
         h.t = wm.t;
         h.e = null;
         b.hit = null;
-        ws[wm.i] = (ws[wm.i] || 0) + wDmg(g.w) * (d.pel ? clamp(1.4 - h.t / d.range, 0.3, 1) : 1);
+        ws[wm.i] = (ws[wm.i] || 0) + meuDano(g.w) * (d.pel ? clamp(1.4 - h.t / d.range, 0.3, 1) : 1);
       }
       const x = P.x + v.x * h.t,
         y = eye() + v.y * h.t,
@@ -578,13 +580,13 @@ function fire(fresh) {
       trace(mx, my, mz, x, y, z, RAR[g.w.r].c);
       if (!i) net.cast({ t: 'f', k: g.w.k, a: [mx, my, mz].map(R2), b: [x, y, z].map(R2) });
       if (h.e) {
-        const f = wDmg(g.w) * (h.head && !d.flat ? 2 : 1) * (d.pel ? clamp(1.4 - h.t / d.range, 0.3, 1) : 1),
+        const f = meuDano(g.w) * (h.head && !d.flat ? 2 : 1) * (d.pel ? clamp(1.4 - h.t / d.range, 0.3, 1) : 1),
           o = acc.get(h.e) || [0, false];
         o[0] += f;
         o[1] = o[1] || h.head;
         acc.set(h.e, o);
       } else if (b.hit) {
-        if (b.hit.hp) hurtB(b.hit, wDmg(g.w));
+        if (b.hit.hp) hurtB(b.hit, meuDano(g.w));
         burst(x, y, z, b.hit.ground ? W.bm.ground || '#d9c08a' : '#e8dcc4', 3, 2, 0.07);
       }
     }
@@ -604,8 +606,7 @@ function reload() {
     tip('Sem balas para recarregar. Elimine bots de perto.');
     return;
   }
-  P.rel = d.rel;
-  P.relM = d.rel;
+  P.rel = P.relM = d.rel * (1 - 0.2 * vant('recarga'));
   snd.play('reload');
 }
 function swap(i) {

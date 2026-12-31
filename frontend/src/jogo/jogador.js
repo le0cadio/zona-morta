@@ -88,7 +88,7 @@ function deslize(dt, f) {
   P.dz -= dt;
   // um degrau não interrompe; cair de verdade, sim
   P.dzAr = P.gr ? 0 : P.dzAr + dt;
-  if (P.dz <= 0 || P.dzAr > 0.25 || P.ride != null) {
+  if (P.dz <= 0 || P.dzAr > 0.4 || P.ride != null) {
     fimDeslize();
     return false;
   }
@@ -177,6 +177,7 @@ function updP(dt) {
     sp =
       (P.drag ? 2.7 : P.dzq ? 7.8 : P.cr ? 2.3 : P.run ? 7.8 : inp.aim ? 3 : 4.9) *
       (isM(gun().w.k) ? 1.1 : 1) *
+      (1 + 0.07 * vant('veloz')) *
       (wet ? (W.fundo > 0.12 ? 0.8 : 0.65) : 1),
     c = Math.cos(P.yaw),
     s = Math.sin(P.yaw),
