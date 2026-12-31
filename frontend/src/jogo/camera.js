@@ -260,16 +260,18 @@ function updCam(dt) {
 }
 // chefe grande em cima do jogador: quando a câmera entra no corpo dele, o corpo some para não tapar a tela
 const caixaC = new T3.Box3();
+let furado = null;
 function foraDoChefe() {
+  // devolve o corpo antes de olhar de novo, mesmo que o chefe já tenha caído
+  if (furado) furado.visible = true;
+  furado = null;
   const g = boss?.g;
   if (!g) return;
-  if (g.userData.furado) g.visible = true;
-  g.userData.furado = false;
   if (S.cam === 0 || !g.visible || cam.position.distanceTo(g.position) > 9) return;
   caixaC.setFromObject(g).expandByScalar(-0.35);
   if (!caixaC.isEmpty() && caixaC.containsPoint(cam.position)) {
     g.visible = false;
-    g.userData.furado = true;
+    furado = g;
   }
 }
 function sunAt() {

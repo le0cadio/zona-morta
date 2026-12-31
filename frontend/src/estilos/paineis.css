@@ -1691,3 +1691,26 @@ body.pergunta #wrap {
 :where(#panel) small {
   font-size: max(11px, 0.85em);
 }
+
+/* tela de vitória: os botões ficam sempre à vista, mesmo quando o texto rola */
+.vants ~ .acts {
+  position: sticky;
+  bottom: -14px;
+  z-index: 1;
+  padding: 8px 0 14px;
+  background: #0d2f37;
+}
+@media (max-height: 400px) {
+  .vants {
+    gap: 6px;
+    margin: 4px 0;
+  }
+  .vants button {
+    padding: 5px;
+    min-height: 44px;
+  }
+  .vants small {
+    font-size: 11px;
+    line-height: 13px;
+  }
+}

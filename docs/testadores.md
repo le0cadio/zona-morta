@@ -18,7 +18,7 @@ Cada parte do jogo tem um agente. Ele testa só o que mudou na área dele, respo
 ## Quem chama quem
 
 1. Quem fez a mudança roda `npm run area`. O comando olha os arquivos alterados e diz quais agentes chamar. A lista fica em `ferramentas/areas.json`.
-2. Os agentes das áreas rodam ao mesmo tempo, cada um na sua cópia da pasta.
+2. Um agente só faz o papel de todas as áreas afetadas, para gastar poucos tokens. Vários ao mesmo tempo, cada um na sua cópia da pasta, só em mudança grande.
 3. Quem chamou junta os pareceres, corrige o que impede publicar, e só o agente daquela área testa de novo.
 
 ## Regras de todo testador

@@ -1,8 +1,8 @@
 const rows = a => '<dl>' + a.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('') + '</dl>';
 let tipT, toT;
 // a dica desce o que for preciso para não tampar a barra do chefe, a linha de estado nem os botões do topo
-function poeDica() {
-  const e = $('tip'),
+function poeDica(id = 'tip') {
+  const e = $(id),
     topo = $('hud').getBoundingClientRect().top;
   e.style.top = '';
   for (let v = 0; v < 2; v++)
@@ -37,6 +37,7 @@ function feed(t, c) {
   $('feed').prepend(d);
   while ($('feed').children.length > 5) $('feed').lastChild.remove();
   setTimeout(() => d.remove(), 3200);
+  poeDica('feed');
 }
 // a pausa vale para o grupo inteiro; qualquer um pode continuar
 function pausaDe(n) {

@@ -34,7 +34,7 @@ CRUZA = """() => {
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(args=["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
-    for larg, alt in ((667, 375), (844, 390), (852, 393), (932, 430), (1024, 768)):
+    for larg, alt in ((640, 360), (667, 375), (844, 390), (852, 393), (932, 430), (1024, 768)):
         nome = f"{larg}x{alt}"
         page = browser.new_context(viewport={"width": larg, "height": alt}, has_touch=True, is_mobile=True).new_page()
         erros = []
@@ -108,6 +108,8 @@ with sync_playwright() as pw:
         page.wait_for_timeout(150)
         assert page.evaluate("document.querySelectorAll('.vants button').length") == 3, nome
         page.evaluate("document.querySelectorAll('.vants button')[1].click()")
+        b = page.evaluate("(()=>{const b=document.querySelector('#panel [data-a=extrair]').getBoundingClientRect(),p=document.querySelector('#panel').getBoundingClientRect();return [b.top,b.bottom,p.bottom,innerHeight]})()")
+        assert b[1] <= min(b[2], b[3]) + 1, (nome, "botões da vitória escondidos", b)
         assert page.evaluate("document.querySelectorAll('.vants button')[1].getAttribute('aria-pressed')") == "true", nome
         if FOTOS:
             page.screenshot(path=f"{FOTOS}/tela-vitoria-{nome}.jpg", type="jpeg", quality=80)
@@ -142,6 +144,8 @@ with sync_playwright() as pw:
     page.evaluate("hold=true;act('jogar');closeP();live();hud();tip('Ande até um portal e aperte E, ou use os atalhos que ficam no alto da tela')")
     LIVRE = "(()=>{const a=$('tip').getBoundingClientRect();return ['tc','tr'].filter(q=>{const b=$(q).getBoundingClientRect();return b.height&&a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom})})()"
     assert not page.evaluate(LIVRE), page.evaluate(LIVRE)
+    page.evaluate("for(let i=0;i<4;i++)feed('Mensagem de teste '+i)")
+    assert not page.evaluate(LIVRE.replace("$('tip')", "$('feed')")), "mensagens em cima dos botões da ilha"
     page.evaluate("phase(5,false,{seed:5});P.rel=2;live();hud();tip('Segure firme e empurre o controle para o lado contrário da inclinação até ele se acalmar')")
     assert not page.evaluate(LIVRE), page.evaluate(LIVRE)
     print("1280x720: dica livre")

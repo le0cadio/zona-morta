@@ -51,3 +51,9 @@ A ordem importa só para o que roda durante a carga (constantes e classes). Arqu
 **Origem do dano.** `hurtP` e `hitT` sempre recebem quem causou. A tela de queda usa `CULPA`, em `jogo/culpa.js`, para dizer quem derrubou e o que fazer diferente.
 
 **Troca de dono.** Se o dono do mundo some, `vigiaDono` elege quem ficou com o menor código e `assume` refaz os inimigos como locais. Cada troca soma 1 em `ep`. Quando dois lados se reencontram com donos diferentes, `confereGrupo` compara `valor`: quem ficou congelado perde, e o outro entra como convidado. Quem não é amigo direto se liga pela chave do grupo (`gk`), distribuída pelo dono.
+
+## Pausar e religar
+
+- `npm run pausa -- liga` e depois commit e push. A entrada do site passa a mostrar `pausado.html`, e quem está jogando sai em até 30 segundos, mesmo no meio da fase. A partida fica guardada pelo tempo que for. O grupo se desfaz.
+- `npm run pausa -- desliga` e depois commit e push. O jogo volta, e quem está na página de pausa entra sozinho.
+- `estado.json` é o aviso que o jogo aberto lê a cada 30 segundos (`interface/desligar.js`). Sem internet ele continua: só sai quando o site confirma a pausa.
