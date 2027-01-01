@@ -2,6 +2,10 @@
 
 A versão tem quatro números: `lançamento.mundo.feature.fix`. Cada um sobe quando sai aquele tipo de mudança e zera os que vêm depois. A versão aparece no menu de pausa.
 
+## 0.2.14.0 (31/12/2026)
+
+- Faixa de feliz ano novo no céu até 2 de janeiro
+
 ## 0.2.13.2 (31/12/2026)
 
 - Mensagens da ilha não cobrem o Vestiário, botões da vitória sempre à vista em telas baixas, e chefe caído nunca fica invisível

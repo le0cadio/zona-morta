@@ -65,6 +65,7 @@ function step(dt) {
     return;
   }
   updCam(dt);
+  updFesta();
   updSetas();
   if (ui === 'vest' || ui === 'escolhe') fazMini();
   if (mode === 'play') aimLoot();
