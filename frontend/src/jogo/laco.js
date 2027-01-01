@@ -9,7 +9,7 @@ function step(dt) {
     dt *= 0.12;
   }
   time += dt;
-  const go = (mode === 'play' || mode === 'lobby' || mode === 'treino') && (!ui || net.on()) && !run?.pz;
+  const go = (mode === 'play' || mode === 'lobby' || mode === 'treino') && (!ui || net.on() || run?.duelo) && !run?.pz;
   net.tick(dt);
   if (go) {
     flowT -= dt;
@@ -41,7 +41,7 @@ function step(dt) {
       }
     E = E.filter(e => !e.gone);
     updShots(dt);
-    if (mode === 'play' && run.arena) updRev(dt);
+    if (mode === 'play' && run.arena && !run.duelo) updRev(dt);
     if (mode === 'play' && !run.arena) {
       if (!net.guest()) director(dt);
       mede(dt);
@@ -54,7 +54,8 @@ function step(dt) {
       if (run?.cena > 0 && (run.cena -= dt) <= 0) comecaQueda();
       updRev(dt);
     }
-    if (mode === 'play' && run.arena) updArena(dt);
+    if (emDuelo()) updDuelo(dt);
+    else if (mode === 'play' && run.arena) updArena(dt);
     if (mode === 'lobby') updLobby(dt);
     findUse();
   }

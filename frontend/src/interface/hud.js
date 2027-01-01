@@ -104,7 +104,8 @@ function live() {
     if (run.def) g = run.def.fa ? 'Sinal caído: gire a antena' : 'Defenda o rádio: ' + Math.ceil(run.def.t) + 's';
     if (!boss) g = (run.def || etapa() > 2 ? nomeFase(run.n) : 'Etapa ' + (etapa() + 1) + '/3') + '  ' + g;
   }
-  if (run?.arena && mode === 'play')
+  if (emDuelo()) g = hudDuelo();
+  else if (run?.arena && mode === 'play')
     g = boss
       ? 'Chefe'
       : run.wt !== null
@@ -134,13 +135,13 @@ function live() {
   }
   const st = [];
   if (mode === 'play') {
-    if (P.down)
+    if (P.down && !run.duelo)
       st.push(
         P.rvT > 0
           ? P.rvBy + ' está te levantando: ' + Math.ceil(P.rvN) + 's'
           : 'Caído. Restam ' + Math.ceil(P.down) + 's',
       );
-    for (const m of net.all().values())
+    for (const m of run.duelo ? [] : net.all().values())
       if (m.loc !== '' && !m.down && run.coop && net.mates().includes(m)) continue;
       else
         st.push(
@@ -220,7 +221,7 @@ function map() {
   for (const h of W.chests) if (!h.open && Math.hypot(h.x - P.x, h.z - P.z) < 16) D(h.x, h.z, 0.9, '#ffc72e');
   for (const o of W.o2s) if (!o.used) D(o.x, o.z, 0.9, '#48d6ea');
   for (const e of E)
-    if (!e.dead && (e.st !== 'idle' || Math.hypot(e.x - P.x, e.z - P.z) < 18) && e.ty !== 'chefe')
+    if (!e.dead && e.ty !== 'rival' && (e.st !== 'idle' || Math.hypot(e.x - P.x, e.z - P.z) < 18) && e.ty !== 'chefe')
       D(e.x, e.z, 0.9, '#ff5a3c');
   const pin = (a, b, c, r) => {
     const dx = a - P.x,
@@ -247,7 +248,7 @@ function map() {
           } else pin(p.x, p.z, o.extra ? '#ffc72e' : '#c9b8ff', 1.4);
         }
   for (const w of W.worms || []) if (!w.fim) D(w.x, w.z, 1.8, w.ride ? '#5dff9a' : '#ff9a4a');
-  if (!boss && !extract) {
+  if (!boss && !extract && !run?.duelo) {
     const n = E.filter(e => !e.dead)
       .map(e => [Math.hypot(e.x - P.x, e.z - P.z), e])
       .sort((a, b) => a[0] - b[0])[0];

@@ -123,7 +123,7 @@ function updP(dt) {
     J.x = J.y = P.dz = 0;
     for (const q in K) K[q] = false;
     inp.fire = inp.jump = inp.runT = false;
-    if (!espera && (P.down <= 0 || !ajuda)) {
+    if (!run?.duelo && !espera && (P.down <= 0 || !ajuda)) {
       P.down = 0.001;
       die();
       return;

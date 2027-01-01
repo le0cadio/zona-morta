@@ -329,6 +329,8 @@ function guardaVitoria() {
   feed('Mochila da fase guardada no inventário', '#bfe08a');
 }
 function bank(f) {
+  // duelo não tem mochila, e as armas dele não são suas
+  if (run.duelo) return { l: { silver: 0, gold: 0 }, keep: [], sold: 0, lost: 0, up: 0 };
   const lose = v => (f === 1 ? 0 : Math.ceil(v / 2)),
     r = run,
     l = { silver: lose(r.silver), gold: lose(r.gold) };

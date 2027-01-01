@@ -90,7 +90,7 @@ function amigos() {
            const e = I.est(f.c),
              on = I.online(f.c),
              inn = I.others.some(o => o.c === f.c);
-           return `<div class="fr"><i class="${on ? 'on' : ''}"></i><div><b>${esc(f.n)}</b><span>${inn ? 'no seu grupo' : EST[e]}</span></div>${e === 'refazer' ? b('refaz', f.c, 'Adicionar de novo', 'class="pri"') : ''}${e === 'online' && !inn ? b('chama', f.c, 'Chamar', 'class="pri"') + (I.host ? '' : b('visita', f.c, 'Visitar')) : ''}${tirar === f.c ? `<button data-a="tira" data-ok="1" data-c="${f.c}">Confirmar</button>` : b('tira', f.c, 'Remover')}</div>`;
+           return `<div class="fr"><i class="${on ? 'on' : ''}"></i><div><b>${esc(f.n)}</b><span>${inn ? 'no seu grupo' : EST[e]}</span></div>${e === 'refazer' ? b('refaz', f.c, 'Adicionar de novo', 'class="pri"') : ''}${e === 'online' && !inn ? b('chama', f.c, 'Chamar', 'class="pri"') + (I.host ? '' : b('visita', f.c, 'Visitar')) : ''}${e === 'online' ? b('chamaduelo', f.c, 'Duelo') : ''}${tirar === f.c ? `<button data-a="tira" data-ok="1" data-c="${f.c}">Confirmar</button>` : b('tira', f.c, 'Remover')}</div>`;
          })
          .join('')
      : '<p>Ninguém ainda. Mande seu convite.</p>'

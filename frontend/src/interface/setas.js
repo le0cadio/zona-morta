@@ -12,7 +12,7 @@ const corAmigo = c => {
 // onde está cada amigo, visto daqui; quem está na ilha do outro mundo aparece no portal que leva até lá
 function ondeAmigos() {
   const v = [];
-  if (mode !== 'play' && mode !== 'lobby') return v;
+  if ((mode !== 'play' && mode !== 'lobby') || run?.duelo) return v;
   for (const p of net.all().values()) {
     const cor = corAmigo(p.code);
     if (net.aqui(p)) {

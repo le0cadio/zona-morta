@@ -20,7 +20,7 @@ function itensMapa() {
   const L = [],
     p = (t, x, z, r) => L.push({ t, x, z, r });
   for (const e of E) {
-    if (e.dead) continue;
+    if (e.dead || e.ty === 'rival') continue;
     if (e === boss) p('chefe', e.x, e.z);
     else if (e.ty === 'capitao' || e.ty === 'guardiao') p('forte', e.x, e.z);
     else p('inimigo', e.x, e.z);

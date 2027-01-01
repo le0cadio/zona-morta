@@ -129,6 +129,7 @@ const andaE = (e, dt, ar) => {
   return e.g.userData.spec === 3 ? animFera(e.g, e.mv, dt, e.sw) : animChar(e.g, e.mv, dt, !!e.agc, 0, ar, e.sw);
 };
 function updE(e, dt) {
+  if (e.ty === 'rival') return;
   if (e.ty === 'alvo') {
     if (e.dead) {
       e.dead += dt;

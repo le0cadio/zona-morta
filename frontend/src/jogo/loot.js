@@ -100,7 +100,7 @@ function empty(g) {
   P.rel = 0;
   vmKey = '';
   snd.play('reload');
-  tip(WEAP[g.w.k].n + ' sem bala: foi para a mochila');
+  tip(WEAP[g.w.k].n + (run.duelo ? ' sem bala' : ' sem bala: foi para a mochila'));
   hud();
 }
 function storeW(id) {

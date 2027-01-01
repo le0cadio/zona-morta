@@ -41,7 +41,7 @@ function feed(t, c) {
 }
 // a pausa vale para o grupo inteiro; qualquer um pode continuar
 function pausaDe(n) {
-  if (mode !== 'play' || !run) return;
+  if (mode !== 'play' || !run || run.duelo) return;
   if (ui && ui !== 'pausa') closeP();
   run.pz = 1;
   run.pzBy = n;

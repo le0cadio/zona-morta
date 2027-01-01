@@ -234,14 +234,15 @@ function prog() {
 function pausa(quem) {
   if (ui) return;
   const avisa = mode === 'play' && run && !run.pz;
-  if (mode === 'play' && run) {
+  // no duelo ninguém para o jogo do outro
+  if (mode === 'play' && run && !run.duelo) {
     run.pz = run.pz || 1;
     if (quem) run.pzBy = quem;
     if (avisa && !quem) net.cast({ t: 'pz', v: 1 });
   }
   panel(
     'Pausa',
-    `${run?.pzBy && mode === 'play' ? `<p>${esc(run.pzBy)} pausou o jogo</p>` : ''}<div class="acts duo"><button class="pri" data-a="fechar">Continuar</button><button data-a="cam">Câmera: ${CAMS[S.cam]}</button><button data-a="fs">Tela cheia</button><button data-a="som">Som: ${S.snd ? 'ligado' : 'desligado'}</button><button data-a="mus">Música: ${S.mus ? 'ligada' : 'desligada'}</button><button data-a="conq">Conquistas: ${S.ach.length} de ${ACH.length}</button><button data-a="gfx">Gráfico: ${['automático', 'alto', 'leve'][S.gfx]}</button>${mode === 'lobby' ? '<button data-a="prog">Levar progresso</button><button class="perigo" data-a="reset">Apagar progresso</button>' : ''}<div class="sens"><label for="sens">Sensibilidade</label><input type="range" id="sens" min="0.3" max="2.5" step="0.1" value="${S.sens}"></div>${mode === 'play' ? '<button data-a="desistir">' + (run.arena ? 'Sair da arena' : 'Abandonar fase (perde metade)') + '</button>' : mode === 'treino' ? '<button data-a="lobby">Voltar ao lobby</button>' : ''}</div>${S.qs.some(q => q?.on) ? '<h3>Missões</h3>' + S.qs.map((q, i) => (q?.on ? qRow(q, i) : '')).join('') : ''}${
+    `${run?.pzBy && mode === 'play' ? `<p>${esc(run.pzBy)} pausou o jogo</p>` : ''}<div class="acts duo"><button class="pri" data-a="fechar">Continuar</button><button data-a="cam">Câmera: ${CAMS[S.cam]}</button><button data-a="fs">Tela cheia</button><button data-a="som">Som: ${S.snd ? 'ligado' : 'desligado'}</button><button data-a="mus">Música: ${S.mus ? 'ligada' : 'desligada'}</button><button data-a="conq">Conquistas: ${S.ach.length} de ${ACH.length}</button><button data-a="gfx">Gráfico: ${['automático', 'alto', 'leve'][S.gfx]}</button>${mode === 'lobby' ? '<button data-a="prog">Levar progresso</button><button class="perigo" data-a="reset">Apagar progresso</button>' : ''}<div class="sens"><label for="sens">Sensibilidade</label><input type="range" id="sens" min="0.3" max="2.5" step="0.1" value="${S.sens}"></div>${mode === 'play' ? '<button data-a="desistir">' + (run.duelo ? 'Sair do duelo' : run.arena ? 'Sair da arena' : 'Abandonar fase (perde metade)') + '</button>' : mode === 'treino' ? '<button data-a="lobby">Voltar ao lobby</button>' : ''}</div>${S.qs.some(q => q?.on) ? '<h3>Missões</h3>' + S.qs.map((q, i) => (q?.on ? qRow(q, i) : '')).join('') : ''}${
       touch
         ? ''
         : `<div class="keys">${[

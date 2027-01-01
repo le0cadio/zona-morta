@@ -393,6 +393,80 @@ def dono_recarrega_e_ninguem_fica_preso(br):
 
 
 @caso
+def duelo_com_banimento_do_inicio_ao_fim(br):
+    """Desafio pela lista de amigos, banimento, tiro que só vale na luta, ponto, fim e revanche nos dois aparelhos."""
+    a, b = novo(br, "Ana", "Bruno")
+    a.abre(), b.abre()
+    vira_amigo(a, b)
+    a.ev(f"net.duelar('{b.cod}')")
+    ate(b, "askF&&/duelo/.test(askF.q.text)")
+    b.ev("act('asksim')")
+    for x in (a, b):
+        ate(x, "emDuelo()&&run.du.f==='ban'&&ui==='ban'", 30)
+    assert a.ev("run.seed") == b.ev("run.seed")
+    a.ev("['uzi','akm','missil','m16'].forEach(bane)"), b.ev("['p90','qbz'].forEach(bane)")
+    for x in (a, b):
+        ate(x, "Object.values(run.du.b).flat().length===5")
+    a.ev("prontoBan()"), b.ev("prontoBan()")
+    for x in (a, b):
+        ate(x, "run.du.f==='conta'", 8)
+    armas = a.ev("P.guns.map(g=>g.w.k).join()")
+    assert armas == b.ev("P.guns.map(g=>g.w.k).join()")
+    assert not set(armas.split(",")) & {"uzi", "akm", "missil", "p90", "qbz"}, armas
+    TIRO = "(()=>{const e=E.find(e=>e.ty==='rival'&&!e.dead);if(e)hurtE(e,50)})()"
+    b.ev(TIRO)
+    time.sleep(0.5)
+    assert a.ev("P.hp") == 100, "tiro valeu antes da hora"
+    for x in (a, b):
+        ate(x, "run.du.f==='luta'", 10)
+    # o convidado acerta o dono e o dono acerta o convidado
+    dono, conv = (a, b) if a.ev("net.isHost()") else (b, a)
+    conv.ev(TIRO)
+    ate(dono, "P.hp<80&&P.hp>70")
+    dono.ev("for(let i=0;i<2;i++)hurtE(E.find(e=>e.ty==='rival'),1e5)")
+    for x in (a, b):
+        ate(x, "run.du.f==='ponto'")
+    assert dono.ev("run.du.v[net.me()]") == 1 and conv.ev("run.du.v[net.me()]") == 0
+    dono.ev("Object.assign(DU_T,{ban:.5,conta:.3,ponto:.5});run.du.v[net.me()]=2")
+    for x in (a, b):
+        ate(x, "run.du.f==='luta'&&run.du.r===2", 20)
+    conv.ev("P.hp=1;run.du.por='';tiraVida(5,0,0)")
+    for x in (a, b):
+        ate(x, "mode==='end'&&run.du.w", 15)
+    assert dono.ev("S.ct.duelo") == 1 and not conv.ev("S.ct.duelo")
+    conv.ev("act('duelo')")
+    ate(dono, "askF&&/duelo/.test(askF.q.text)")
+    dono.ev("act('asksim')")
+    for x in (a, b):
+        ate(x, "emDuelo()&&run.du.f==='ban'&&run.du.r===1", 30)
+    conv.ev("act('desistir')")
+    ate(dono, "mode==='end'", 15)
+    assert conv.ev("mode") == "lobby" and dono.ev("S.ct.duelo") == 1
+
+
+@caso
+def duelo_de_quatro_e_dono_que_some(br):
+    p = novo(br, "Leo", "Ana", "Bruno", "Caio")
+    for x in p:
+        x.abre()
+    for x in p[1:]:
+        vira_amigo(p[0], x)
+    grupo(p[0], *p[1:])
+    p[1].ev("net.propose(DUELO)")
+    for x in (p[0], p[2], p[3]):
+        ate(x, "askF&&askF.q.tipo==='voto'")
+        x.ev("act('asksim')")
+    for x in p:
+        ate(x, "emDuelo()&&run.du.q.length===4&&ui==='ban'", 40)
+    assert len({x.ev("P.x+','+P.z") for x in p}) == 4, "dois no mesmo lugar"
+    p[0].fecha()
+    for x in p[1:]:
+        ate(x, "emDuelo()&&run.du.q.length===3&&!run.pz", 90)
+    for x in p[1:]:
+        ate(x, "run.du.f==='luta'", 60)
+
+
+@caso
 def grupo_de_quatro(br):
     p = novo(br, "Leo", "Ana", "Bruno", "Caio")
     for x in p:

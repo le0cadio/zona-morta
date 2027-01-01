@@ -30,6 +30,7 @@ Você entra em uma fase, limpa casas, abre baús, enfrenta o chefe e decide: sai
 - Cooperativo: adicione amigos por código, entre no mundo deles e joguem a mesma fase
 - Seta para cada amigo, na tela e no mapa, com nome e distância
 - Troca entre amigos, na ilha e no meio da fase: armas, balas, poções e prata
+- Duelo 1v1 (ou todos contra todos, até 4): antes de cada round cada um bane até 3 armas, e o jogo sorteia 2 das que sobram, iguais para todos. Ganha quem fizer 3 pontos
 - Arena em grupo, pausa que vale para todos e resgate de amigos caídos
 - Atualiza sozinho: o jogo procura versão nova a cada 10 minutos e recarrega quando você está na ilha
 - Ilha com arena de ondas, escalada, pesca, cristais, treino e missões

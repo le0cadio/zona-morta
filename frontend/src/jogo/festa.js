@@ -45,7 +45,7 @@ function fazFaixa() {
   return g;
 }
 function updFesta() {
-  const on = Date.now() < FESTA.ate && mode !== 'cena';
+  const on = Date.now() < FESTA.ate && mode !== 'cena' && !emDuelo();
   if (!on) {
     if (faixa) faixa.visible = false;
     return;

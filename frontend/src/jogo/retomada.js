@@ -9,7 +9,8 @@ const simples = o =>
     Object.entries(o).filter(([, v]) => v === null || ['number', 'string', 'boolean'].includes(typeof v)),
   );
 function fotoFase() {
-  if (!run || run.guardada || (mode !== 'play' && mode !== 'end') || (mode === 'end' && !P.venceu)) return null;
+  if (!run || run.duelo || run.guardada || (mode !== 'play' && mode !== 'end') || (mode === 'end' && !P.venceu))
+    return null;
   const g = q => [q.w.id, q.am, q.res],
     st = new Map(Object.values(run.st).map(q => [q.w.id, g(q)]));
   for (const q of P.guns) st.set(q.w.id, g(q));

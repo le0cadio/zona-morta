@@ -60,6 +60,8 @@ const ACH = [
   A_('t4', 'Ilha e gestos', 'Brilhante', 'Junte todos os cristais do dia', 'cristais', 1, 80),
   A_('g1', 'Amigos', 'Dupla', 'Vença uma fase com um amigo', 'junto', 1, 80),
   A_('g3', 'Amigos', 'Inseparáveis', 'Vença 15 fases com amigos', 'junto', 15, 300),
+  A_('du1', 'Amigos', 'Primeiro sangue', 'Vença um duelo contra um amigo', 'duelo', 1, 80),
+  A_('du2', 'Amigos', 'Duelista', 'Vença 10 duelos', 'duelo', 10, 250),
   A_('g2', 'Amigos', 'Anjo da guarda', 'Levante amigos 5 vezes', 'levantou', 5, 80),
 ];
 function ct(k, n = 1, set) {

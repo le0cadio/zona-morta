@@ -793,15 +793,22 @@ const net = (() => {
     window.upd?.checar();
     return true;
   }
-  function invite(code) {
+  function invite(code, du) {
     const L = links.get(code);
     if (!L) return;
     if (host && !isHost()) return tip('Só o dono do mundo pode chamar');
     if (others.size >= MAX - 1) return tip('O grupo já tem 4 jogadores');
     if (outraVersao(L)) return;
-    raw(L, { t: 'inv' });
+    raw(L, { t: 'inv', d: du ? 1 : 0 });
     convites.set(code, Date.now());
-    tip('Convite enviado para ' + friend(code).n);
+    chamouDu = du ? code : '';
+    tip((du ? 'Desafio enviado para ' : 'Convite enviado para ') + friend(code).n);
+  }
+  // desafio: se já estão no mesmo grupo, vai direto para a votação
+  let chamouDu = '';
+  function duelar(code) {
+    if (others.has(code)) return propose(DUELO);
+    invite(code, true);
   }
   function visit(code) {
     const L = links.get(code);
@@ -969,7 +976,11 @@ const net = (() => {
   const askVote = (name, n, f) => {
     hideAsk('voto'); // quem voltou de uma queda recebe a pergunta de novo: fica só a última
     ask(
-      n === 0 ? `${name} quer jogar na Arena` : `${name} quer ir para ${biomeOf(n).n}: ${nomeFase(n).toLowerCase()}`,
+      n === DUELO
+        ? `${name} quer um duelo 1v1`
+        : n === 0
+          ? `${name} quer jogar na Arena`
+          : `${name} quer ir para ${biomeOf(n).n}: ${nomeFase(n).toLowerCase()}`,
       () => f(true),
       () => f(false),
       24,
@@ -1001,7 +1012,7 @@ const net = (() => {
     document.activeElement?.blur?.();
     const n = num(m.n, 0, 9999) | 0,
       o = { seed: num(m.s, 0, 4294967295), pc: num(m.p, 1, MAX) | 0, coop: true };
-    n === 0 ? arena(o) : phase(n, !!m.k, o);
+    n === DUELO ? duelo(o) : n === 0 ? arena(o) : phase(n, !!m.k, o);
   }
   // estado da fase para quem entra no meio
   function late(volta) {
@@ -1011,12 +1022,12 @@ const net = (() => {
   }
   function mundo() {
     return {
-      a: run.arena ? 1 : 0,
+      a: run.duelo ? 2 : run.arena ? 1 : 0,
       wv: run.wave || 0,
       n: run.n,
       s: run.seed,
       p: run.pc,
-      e: E.filter(e => !e.dead).map(e => [e.id, e.ty, R2(e.x), R2(e.z), Math.round(e.hp)]),
+      e: E.filter(e => !e.dead && e.ty !== 'rival').map(e => [e.id, e.ty, R2(e.x), R2(e.z), Math.round(e.hp)]),
       b: W.breaks.map((b, i) => (b.dead ? i : -1)).filter(i => i >= 0),
       o: (W.objs || []).map(o => [o.got, ...o.pts.map(p => (p.done ? 1 : 0))]),
       g: run.got,
@@ -1031,7 +1042,7 @@ const net = (() => {
     };
   }
   function enter(w) {
-    begin({ n: w.a ? 0 : w.n, s: w.s, p: w.p, k: 0 });
+    begin({ n: w.a === 2 ? DUELO : w.a ? 0 : w.n, s: w.s, p: w.p, k: 0 });
     aplica(w);
   }
   // deixa a fase igual à do dono do mundo
@@ -1104,7 +1115,7 @@ const net = (() => {
         if (host === from || !friend(from)) return;
         if (host) return raw(L, { t: 'oc' });
         ask(
-          `${friend(from).n} chamou você para o mundo dele`,
+          d.d ? `${friend(from).n} desafiou você para um duelo 1v1` : `${friend(from).n} chamou você para o mundo dele`,
           () => (links.has(from) ? fala(from, { t: 'join' }) : tip('A conexão caiu. Peça para chamar de novo.')),
           () => fala(from, { t: 'nay' }),
           25,
@@ -1202,6 +1213,15 @@ const net = (() => {
           toast(others.get(from).name + ' entrou no seu mundo');
           for (const c of others.keys()) if (c !== from) raw(links.get(c), { t: 'new', c: from, n: d.n, l: d.l });
           if (run?.coop) run.pc = Math.max(run.pc, others.size + 1);
+          // veio por um desafio: os dois já aceitaram, começa sem perguntar de novo
+          if (chamouDu === from) {
+            chamouDu = '';
+            if (mode === 'lobby' || mode === 'end') {
+              open(DUELO, false, me());
+              vote?.yes.add(from);
+              tally();
+            } else tip('Volte para a ilha e proponha o duelo');
+          }
           refresh();
         }
         return;
@@ -1415,6 +1435,15 @@ const net = (() => {
       case 'o':
         objHit(num(d.j, 0, 5) | 0, num(d.i, 0, 9) | 0, true);
         return;
+      case 'pv':
+        levaTiro(who, d);
+        return;
+      case 'mo':
+        if (run.duelo) caiuDu(who);
+        return;
+      case 'db':
+        if (run.duelo) chegaBan(who, d);
+        return;
       case 'vr':
         if (boss1) fechaValvulas(W.objs?.[num(d.j, 0, 9) | 0]);
         return;
@@ -1458,6 +1487,9 @@ const net = (() => {
     }
     if (!boss1) return; // daqui para baixo, só o dono do mundo
     switch (d.t) {
+      case 'du':
+        if (run.duelo) chegaDu(d);
+        return;
       case 'al':
         soouAlarme(num(d.n, 0, 99) | 0);
         return;
@@ -1706,7 +1738,7 @@ const net = (() => {
         ? 'ilha' + S.mundo
         : mode + me();
   const here = p => !p.queda && p.loc === place();
-  const mates = () => (run?.coop && mode === 'play' ? [...others.values()].filter(here) : []);
+  const mates = () => (run?.coop && !run.duelo && mode === 'play' ? [...others.values()].filter(here) : []);
 
   function tick(dt) {
     if (peer) anuncia(dt);
@@ -1735,7 +1767,7 @@ const net = (() => {
         f: P.rel > 0 ? R2(1 - P.rel / P.relM) : 0,
       });
     }
-    if (isHost() && run?.coop && mode === 'play' && (snapT -= dt) < 0) {
+    if (isHost() && run?.coop && !run.duelo && mode === 'play' && (snapT -= dt) < 0) {
       snapT = 1 / 12;
       const all = snapN++ % 10 === 0;
       cast({
@@ -1808,6 +1840,8 @@ const net = (() => {
       }
       p.sw = Math.max(0, p.sw - dt * 3);
       p.ch.visible = true;
+      // no duelo, o nome entregaria quem está atrás da parede
+      p.tag.visible = !run?.duelo;
       p.ch.position.set(p.x, p.y + (p.down ? 0.2 : 0), p.z);
       p.ch.rotation.set(p.down ? 1.4 : 0, p.yaw, 0);
       const sp = Math.hypot(p.vx, p.vz);
@@ -1882,6 +1916,7 @@ const net = (() => {
     mates,
     propose,
     invite,
+    duelar,
     visit,
     leave,
     request,

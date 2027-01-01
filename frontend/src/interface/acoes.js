@@ -173,6 +173,10 @@ function act(a, d = {}) {
     }
     case 'desistir':
       closeP();
+      if (run.duelo) {
+        saiDuelo();
+        break;
+      }
       retoma();
       P.vest = 0;
       P.down = 1e-3;
@@ -390,6 +394,24 @@ function act(a, d = {}) {
       ui = 'title';
       $('wrap').hidden = true;
       document.body.classList.remove('menu');
+      break;
+    case 'duelo':
+      if (!net.party()) {
+        net.start();
+        amigos();
+        tip('Toque em Duelo ao lado de um amigo online.');
+        break;
+      }
+      net.propose(DUELO);
+      break;
+    case 'chamaduelo':
+      net.duelar(d.c);
+      break;
+    case 'ban':
+      bane(d.k);
+      break;
+    case 'banok':
+      prontoBan();
       break;
     case 'arena':
       net.propose(0);

@@ -38,6 +38,7 @@ const hurtX = (...a) => {
 };
 function hurtE(e, d, head, boomed) {
   if (e.dead) return;
+  if (e.ty === 'rival') return acertaRival(e, d, head);
   if ((e.ty === 'escudo' || e.ty === 'casco') && !expl) {
     // o casco é o escudo do avesso: protege as costas
     let a = Math.atan2(-(P.x - e.x), -(P.z - e.z)) - e.yaw + (e.ty === 'casco' ? Math.PI : 0);
@@ -235,6 +236,7 @@ function mede(dt) {
 const meuDano = w => wDmg(w) * (1 + 0.12 * vant('dano'));
 function hurtP(d, x, z, src) {
   if (P.inv > 0 || P.down || mode !== 'play') return;
+  if (run.duelo) return tiraVida(d * DU_FORCA, x, z);
   run.dano = 1;
   d *= (0.3 + 0.98 * S.hab) * (run.n < 2 ? 0.95 : run.n < 3 ? 1.3 : 1) * (1 - 0.12 * vant('pele'));
   if (P.vest > 0) {
@@ -635,6 +637,7 @@ function swap(i) {
 }
 function usePot() {
   if (mode !== 'play') return;
+  if (run.duelo) return tip('No duelo não vale poção');
   if (P.hp >= maxHp()) return tip('Vida cheia');
   if (S.pots < 1) return tip('Sem poções de vida. Compre na loja.');
   S.pots--;
@@ -653,6 +656,7 @@ function usePot() {
 }
 function eat() {
   if (mode !== 'play') return;
+  if (run.duelo) return tip('No duelo não vale comida');
   if (S.cesta < 1) return tip('Cesta vazia. Pesque no píer da ilha.');
   if (P.hp >= maxHp()) return tip('Vida cheia');
   S.cesta--;

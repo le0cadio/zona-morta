@@ -2,6 +2,10 @@
 
 A versão tem quatro números: `lançamento.mundo.feature.fix`. Cada um sobe quando sai aquele tipo de mudança e zera os que vêm depois. A versão aparece no menu de pausa.
 
+## 0.3.1.0 (01/01/2027)
+
+- duelo 1v1 com banimento de armas antes de cada round
+
 ## 0.3.0.2 (01/01/2027)
 
 - dragões: quem apanha demais num pouso só levanta voo de novo

@@ -28,13 +28,15 @@ function findUse() {
           f: () =>
             u.go === 'fish'
               ? doFish()
-              : u.go === 'arena'
-                ? net.propose(0)
-                : u.go === 'fase'
-                  ? net.propose(u.n)
-                  : u.go
-                    ? act(u.go)
-                    : tip(u.t),
+              : u.go === 'duelo'
+                ? act('duelo')
+                : u.go === 'arena'
+                  ? net.propose(0)
+                  : u.go === 'fase'
+                    ? net.propose(u.n)
+                    : u.go
+                      ? act(u.go)
+                      : tip(u.t),
         });
     }
   if (mode === 'play') {
@@ -139,7 +141,7 @@ function findUse() {
     if (P.down) use = null;
   }
   // perto de um amigo de pé: o botão aparece em cima dele
-  if (!P.down && !T && !ui)
+  if (!P.down && !T && !ui && !run?.duelo)
     for (const m of net.all().values()) {
       const d = m.ch && !m.down && net.aqui(m) ? Math.hypot(m.x - P.x, m.z - P.z) : 9;
       if (d < 2.8) c(d + 1, { t: 'Trocar com ' + m.name, em: m, f: () => pedeTroca(m) });

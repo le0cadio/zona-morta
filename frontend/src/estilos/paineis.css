@@ -1714,3 +1714,56 @@ body.pergunta #wrap {
     line-height: 13px;
   }
 }
+/* banimento de armas do duelo */
+#panel.ban {
+  width: min(900px, 96vw);
+  max-width: none;
+}
+#bant {
+  color: #ffc72e;
+  margin-left: 8px;
+}
+.banp {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.banp p {
+  flex: 1;
+  margin: 0;
+}
+.bans {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+}
+.bans button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 4px;
+  min-height: 78px;
+  font-size: 14px;
+  line-height: 1.1;
+  opacity: 1;
+}
+.bans img {
+  height: 40px;
+  max-width: 100%;
+  object-fit: contain;
+}
+.bans .fora {
+  background: #6b1f1a;
+  color: #ffd9d2;
+}
+.bans .fora img {
+  opacity: 0.35;
+}
+.bans i {
+  font-size: 12px;
+  font-style: normal;
+  color: #ffb3a6;
+}

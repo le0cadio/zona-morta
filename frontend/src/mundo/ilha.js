@@ -294,8 +294,18 @@ function genIlha() {
     B.box(x, 5.2, z, 1.3, 0.5, 3.1, '#c5492e', -a);
     solid(W, x, 0, z, 2, 5.6, 2);
   }
-  portal(W, AX, AZ, '#e0413a', 'Arena', S.arena ? 'Recorde: onda ' + S.arena : 'Ondas sem fim', Math.PI / 2);
-  W.uses.push({ x: AX + 1.2, z: AZ, r: 3, t: 'Entrar na arena', go: 'arena' });
+  portal(
+    W,
+    AX - 1,
+    AZ - 4,
+    '#ffb02e',
+    'Duelo 1v1',
+    S.ct.duelo ? 'Vitórias: ' + S.ct.duelo : 'Jogador contra jogador',
+    Math.PI / 2,
+  );
+  W.uses.push({ x: AX + 0.2, z: AZ - 4, r: 2.6, t: 'Duelar com um amigo', go: 'duelo' });
+  portal(W, AX - 1, AZ + 3.5, '#e0413a', 'Arena', S.arena ? 'Recorde: onda ' + S.arena : 'Ondas sem fim', Math.PI / 2);
+  W.uses.push({ x: AX + 0.2, z: AZ + 3.5, r: 2.6, t: 'Entrar na arena', go: 'arena' });
   // cristais escondidos: os mesmos lugares, renovam todo dia
   W.crys = [
     [-39, -6, 4.6],

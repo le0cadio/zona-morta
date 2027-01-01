@@ -1,5 +1,6 @@
 const nivel = () => S.max;
-const maxHp = () => 100 + Math.min(60, (S.max - 1) * 4) + 20 * vant('vida');
+// no duelo todos têm a mesma vida
+const maxHp = () => (run?.duelo ? 100 : 100 + Math.min(60, (S.max - 1) * 4) + 20 * vant('vida'));
 const wDmg = w => WEAP[w.k].dmg * RAR[w.r].m * (1 + 0.12 * (w.l - 1));
 // materiais de melhoria. A partir do nível 3, dinheiro sozinho não basta
 const MATS = { suc: ['Sucata', '#b9c4c9'], mol: ['Mola', '#4db2ff'], nuc: ['Núcleo', '#ffc02e'] };
