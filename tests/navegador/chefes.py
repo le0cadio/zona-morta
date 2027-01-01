@@ -49,7 +49,7 @@ with sync_playwright() as pw:
     page.wait_for_function("!document.getElementById('go').disabled", timeout=60000)
     page.evaluate("hold = true; act('jogar')")
     minimo = {"colosso": 4, "cavaleiro": 3, "yeti": 4, "golem": 4}
-    for n in range(1, 17):
+    for n in range(1, 25):
         r = page.evaluate(LUTA, n)
         assert r["saida"], (n, r)
         assert r["clima"] == 1, (n, r)

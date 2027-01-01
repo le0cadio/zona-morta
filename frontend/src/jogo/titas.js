@@ -502,11 +502,14 @@ function animTita(e, dt) {
       : Math.sin(time * 1.8 - i) * 0.05;
   });
   if (u.boca) {
-    const ab = ['cospe', 'grita', 'rola', 'agacha', 'salto', 'voa'].includes(k) ? 0.45 : 0.06;
+    const ab = ['cospe', 'grita', 'rola', 'agacha', 'salto', 'voa', 'bafo', 'rasante', 'ronda'].includes(k)
+      ? 0.45
+      : 0.06;
     u.boca.rotation.x = mix(u.boca.rotation.x, -ab * 0.12, K);
     u.boca.position.y = mix(u.boca.position.y, -ab * 0.25, K);
   }
-  if (u.asa) {
+  if (ehDragao(e)) animDragao(e, dt);
+  else if (u.asa) {
     const f = k === 'voa' ? Math.sin(time * 8) * 0.7 : 0.5 + Math.sin(time * 1.5) * 0.06;
     u.asa[0].rotation.z = -f;
     u.asa[1].rotation.z = f;
@@ -523,6 +526,7 @@ let marcas = [],
   jatos = [],
   teias = [];
 function limpaTitas() {
+  limpaDragoes();
   for (const q of [...marcas, ...jatos, ...teias]) if (q.m) scene.remove(q.m);
   marcas = [];
   jatos = [];
@@ -608,6 +612,7 @@ function pocaLava(x, z, r) {
   for (let i = 0; i < 14; i++) flama(x + rnd(-r, r), 0.3, z + rnd(-r, r), 1.4);
 }
 function updTitaFx(dt) {
+  updDragoesFx(dt);
   for (const q of marcas) {
     q.t -= dt;
     q.m.scale.setScalar(q.r * (1 + Math.sin(time * 18) * 0.06));
@@ -676,6 +681,7 @@ function entraTita(e) {
   P.shake = 0.8;
 }
 function updTita(e, dt, T) {
+  if (ehDragao(e)) return updDragao(e, dt, T);
   const D = TITAS[e.ty],
     ox = e.x,
     oz = e.z,

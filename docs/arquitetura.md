@@ -40,7 +40,7 @@ A ordem importa só para o que roda durante a carga (constantes e classes). Arqu
 
 **Cenário mutável.** `jogo/clima.js` guarda as cores finais de cada lugar em `CLIMA` e o que acontece nele em `CENA`. O quanto mudou vai de 0 a 1 em `W.cl`.
 
-**Mundos.** Fases 1 a 8 são o mundo 1; da 9 em diante, o mundo 2. `mundoDe(n)` e `baseDe(n)` dizem qual é qual. O mundo 2 usa os mesmos geradores com `comTinta`, que inverte toda cor criada enquanto está ligada. Regras, missões e pistas ficam em `mundo/invertido.js`.
+**Mundos.** Fases 1 a 8 são o mundo 1; da 9 à 16, o mundo 2; da 17 à 24, o mundo 3 (`mundo/dragonico.js` e `jogo/dragoes.js`), e daí em diante o mundo 3 repete. `mundoDe(n)` e `baseDe(n)` dizem qual é qual. O mundo 2 usa os mesmos geradores com `comTinta`, que inverte toda cor criada enquanto está ligada. Regras, missões e pistas ficam em `mundo/invertido.js`.
 
 **Chefes por golpes.** `jogo/titas.js` descreve cada chefe em `TITAS`: golpes, fraqueza e esferas de acerto. O corpo entra em `CORPOS`. Estado novo de chefe precisa entrar também na lista `KS` de `rede/cooperativo.js`, sempre no fim.
 

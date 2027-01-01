@@ -151,6 +151,8 @@ function updE(e, dt) {
       snd.play('fall');
       burst(e.x, e.y + 0.1, e.z, W.bm.ground || '#d9c08a', isBoss(e) ? 26 : 9, 2.4, 0.12);
     }
+    // abatido no ar, o dragão despenca
+    if (e.y > 0 && ehDragao(e)) e.y = Math.max(0, e.y - dt * 26 * e.dead);
     cai(e.g, e, e.dead);
     pisca(e.g, e.dead < 0.45);
     // some numa nuvem de blocos brancos

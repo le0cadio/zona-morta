@@ -36,6 +36,6 @@ O Leo quer receber rápido. Meta: correção pequena em até 5 minutos, funciona
 - **Entregar em partes.** Pedido com vários itens: cada um vai para a `main` assim que fica pronto, começando pelo mais importante. Nunca juntar tudo para o fim.
 - **Não esperar o GitHub.** O jogo entra no ar segundos depois do push. Confira a versão no ar e responda. Se um teste falhar depois, o GitHub abre a issue sozinho.
 - **Não rodar aqui o que o GitHub repete**: `npm test` inteiro, `rede.py` inteira, `test:navegador`.
-- **Robô (`avalia.py`)** só quando a mudança é de dificuldade: uma vez, nas fases mudadas, 2 estilos. As 16 fases são do domingo.
+- **Robô (`avalia.py`)** só quando a mudança é de dificuldade: uma vez, nas fases mudadas, 2 estilos. As 24 fases são do domingo.
 - **Enquanto um teste ou agente roda, seguir para o próximo item.** Nunca ficar parado esperando.
 - **Pedido novo do teste de domingo não entra de uma vez**: os 3 itens mais importantes primeiro.

@@ -284,6 +284,7 @@ const BIOMES = [
   },
 ];
 const biomeOf = n => {
+  if (mundoDe(n) === 3) return terraDe(baseDe(n));
   const b = BIOMES[(baseDe(n) - 1) % BIOMES.length];
   return mundoDe(n) === 2 ? inverte(b) : b;
 };

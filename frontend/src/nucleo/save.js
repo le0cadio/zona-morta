@@ -86,7 +86,8 @@ function conserta(d) {
   d.silver = Math.max(0, d.silver);
   d.gold = Math.max(0, d.gold);
   d.max = Math.max(1, Math.floor(d.max));
-  if (d.mundo !== 2 || d.max <= FASES_M) d.mundo = 1;
+  if (!(d.mundo > 1 && d.mundo <= mundoDe(d.max))) d.mundo = 1;
+  d.mundo |= 0;
   d.inv = d.inv.filter(w => o(w) && WEAP[w.k]);
   d.inv.forEach((w, i) => {
     w.r = clamp0(num(w.r, 0), 0, RAR.length - 1);

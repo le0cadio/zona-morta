@@ -10,8 +10,9 @@ Você entra em uma fase, limpa casas, abre baús, enfrenta o chefe e decide: sai
 
 ## O que já tem
 
-- Dois mundos. O primeiro tem oito fases em sete cenários: deserto, submarino, selva, neve, vulcão, pântano e cidade morta
+- Três mundos. O primeiro tem oito fases em sete cenários: deserto, submarino, selva, neve, vulcão, pântano e cidade morta
 - No fim dele o chão se abre e o grupo cai no **mundo 2**, o avesso: cores invertidas, uma cidade pendurada no céu, infectados, oito chefes e missões próprias
+- Depois do mundo 2, um portal leva ao **mundo 3**, a terra dos dragões: oito dragões que atacam do céu e pousam de tempos em tempos. No ar, só arma de fogo machuca; no chão, só golpe de perto
 - Cada fase tem três etapas (explorar, caçar capitães, defender o rádio) antes do chefe
 - Passagens secretas, cofres escondidos e casas que desmoronam
 - A dificuldade se ajusta ao jogador

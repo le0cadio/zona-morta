@@ -206,9 +206,19 @@ function setMap(w, bm) {
           ground: '#3a2c50',
           inv: 1,
         }
-      : lob
-        ? { sky: '#3fa0cc', hor: '#ffe9c2', fog: '#cfe6df', far: 260, sun: '#fff0d2' }
-        : bm;
+      : lob && w.d3
+        ? {
+            sky: '#a8402e',
+            hor: '#ffc86a',
+            fog: '#e8a870',
+            far: 240,
+            sun: '#ffe0b0',
+            ground: '#b98a54',
+            ground2: '#9a6a40',
+          }
+        : lob
+          ? { sky: '#3fa0cc', hor: '#ffe9c2', fog: '#cfe6df', far: 260, sun: '#fff0d2' }
+          : bm;
   W.bm = s;
   skyMat.uniforms.a.value.set(s.sky);
   skyMat.uniforms.b.value.set(s.hor);

@@ -30,7 +30,7 @@ function loadCode(t) {
       ...(d.own || []).filter(k => Object.hasOwn(HATS, k) || Object.hasOwn(FITS, k) || /^c-/.test(k)),
     ]),
   ];
-  f.mundo = d.mundo === 2 && f.max > FASES_M ? 2 : 1;
+  f.mundo = [2, 3].includes(d.mundo) && d.mundo <= mundoDe(f.max) ? d.mundo : 1;
   f.viu = d.viu ? 1 : 0;
   f.ch2 = (Array.isArray(d.ch2) ? d.ch2 : []).filter(k => BOSS2.includes(k));
   // o código de amigo e os amigos vão junto: é a mesma conta em outro aparelho

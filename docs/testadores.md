@@ -7,7 +7,7 @@ Cada parte do jogo tem um agente. Ele testa só o que mudou na área dele, respo
 | `testador-movimento` | andar, correr, pular, agachar, deslizar, câmera, botões do celular e teclado |
 | `testador-combate` | tiro, armas, dano, munição, poções, itens no chão e tela de queda |
 | `testador-inimigos` | inimigos comuns, infectados e bichos de montar |
-| `testador-chefes` | todos os chefes dos dois mundos e as cenas deles |
+| `testador-chefes` | todos os chefes dos três mundos e as cenas deles |
 | `testador-fases` | mapas, missões, ritmo da fase, arena, ilha e atividades |
 | `testador-aparencia` | roupas, cabelo, corpo, vestiário, animações, danças e placa de nome |
 | `testador-conta` | save, voltar para a fase, loja, inventário, melhorias, conquistas e conta de dono |

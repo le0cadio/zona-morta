@@ -113,6 +113,7 @@ const MONTA = {
     urso: { n: 'Urso', t: 1.7, v: 420, a: 1.05, d: 24 },
     lacraia: { n: 'Lacraia gigante', t: 2, v: 460, a: 0.85, d: 9, f: 1 },
     aranha: { n: 'Aranha gigante', t: 2.3, v: 440, a: 1.35, d: 9, f: 1 },
+    dragonete: { n: 'Dragonete', t: 1.9, v: 420, a: 0.95, d: 18 },
     cervo: { n: 'Cervo morto', t: 1.6, v: 480, a: 1.45, d: 10 },
   },
   nomeW = w => (w.tipo ? MONTA[w.tipo].n : 'Minhoca'),

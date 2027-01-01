@@ -59,18 +59,26 @@ function live() {
             ? boss.arm > 0
               ? 'Armadura: ' + boss.arm
               : 'Cavaleiro ferido'
-            : ehTita(boss)
-              ? TITAS[boss.ty].n +
-                (boss.ks === 'tonto' || boss.ks === 'frio' ? ': ataque!' : boss.ks === 'cansa' ? ' cansou' : '')
-              : boss.ty === 'colosso'
-                ? { tonto: 'Verme tonto: ataque!', suga: 'Redemoinho: jogue um barril', fundo: 'O Verme está embaixo' }[
-                    boss.ks
-                  ] || 'Verme Colossal'
-                : boss.ty === 'yeti'
-                  ? boss.ks === 'tonto'
-                    ? 'Yeti tonto: ataque!'
-                    : 'Yeti'
-                  : 'Chefe'
+            : ehDragao(boss)
+              ? boss.ks === 'tonto'
+                ? 'Caiu! Bata de perto'
+                : noAr(boss)
+                  ? DRAGOES[boss.ty].n + ' no ar: atire'
+                  : 'Pousou: bata de perto'
+              : ehTita(boss)
+                ? TITAS[boss.ty].n +
+                  (boss.ks === 'tonto' || boss.ks === 'frio' ? ': ataque!' : boss.ks === 'cansa' ? ' cansou' : '')
+                : boss.ty === 'colosso'
+                  ? {
+                      tonto: 'Verme tonto: ataque!',
+                      suga: 'Redemoinho: jogue um barril',
+                      fundo: 'O Verme está embaixo',
+                    }[boss.ks] || 'Verme Colossal'
+                  : boss.ty === 'yeti'
+                    ? boss.ks === 'tonto'
+                      ? 'Yeti tonto: ataque!'
+                      : 'Yeti'
+                    : 'Chefe'
         : [
             run.bt != null && !run.b
               ? (run.modo === 'colapso' ? 'Colapso em ' : 'Chefe em ') +

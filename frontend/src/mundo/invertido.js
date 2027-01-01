@@ -1,8 +1,9 @@
 // ---------- mundo invertido ----------
-// As fases 1 a 8 são o mundo 1. Da 9 em diante, cada fase é o avesso de uma delas:
+// As fases 1 a 8 são o mundo 1. Da 9 à 16, cada fase é o avesso de uma delas (da 17 em diante, mundo/dragonico.js):
 // mesmas paisagens com as cores viradas, uma cidade pendurada no céu e outros inimigos, chefes e missões.
 const FASES_M = 8;
-const mundoDe = n => (n > FASES_M ? 2 : 1),
+const MUNDOS = 3;
+const mundoDe = n => Math.min(MUNDOS, Math.ceil(n / FASES_M)),
   baseDe = n => ((n - 1) % FASES_M) + 1;
 
 // enquanto TINT está ligado, tudo que é construído nasce com a cor invertida

@@ -18,8 +18,11 @@ function ondeAmigos() {
     if (net.aqui(p)) {
       if (p.n)
         v.push({ c: p.code, nome: p.name, cor, x: p.x ?? p.n.x, y: p.y ?? p.n.y, z: p.z ?? p.n.z, caiu: !!p.down });
-    } else if (mode === 'lobby' && S.max > FASES_M && p.loc === 'ilha' + (3 - S.mundo))
-      v.push({ c: p.code, nome: p.name, cor, x: 8, y: 1.6, z: 38, longe: 'no mundo ' + (3 - S.mundo) });
+    } else if (mode === 'lobby') {
+      const i = outrosMundos().findIndex(m => p.loc === 'ilha' + m);
+      if (i >= 0)
+        v.push({ c: p.code, nome: p.name, cor, x: PASSAGEM[i], y: 1.6, z: 38, longe: 'no mundo ' + outrosMundos()[i] });
+    }
   }
   return v;
 }

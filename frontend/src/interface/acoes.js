@@ -313,8 +313,11 @@ function act(a, d = {}) {
         toast('Progresso recuperado');
       }
       break;
-    case 'mundo':
-      if (S.mundo !== 2 && !S.viu) {
+    case 'mundo1':
+    case 'mundo2':
+    case 'mundo3':
+      if (+a[5] > mundoDe(S.max)) break;
+      if (a === 'mundo2' && !S.viu) {
         S.viu = 1;
         S.mundo = 2;
         ct('avesso', 1, 1);
@@ -322,10 +325,11 @@ function act(a, d = {}) {
         queda();
         break;
       }
-      S.mundo = S.mundo === 2 ? 1 : 2;
+      S.mundo = +a[5];
       store.save();
       lobby();
       clarao2();
+      if (S.mundo === 3) rugido(0.8);
       toast('Mundo ' + S.mundo);
       break;
     case 'pulacena':

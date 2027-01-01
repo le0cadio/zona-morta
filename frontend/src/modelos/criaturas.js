@@ -142,6 +142,19 @@ function buildWorm() {
 
 // quadrúpede genérico: cada cenário tem o seu
 const FERAS = {
+  dragonete: {
+    n: 'Dragonete',
+    c: '#4a9a8a',
+    c2: '#ffb04a',
+    w: 0.5,
+    l: 1.2,
+    h: 0.55,
+    cab: 0.44,
+    foc: 0.3,
+    rabo: 1.1,
+    olho: '#ffe04a',
+    asa: '#e0662a',
+  },
   lobo: { n: 'Lobo', c: '#8d99a6', c2: '#5f6b78', w: 0.42, l: 1.15, h: 0.62, cab: 0.4, foc: 0.34, rabo: 0.6 },
   cao: { n: 'Cão raivoso', c: '#6b4a36', c2: '#3a2a22', w: 0.4, l: 1.05, h: 0.6, cab: 0.4, foc: 0.3, rabo: 0.4 },
   pantera: {
@@ -405,6 +418,16 @@ function buildFera(k) {
     part(H, G.ball, glow('#7dffcf'), 0, hy + 0.95, hz - 0.45, 0.22, 0.22, 0.22);
     for (let i = 0; i < 5; i++) part(H, G.cone, '#ffffff', (i - 2) * 0.13, hy - 0.12, hz - 0.42, 0.09, 0.24, 0.09);
   }
+  if (f.asa)
+    for (const s of [-1, 1]) {
+      part(H, b, f.c, s * 0.62, y + 0.42, -0.1, 1, 0.08, 0.1, [0, 0, s * 0.55]);
+      for (let i = 0; i < 3; i++)
+        part(H, b, i % 2 ? f.c2 : f.asa, s * (0.32 + i * 0.28), y + 0.26 + i * 0.17, 0.2, 0.3, 0.04, 0.72 - i * 0.12, [
+          0,
+          0,
+          s * 0.55,
+        ]);
+    }
   const n = f.pe || (f.garra || f.ferrao ? 3 : 2);
   for (let i = 0; i < n; i++)
     for (const s of [-1, 1]) {

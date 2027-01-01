@@ -29,7 +29,7 @@ function lobby(pronto) {
   }
 }
 function phase(n, keep, o = {}) {
-  if (mundoDe(n) === 1 || S.max > FASES_M) S.mundo = mundoDe(n);
+  if (mundoDe(n) <= mundoDe(S.max)) S.mundo = mundoDe(n);
   P.leva = null;
   P.dz = P.dzT = P.dzq = 0;
   P.dores = [];
@@ -78,6 +78,7 @@ function phase(n, keep, o = {}) {
   eid = 0;
   setMap(
     seeded(seed, () => {
+      if (bm.d3) return genDragoes(n, bm);
       if (!inv) return bm.id === 'sub' ? genSub(n, bm) : genOutdoor(n, bm);
       const w = comTinta(() => (bm.id === 'sub' ? genSub(n, bm.raw) : genOutdoor(n, bm.raw)));
       if (bm.id !== 'sub') ceuInvertido(w, 110);
@@ -130,7 +131,8 @@ function phase(n, keep, o = {}) {
     if (inv) {
       const m = { deserto: 'lacraia', selva: 'aranha', neve: 'cervo' }[W.kind];
       if (m) makeMonta(m, 1);
-    } else if (W.kind === 'deserto') makeWorms(n > 4 ? 2 : 1);
+    } else if (bm.d3) makeMonta('dragonete', 1);
+    else if (W.kind === 'deserto') makeWorms(n > 4 ? 2 : 1);
     else if (W.kind === 'selva') makeMonta('pantera', 2);
     else if (W.kind === 'neve') makeMonta('urso', 1);
     // matilhas espalhadas longe do começo
@@ -176,7 +178,24 @@ function phase(n, keep, o = {}) {
   }
 }
 // correção fina de fases que as partidas de teste mostraram fora da curva
-const AJUSTE = { 2: 1.2, 3: 0.8, 5: 0.86, 8: 0.82, 10: 0.86, 14: 0.76, 15: 0.86, 16: 0.86 };
+const AJUSTE = {
+  2: 1.2,
+  3: 0.8,
+  5: 0.86,
+  8: 0.82,
+  10: 0.86,
+  14: 0.76,
+  15: 0.86,
+  16: 0.86,
+  17: 0.66,
+  18: 0.68,
+  19: 0.7,
+  20: 0.7,
+  21: 0.72,
+  22: 0.72,
+  23: 0.74,
+  24: 0.76,
+};
 const ETY = {
   // mundo 2
   zumbi: { hp: 88, sp: 4.1, r: 30, want: 1.2, k: '', rate: 1.2, dmg: 19, sv: 9 },
@@ -244,7 +263,10 @@ function spawn(ty, x, z, n, bm) {
               ? 1.2
               : 1,
     mini = evento('mini') && !isBoss({ ty }) && !BICHO.has(ty) ? 0.62 : 1;
-  const fk = ty === 'cachorro' ? 'cachorro' : (bm.inv ? FERA2_DE : FERA_DE)[bm.id] || 'lobo',
+  const fk =
+      ty === 'cachorro'
+        ? 'cachorro'
+        : (bm.d3 ? { [bm.id]: 'dragonete' } : bm.inv ? FERA2_DE : FERA_DE)[bm.id] || 'lobo',
     fd = BICHO.has(ty) ? FERAS[fk] : null,
     mor = MORTOS.has(ty);
   const sp =
@@ -395,4 +417,5 @@ function buildReflexo() {
   g.userData.eco = 0;
   return g;
 }
-const nomeFase = n => (n > FASES_M ? 'Mundo 2, fase ' + baseDe(n) + (n > 2 * FASES_M ? '+' : '') : 'Fase ' + n);
+const nomeFase = n =>
+  n > FASES_M ? 'Mundo ' + mundoDe(n) + ', fase ' + baseDe(n) + (n > MUNDOS * FASES_M ? '+' : '') : 'Fase ' + n;

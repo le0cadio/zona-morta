@@ -60,7 +60,10 @@ function findUse() {
           });
       }
     if (extract && Math.hypot(extract.x - P.x, extract.z - P.z) < 2.3)
-      c(0, { t: run.coop ? 'Extrair com o grupo' : 'Extrair', f: () => win() });
+      c(0, {
+        t: ehPortal3(run.n) ? 'Ir para o mundo 3' : run.coop ? 'Extrair com o grupo' : 'Extrair',
+        f: () => win(),
+      });
     (W.objs || []).forEach(
       (o, j) =>
         o.e <= etapa() &&

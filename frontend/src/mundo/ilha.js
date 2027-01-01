@@ -23,8 +23,19 @@ function portal(W, x, z, col, txt, sub, ry = 0) {
   return g;
 }
 
-// a mesma ilha nos dois mundos; no segundo, com as cores viradas e a cidade no céu
+// passagens da ilha: uma para cada outro mundo que você já abriu
+const PASSAGEM = [8, -8],
+  MUNDO_N = ['', 'O lado de cima', 'O Avesso', 'Dragões'],
+  MUNDO_C = ['', '#48d6ea', '#ff4fd8', '#ffb02e'],
+  outrosMundos = () => [1, 2, 3].filter(m => m <= mundoDe(S.max) && m !== S.mundo);
+// a mesma ilha nos três mundos; no segundo, com as cores viradas e a cidade no céu
 function genLobby() {
+  if (S.mundo === 3) {
+    const w = genIlha();
+    bandoNoCeu(w, 4, 92);
+    w.d3 = 1;
+    return w;
+  }
   if (S.mundo !== 2) return genIlha();
   const w = comTinta(genIlha);
   ceuInvertido(w, 105);
@@ -106,14 +117,16 @@ function genIlha() {
       m = (l + s) / 2;
     B.box((x / l) * m, -0.05, (z / l) * m, 3.4, 0.1, l - s, '#e3cb92', Math.atan2(x, z));
   };
-  const m2 = S.mundo === 2;
-  BIOMES.forEach((b, i) => {
-    const a = -1.08 + (i * 2.16) / (BIOMES.length - 1),
+  const m2 = S.mundo === 2,
+    base = (S.mundo - 1) * FASES_M,
+    L = S.mundo === 3 ? TERRAS.map((_, i) => terraDe(i + 1)) : BIOMES;
+  L.forEach((b, i) => {
+    const a = -1.08 + (i * 2.16) / (L.length - 1),
       x = Math.sin(a) * 39,
       z = -Math.cos(a) * 39;
     let n = 0;
-    for (let p = m2 ? FASES_M + 1 : 1; p <= Math.min(S.max, m2 ? 9999 : FASES_M); p++)
-      if ((baseDe(p) - 1) % BIOMES.length === i) n = p;
+    for (let p = base + 1; p <= Math.min(S.max, S.mundo === MUNDOS ? 9999 : base + FASES_M); p++)
+      if ((baseDe(p) - 1) % L.length === i) n = p;
     const nb = m2 ? inverte(b) : b;
     path(x, z);
     portal(
@@ -122,7 +135,7 @@ function genIlha() {
       z,
       n ? nb.c : '#8b979a',
       nb.n,
-      n ? 'Fase ' + (n > 2 * FASES_M ? n - FASES_M : m2 ? baseDe(n) : n) : 'Bloqueado',
+      n ? 'Fase ' + baseDe(n) + (n > MUNDOS * FASES_M ? '+' : '') : 'Bloqueado',
       -a,
     );
     B.add(G.cyl, x, 0.04, z, 7, 0.1, 7, '#d9ceb4');
@@ -209,10 +222,10 @@ function genIlha() {
   ])
     house(W, x, z, bm, { chest: false, deco: 1, door: d });
   // passagem entre os mundos, aberta depois da queda
-  if (S.max > FASES_M) {
-    portal(W, 8, 38, '#ff4fd8', m2 ? 'Mundo 1' : 'Mundo 2', m2 ? 'O lado de cima' : 'O Avesso');
-    W.uses.push({ x: 8, z: 37.2, r: 3, t: m2 ? 'Voltar ao mundo 1' : 'Ir para o mundo 2', go: 'mundo' });
-  }
+  outrosMundos().forEach((m, i) => {
+    portal(W, PASSAGEM[i], 38, MUNDO_C[m], 'Mundo ' + m, MUNDO_N[m]);
+    W.uses.push({ x: PASSAGEM[i], z: 37.2, r: 3, t: 'Ir para o mundo ' + m, go: 'mundo' + m });
+  });
   // píer, barcos, postes, bancos
   for (let i = 0; i < 17; i++) B.box(0, -0.16, RZ - 2 + i * 1.05, 3.4, 0.18, 0.95, i % 2 ? '#a87442' : '#96653a');
   for (let i = 0; i < 5; i++)

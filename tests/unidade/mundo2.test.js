@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { abre } = require('./jogo.js');
 const { roda } = abre();
 
-test('fases 1 a 8 são o mundo 1; da 9 em diante, o mundo 2', () => {
+test('fases 1 a 8 são o mundo 1; da 9 à 16, o mundo 2; depois, o 3', () => {
   const r = roda(() => {
     const q = [1, 8, 9, 16, 17].map(n => [mundoDe(n), baseDe(n), !!biomeOf(n).inv]);
     return q;
@@ -13,7 +13,7 @@ test('fases 1 a 8 são o mundo 1; da 9 em diante, o mundo 2', () => {
     [1, 8, false],
     [2, 1, true],
     [2, 8, true],
-    [2, 1, true],
+    [3, 1, false],
   ]);
 });
 
@@ -174,7 +174,7 @@ test('pular a cena chega no mesmo lugar', () => {
     S.viu = 0;
     S.mundo = 1;
     lobby();
-    act('mundo');
+    act('mundo2');
     const a = mode;
     passa(3);
     act('pulacena');

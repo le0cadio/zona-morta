@@ -1567,6 +1567,22 @@ const net = (() => {
       case 'mk':
         if (marcas.length < 8) marca(pos(d.x), pos(d.z), num(d.d, 1, 8));
         return;
+      case 'drg': {
+        const el = ELEMS.includes(d.el) ? d.el : 'fogo';
+        if (sopros.length < 40)
+          soltaSopro({
+            k: num(d.k, 0, 2) | 0,
+            el,
+            x: pos(d.x),
+            y: num(d.y, 0, 30),
+            z: pos(d.z),
+            a: pos(d.a),
+            b: pos(d.b),
+            d: num(d.d, 0, 400),
+            src: culpaDe(d.src),
+          });
+        return;
+      }
       case 'ip':
         impacto(pos(d.x), pos(d.z));
         return;
@@ -1660,6 +1676,12 @@ const net = (() => {
     'tiro',
     'frio',
     'trava',
+    'ronda',
+    'mergulha',
+    'rasante',
+    'pousa',
+    'decola',
+    'bafo',
   ];
   const vec = a =>
     Array.isArray(a) && a.length === 3 && a.every(v => Number.isFinite(v) && Math.abs(v) < 1e3) ? a : null;

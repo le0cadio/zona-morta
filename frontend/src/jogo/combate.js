@@ -83,7 +83,12 @@ function hurtE(e, d, head, boomed) {
   }
   if (ehTita(e)) {
     if (e.oculto) return;
-    d = danoTita(e, d, head);
+    if (ehDragao(e)) {
+      // montado, a mordida do bicho vale como golpe de perto
+      const perto = byM || (P.ride != null && !expl && !noAr(e) && isM(gun().w.k));
+      d = danoDragao(e, d, head, perto);
+      if (!d) return dragaoBloqueia(e, perto);
+    } else d = danoTita(e, d, head);
   }
   if (e.ty === 'yeti') d *= e.ks === 'tonto' ? 2 : e.ks === 'rola' ? 0.25 : 0.7;
   if (d < 5000) num(e, d, head);
@@ -199,12 +204,19 @@ function killE(e, head, mine, m) {
   // o último chefe do mundo 1 não abre portal: abre o chão
   if (run.n === FASES_M && (!S.viu || run.coop)) return fimMundo1();
   openExit();
-  tip('Entre no portal de extração quando quiser. Ainda há baús para abrir.');
+  tip(
+    ehPortal3(run.n)
+      ? 'Um portal para o mundo dos dragões se abriu. Entre quando quiser.'
+      : 'Entre no portal de extração quando quiser. Ainda há baús para abrir.',
+  );
 }
 function openExit() {
   const c = W.kind === 'sub' ? [W.boss[0], -W.hz + 9] : W.boss;
   extract = { x: c[0], z: c[1] };
-  portal(W, c[0], c[1], '#ff6a3d', 'Extração');
+  if (run && !run.arena && ehPortal3(run.n)) {
+    portal(W, c[0], c[1], '#ffb02e', 'Mundo 3', 'A terra dos dragões');
+    rugido(0.7);
+  } else portal(W, c[0], c[1], '#ff6a3d', 'Extração');
 }
 // O jogo mede como você está indo (0 a 1) e ajusta pontaria, reação e dano dos inimigos
 const ajusta = v => {

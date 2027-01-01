@@ -18,9 +18,9 @@
     "navegador": []
   },
   "chefes": {
-    "cuida": "todos os chefes dos dois mundos e as cenas deles",
-    "arquivos": ["jogo/chefes.js", "jogo/titas.js", "jogo/colosso.js", "jogo/yeti.js", "jogo/cutscene.js"],
-    "unidade": ["chefes", "mundo2", "domingo"],
+    "cuida": "todos os chefes dos três mundos e as cenas deles",
+    "arquivos": ["jogo/chefes.js", "jogo/titas.js", "jogo/dragoes.js", "jogo/colosso.js", "jogo/yeti.js", "jogo/cutscene.js"],
+    "unidade": ["dragoes", "chefes", "mundo2", "domingo"],
     "navegador": ["chefes.py"]
   },
   "fases": {
@@ -39,7 +39,7 @@
       "jogo/vantagens.js",
       "jogo/festa.js"
     ],
-    "unidade": ["mundo", "missoes", "mapa", "vantagens", "festa"],
+    "unidade": ["dragoes", "mundo", "missoes", "mapa", "vantagens", "festa"],
     "navegador": ["mapas.py"]
   },
   "aparencia": {

@@ -87,7 +87,7 @@ test('seta: amigo na ilha do outro mundo aparece no portal', () => {
     amigos.clear();
     poe('A', 5, 5, { loc: 'ilha2' });
     const a = ondeAmigos()[0];
-    const u = W.uses.find(u => u.go === 'mundo');
+    const u = W.uses.find(u => u.go.startsWith('mundo'));
     return [a.longe, Math.hypot(a.x - u.x, a.z - u.z) < 2];
   });
   assert.deepEqual(r, ['no mundo 2', true]);

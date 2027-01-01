@@ -33,7 +33,7 @@ return{m,passo(dt){m.t+=dt;for(const k of['KeyW','KeyA','KeyS','KeyD','ShiftLeft
  if(ui==='bau'){act('pegatudo');return}if(ui)return;
  if(P.hp<(ESTILO==='cauteloso'?75:45)&&S.pots>0){usePot();m.usos.pocao=(m.usos.pocao||0)+1}
  // melhor arma com bala
- if(m.t%1<dt){const g=P.guns.map((q,i)=>[isM(q.w.k)?(ESTILO==='faca'?99:-1):(q.am+q.res>0?wDmg(q.w)*(WEAP[q.w.k].pel||1)/WEAP[q.w.k].rate:-2),i]).sort((a,b)=>b[0]-a[0])[0];if(g[1]!==P.gi)swap(g[1]);for(const w of run.items)if(!P.guns.some(q=>q.w.id===w.id)&&P.guns.length<4)useW(w.id)}
+ if(m.t%(boss?.3:1)<dt){const g=P.guns.map((q,i)=>[isM(q.w.k)?(ESTILO==='faca'||(boss&&ehDragao(boss)&&!noAr(boss))?99:-1):(q.am+q.res>0?wDmg(q.w)*(WEAP[q.w.k].pel||1)/WEAP[q.w.k].rate:-2),i]).sort((a,b)=>b[0]-a[0])[0];if(g[1]!==P.gi)swap(g[1]);for(const w of run.items)if(!P.guns.some(q=>q.w.id===w.id)&&P.guns.length<4)useW(w.id)}
  // inimigo visível mais perto
  let e=null,b=1e9;for(const o of E){if(o.dead||o.oculto)continue;const d=d2(o.x,o.z);if(d>42||d>b)continue;const y=o.y+(o.ty==='colosso'?0:1.2*o.s)-eye(),l=Math.hypot(o.x-P.x,y,o.z-P.z)||1;if(ray(W,P.x,eye(),P.z,(o.x-P.x)/l,y/l,(o.z-P.z)/l,l-.5).hit)continue;b=d;e=o}
  if(boss?.ty==='golem'&&boss.ks!=='frio'){const h=W.breaks.find(q=>q.kind==='hidrante'&&!q.dead&&Math.hypot(q.x-boss.x,q.z-boss.z)<6&&d2(q.x,q.z)>3);if(h){e={x:h.x,z:h.z,y:0,s:.45,ty:'hidrante'};b=d2(h.x,h.z)}}
@@ -65,6 +65,7 @@ return{m,passo(dt){m.t+=dt;for(const k of['KeyW','KeyA','KeyS','KeyD','ShiftLeft
  for(const w of W.worms||[])if(w.m==='aviso'&&d2(w.x,w.z)<4){const k=d2(w.x,w.z)||1;mx=(P.x-w.x)/k+.1;mz=(P.z-w.z)/k;run_=true}
  for(const q of pedras)if(!q.teto&&d2(q.x,q.z)<2.8){const k=d2(q.x,q.z)||1;mx=(P.x-q.x)/k+.1;mz=(P.z-q.z)/k;run_=true}
  for(const q of[...marcas,...acidos])if(d2(q.x,q.z)<q.r+.8){const k=d2(q.x,q.z)||1;mx=(P.x-q.x)/k+.1;mz=(P.z-q.z)/k;run_=true}
+ for(const s of sopros)if(s.k===0||s.k===2){const q={x:s.k?s.x:s.a,z:s.k?s.z:s.b};if(d2(q.x,q.z)<3){const k=d2(q.x,q.z)||1;mx=(P.x-q.x)/k+.1;mz=(P.z-q.z)/k;run_=true}}else if(s.k===1&&d2(s.x,s.z)<10){const k=d2(s.x,s.z)||1;mx=(P.z-s.z)/k;mz=-(P.x-s.x)/k;run_=true}
  for(const q of aneis){const l=Math.hypot(P.x-q.x,P.z-q.z)-q.r;if(l>0&&l<2.2&&P.gr)K.Space=true}
  const l=Math.hypot(mx,mz);if(l>.05){const c=Math.cos(P.yaw),s=Math.sin(P.yaw);J.x=clamp((mx*c-mz*s)/l,-1,1);J.y=clamp((mx*s+mz*c)/l,-1,1)}else J.x=J.y=0;J.run=run_&&l>.1;
  if(use&&!/baú trancado|Largar o|Arrombar|passagem|duto|Descer|Montar|Soltar/i.test(use.t)&&!(use.t==='Extrair'&&false)){const u=use.t;if(ultE!==u||m.t%1<dt){ultE=u;m.usos[u]=(m.usos[u]||0)+1;use.f()}}

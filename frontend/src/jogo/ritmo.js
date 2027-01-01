@@ -1,14 +1,22 @@
 // ---------- ritmo da fase ----------
 // normal: cumpra tudo e o chefe vem. tempo: ele vem na hora marcada. furtivo: noite, sem alarme. caçada: a Máquina persegue
 const modoDe = n =>
-  mundoDe(n) === 2
-    ? MODOS2[baseDe(n) - 1]
-    : ['furtivo', 'normal', 'tempo', 'normal', 'furtivo', 'tempo', 'cacada', 'normal'][n % 8];
+  mundoDe(n) === 3
+    ? MODOS3[baseDe(n) - 1]
+    : mundoDe(n) === 2
+      ? MODOS2[baseDe(n) - 1]
+      : ['furtivo', 'normal', 'tempo', 'normal', 'furtivo', 'tempo', 'cacada', 'normal'][n % 8];
 const CHEFES = new Set(['chefe', 'cavaleiro', 'maquina', 'yeti', 'colosso']);
 const isBoss = e => !!e && (CHEFES.has(e.ty) || ehTita(e));
 const CHEFE_DE = { selva: 'cavaleiro', neve: 'yeti', deserto: 'colosso', vulcao: 'golem' };
 const bossTipo = () =>
-  W.inv ? BOSS2[baseDe(run.n) - 1] : run.modo === 'cacada' ? 'maquina' : CHEFE_DE[W.kind] || 'chefe';
+  W.d3
+    ? BOSS3[baseDe(run.n) - 1]
+    : W.inv
+      ? BOSS2[baseDe(run.n) - 1]
+      : run.modo === 'cacada'
+        ? 'maquina'
+        : CHEFE_DE[W.kind] || 'chefe';
 function checkBoss(force) {
   if (!run || run.arena || run.b || mode !== 'play' || net.guest()) return;
   if (!force && (run.got < run.need || !objsDone())) return;
@@ -20,7 +28,8 @@ function bossIn(e) {
   boss = e;
   e.st = 'alert';
   e.alT = 999;
-  if (ehTita(e)) entraTita(e);
+  if (ehDragao(e)) entraDragao(e);
+  else if (ehTita(e)) entraTita(e);
   else if (e.ty === 'cavaleiro') {
     toast('Cavaleiro de Fogo');
     tip('A armadura bloqueia tudo. Atraia a investida dele para uma casa, 3 vezes.');
@@ -381,6 +390,7 @@ function winPanel() {
 function win(remote) {
   if (mode !== 'play') return;
   if (!remote) net.cast({ t: 'w' });
+  if (ehPortal3(run.n)) return passaPortal();
   vence();
   mode = 'end';
   winPanel();

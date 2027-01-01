@@ -46,7 +46,7 @@ test('entrar em outra fase durante a cena encerra a cena', () => {
     S.max = 9;
     S.viu = 0;
     lobby();
-    act('mundo');
+    act('mundo2');
     passa(6);
     phase(9, false, { seed: 4 });
     passa(0.5);
