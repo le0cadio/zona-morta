@@ -413,7 +413,7 @@ def duelo_com_banimento_do_inicio_ao_fim(br):
     armas = a.ev("P.guns.map(g=>g.w.k).join()")
     assert armas == b.ev("P.guns.map(g=>g.w.k).join()")
     assert not set(armas.split(",")) & {"uzi", "akm", "missil", "p90", "qbz"}, armas
-    TIRO = "(()=>{const e=E.find(e=>e.ty==='rival'&&!e.dead);if(e)hurtE(e,50)})()"
+    TIRO = "(()=>{const e=E.find(e=>e.ty==='rival'&&!e.dead);if(e){byM=true;hurtE(e,50);byM=false}})()"
     b.ev(TIRO)
     time.sleep(0.5)
     assert a.ev("P.hp") == 100, "tiro valeu antes da hora"
@@ -421,6 +421,7 @@ def duelo_com_banimento_do_inicio_ao_fim(br):
         ate(x, "run.du.f==='luta'", 10)
     # o convidado acerta o dono e o dono acerta o convidado
     dono, conv = (a, b) if a.ev("net.isHost()") else (b, a)
+    # golpe: o dano não depende da arma sorteada
     conv.ev(TIRO)
     ate(dono, "P.hp<80&&P.hp>70")
     dono.ev("for(let i=0;i<2;i++)hurtE(E.find(e=>e.ty==='rival'),1e5)")
