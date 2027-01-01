@@ -32,6 +32,7 @@ function loadCode(t) {
   ];
   f.mundo = [2, 3].includes(d.mundo) && d.mundo <= mundoDe(f.max) ? d.mundo : 1;
   f.viu = d.viu ? 1 : 0;
+  f.volta = d.volta ? 1 : 0;
   f.ch2 = (Array.isArray(d.ch2) ? d.ch2 : []).filter(k => BOSS2.includes(k));
   // o código de amigo e os amigos vão junto: é a mesma conta em outro aparelho
   if (/^[A-HJ-NP-Z2-9]{6}$/.test(d.code)) f.code = d.code;

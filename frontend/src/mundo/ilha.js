@@ -23,11 +23,29 @@ function portal(W, x, z, col, txt, sub, ry = 0) {
   return g;
 }
 
-// passagens da ilha: uma para cada outro mundo que você já abriu
-const PASSAGEM = [8, -8],
+// um portal só na ilha: nele se escolhe o mundo
+const PORTAL_M = [9, 38],
   MUNDO_N = ['', 'O lado de cima', 'O Avesso', 'Dragões'],
   MUNDO_C = ['', '#48d6ea', '#ff4fd8', '#ffb02e'],
-  outrosMundos = () => [1, 2, 3].filter(m => m <= mundoDe(S.max) && m !== S.mundo);
+  abriuMundo = m => m <= mundoDe(S.max);
+function portalMundos() {
+  const d = m => {
+    const feitas = clamp(S.max - 1 - (m - 1) * FASES_M, 0, FASES_M);
+    if (!abriuMundo(m)) return 'Vença as 8 fases do mundo ' + (m - 1);
+    return feitas >= FASES_M ? 'Completo' : feitas + ' de ' + FASES_M + ' fases vencidas';
+  };
+  panel(
+    'Para qual mundo?',
+    `<div class="mundos">${[1, 2, 3]
+      .map(
+        m =>
+          `<button data-a="mundo${m}" style="--c:${MUNDO_C[m]}"${abriuMundo(m) && m !== S.mundo ? '' : ' disabled'} class="${abriuMundo(m) ? '' : 'preso'}"><i></i><b>Mundo ${m}</b><span>${MUNDO_N[m]}</span><small>${m === S.mundo ? 'Você está aqui' : d(m)}</small></button>`,
+      )
+      .join('')}</div><div class="acts"><button data-a="fechar">Ficar aqui</button></div>`,
+    true,
+    'mundos',
+  );
+}
 // a mesma ilha nos três mundos; no segundo, com as cores viradas e a cidade no céu
 function genLobby() {
   if (S.mundo === 3) {
@@ -221,11 +239,21 @@ function genIlha() {
     [14, 52, 2],
   ])
     house(W, x, z, bm, { chest: false, deco: 1, door: d });
-  // passagem entre os mundos, aberta depois da queda
-  outrosMundos().forEach((m, i) => {
-    portal(W, PASSAGEM[i], 38, MUNDO_C[m], 'Mundo ' + m, MUNDO_N[m]);
-    W.uses.push({ x: PASSAGEM[i], z: 37.2, r: 3, t: 'Ir para o mundo ' + m, go: 'mundo' + m });
-  });
+  // portal dos mundos: um cristal para cada um, apagado enquanto está fechado
+  {
+    const [x, z] = PORTAL_M,
+      g = portal(W, x, z, MUNDO_C[S.mundo], 'Portal dos mundos', 'Mundo ' + S.mundo + ': ' + MUNDO_N[S.mundo]);
+    B.add(G.cyl, x, 0.05, z, 8, 0.12, 8, '#d9ceb4');
+    [1, 2, 3].forEach(m => {
+      const c = part(g, G.rock, abriuMundo(m) ? glow(MUNDO_C[m]) : '#5a6b6e', 0, 0, 0, 0.5, 0.8, 0.5);
+      W.tick.push(t => {
+        const a = t * 0.5 + m * 2.094;
+        c.position.set(Math.cos(a) * 3.3, 2.2 + Math.sin(t * 1.4 + m) * 0.3, Math.sin(a) * 3.3);
+        c.rotation.y = t;
+      });
+    });
+    W.uses.push({ x, z: z - 0.8, r: 3.2, t: 'Escolher o mundo', go: 'mundos' });
+  }
   // píer, barcos, postes, bancos
   for (let i = 0; i < 17; i++) B.box(0, -0.16, RZ - 2 + i * 1.05, 3.4, 0.18, 0.95, i % 2 ? '#a87442' : '#96653a');
   for (let i = 0; i < 5; i++)

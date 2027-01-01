@@ -52,7 +52,7 @@
   "conta": {
     "cuida": "save, voltar para a fase, loja, inventário, melhorias, conquistas e conta de dono",
     "arquivos": ["nucleo/", "jogo/retomada.js", "interface/conquistas.js", "interface/acoes.js", "interface/inicio.js", "interface/desligar.js"],
-    "unidade": ["nucleo", "dono", "retomada", "pausa"],
+    "unidade": ["historia", "nucleo", "dono", "retomada", "pausa"],
     "navegador": ["save.py"]
   },
   "online": {

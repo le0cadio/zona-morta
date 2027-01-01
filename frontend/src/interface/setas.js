@@ -19,9 +19,8 @@ function ondeAmigos() {
       if (p.n)
         v.push({ c: p.code, nome: p.name, cor, x: p.x ?? p.n.x, y: p.y ?? p.n.y, z: p.z ?? p.n.z, caiu: !!p.down });
     } else if (mode === 'lobby') {
-      const i = outrosMundos().findIndex(m => p.loc === 'ilha' + m);
-      if (i >= 0)
-        v.push({ c: p.code, nome: p.name, cor, x: PASSAGEM[i], y: 1.6, z: 38, longe: 'no mundo ' + outrosMundos()[i] });
+      const m = [1, 2, 3].find(m => m !== S.mundo && p.loc === 'ilha' + m);
+      if (m) v.push({ c: p.code, nome: p.name, cor, x: PORTAL_M[0], y: 1.6, z: PORTAL_M[1], longe: 'no mundo ' + m });
     }
   }
   return v;

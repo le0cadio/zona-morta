@@ -317,10 +317,14 @@ function act(a, d = {}) {
         toast('Progresso recuperado');
       }
       break;
+    case 'mundos':
+      portalMundos();
+      break;
     case 'mundo1':
     case 'mundo2':
     case 'mundo3':
-      if (+a[5] > mundoDe(S.max)) break;
+      if (!abriuMundo(+a[5]) || mode !== 'lobby') break;
+      closeP();
       if (a === 'mundo2' && !S.viu) {
         S.viu = 1;
         S.mundo = 2;

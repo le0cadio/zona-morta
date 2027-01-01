@@ -1771,3 +1771,40 @@ body.pergunta #wrap {
   font-style: normal;
   color: #ffb3a6;
 }
+/* portal dos mundos */
+#panel.mundos {
+  width: min(640px, 94vw);
+  max-width: none;
+}
+.mundos .mundos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.mundos .mundos button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 6px;
+  min-height: 150px;
+  opacity: 1;
+}
+.mundos .mundos i {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 12%, var(--c) 45%, transparent 72%);
+}
+.mundos .mundos b {
+  font-size: 19px;
+}
+.mundos .mundos span,
+.mundos .mundos small {
+  font-size: 14px;
+  color: #cfe2e5;
+}
+.mundos .mundos .preso i {
+  background: #47585b;
+}

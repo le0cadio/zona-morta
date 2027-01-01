@@ -36,6 +36,7 @@ const fresh = () => ({
   pedidos: {}, // amizades que pedi e ainda não foram respondidas
   gfx: 0,
   max: 1,
+  volta: 0, // já voltou ao ponto da história marcado em VOLTA
   rec: 0,
   hab: 0.35,
   cam: 1,
@@ -68,6 +69,24 @@ function migrate(d) {
   }
   return norm(conserta(d));
 }
+// Contas que precisam refazer a história a partir de uma fase, uma vez só: antes do mundo 3 existir, as fases depois da 16
+// eram repetição e deixavam o mundo novo aberto. A chave é o resumo do código da conta, não o código.
+const VOLTA = { 1375187551: 13 };
+const resumoConta = t => {
+  let h = 2166136261;
+  for (const c of 'zm:' + t) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  return h;
+};
+function voltaHistoria(d) {
+  const n = VOLTA[resumoConta(d.code)];
+  if (!n || d.volta) return;
+  d.volta = 1;
+  if (d.max <= n) return;
+  d.max = n;
+  d.mundo = mundoDe(n);
+  // partida guardada mais adiante não serve de atalho
+  if (d.sess?.f?.r?.n > n) d.sess.f = null;
+}
 // Campo danificado volta ao valor inicial; o resto do progresso fica.
 function conserta(d) {
   const b = fresh(),
@@ -86,6 +105,7 @@ function conserta(d) {
   d.silver = Math.max(0, d.silver);
   d.gold = Math.max(0, d.gold);
   d.max = Math.max(1, Math.floor(d.max));
+  voltaHistoria(d);
   if (!(d.mundo > 1 && d.mundo <= mundoDe(d.max))) d.mundo = 1;
   d.mundo |= 0;
   d.inv = d.inv.filter(w => o(w) && WEAP[w.k]);

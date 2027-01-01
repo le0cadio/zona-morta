@@ -961,6 +961,12 @@ const net = (() => {
   function open(n, keep, by) {
     if (vote) return;
     n = num(n, 0, 9999) | 0;
+    // no mundo 3 ninguém entra de carona: cada um chega pelo portal, vencendo o mundo 2
+    const falta = preso3(n);
+    if (falta) {
+      const t = falta + ' ainda não chegou ao mundo 3. Falta vencer a fase 8 do mundo 2.';
+      return by === me() ? tip(t) : raw(links.get(by), { t: 'nm', n: falta });
+    }
     const name = by === me() ? S.name : others.get(by)?.name;
     vote = { id: random(6), n, by: name, keep: !!keep, yes: new Set([by]), until: Date.now() + 25000 };
     for (const c of others.keys()) raw(links.get(c), { t: 'vote', id: vote.id, n, by: name, mine: c === by ? 1 : 0 });
@@ -972,6 +978,12 @@ const net = (() => {
       });
     tally();
   }
+  const preso3 = n =>
+    n === DUELO || mundoDe(n) < 3
+      ? ''
+      : !abriuMundo(3)
+        ? S.name
+        : [...others.values()].find(p => p.mu && p.mu < 3 && !p.longe && !p.queda)?.name || '';
   let meuVoto = {};
   const askVote = (name, n, f) => {
     hideAsk('voto'); // quem voltou de uma queda recebe a pergunta de novo: fica só a última
@@ -1042,6 +1054,8 @@ const net = (() => {
     };
   }
   function enter(w) {
+    if (!w.a && mundoDe(num(w.n, 1, 9999)) === 3 && !abriuMundo(3))
+      return tip('O grupo está no mundo 3. Vença a fase 8 do mundo 2 para chegar lá.');
     begin({ n: w.a === 2 ? DUELO : w.a ? 0 : w.n, s: w.s, p: w.p, k: 0 });
     aplica(w);
   }
@@ -1265,6 +1279,9 @@ const net = (() => {
               fala(from, { t: 'v', ...meuVoto });
             });
           return;
+        case 'nm':
+          tip(cleanName(d.n) + ' ainda não chegou ao mundo 3. Falta vencer a fase 8 do mundo 2.');
+          return;
         case 'novo':
           vote = null;
           hideAsk('voto');
@@ -1366,6 +1383,7 @@ const net = (() => {
       p.air = !!d.a;
       p.aj = !!d.j;
       p.rl = num(d.f, 0, 1);
+      p.mu = num(d.m, 1, MUNDOS) | 0;
       return;
     }
     if (d.t === 'pz') {
@@ -1759,6 +1777,7 @@ const net = (() => {
         s: P.swing > 0.8 ? 1 : 0,
         a: P.gr ? 0 : 1,
         j: P.rev ? 1 : 0,
+        m: mundoDe(S.max),
         f: P.rel > 0 ? R2(1 - P.rel / P.relM) : 0,
       });
     }

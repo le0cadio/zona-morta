@@ -162,11 +162,11 @@ test('vencer a fase 16 abre o portal, guarda o saque e chega à ilha do mundo 3'
       S.max,
       S.silver >= antes + 120,
       !!W.d3,
-      outrosMundos(),
+      [1, 2, 3].filter(abriuMundo),
       W.uses.filter(u => u.go === 'fase').length,
     ];
   });
-  assert.deepEqual(r, ['lobby', 3, 17, true, true, [1, 2], 1]);
+  assert.deepEqual(r, ['lobby', 3, 17, true, true, [1, 2, 3], 1]);
 });
 
 test('quem veio de carona não pula de mundo', () => {

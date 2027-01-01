@@ -393,6 +393,26 @@ def dono_recarrega_e_ninguem_fica_preso(br):
 
 
 @caso
+def ninguem_entra_no_mundo_3_de_carona(br):
+    a, b = dupla(br, 0)
+    dono, conv = (a, b) if a.ev("net.isHost()") else (b, a)
+    visto = lambda n: ate(dono, f"[...net.all().values()][0].mu==={n}", 15)
+    dono.ev("S.max=17;S.viu=1"), conv.ev("S.max=13;S.viu=1"), visto(2)
+    dono.ev("net.propose(17)")
+    time.sleep(1)
+    assert not conv.ev("!!askF") and dono.ev("mode") == "lobby"
+    dono.ev("S.max=13"), conv.ev("S.max=17"), visto(3)
+    conv.ev("net.propose(17)")
+    time.sleep(1)
+    assert not dono.ev("!!askF") and conv.ev("mode") == "lobby"
+    dono.ev("S.max=17;net.propose(17)")
+    ate(conv, "askF")
+    conv.ev("act('asksim')")
+    for x in (a, b):
+        ate(x, "mode==='play'&&run.n===17", 30)
+
+
+@caso
 def levantar_amigo_em_3_segundos_com_inimigo_perto(br):
     a, b = dupla(br)
     for quem, cai in ((a, b), (b, a)):
