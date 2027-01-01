@@ -393,6 +393,34 @@ def dono_recarrega_e_ninguem_fica_preso(br):
 
 
 @caso
+def convidado_voa_de_dragonete(br):
+    a, b = dupla(br, 0)
+    a.ev("S.max=17;S.viu=1"), b.ev("S.max=17;S.viu=1")
+    dono, conv = (a, b) if a.ev("net.isHost()") else (b, a)
+    ate(dono, "[...net.all().values()][0].mu===3", 15)
+    dono.ev("net.propose(17)")
+    ate(conv, "askF")
+    conv.ev("act('asksim')")
+    for x in (a, b):
+        ate(x, "mode==='play'&&run.n===17", 30)
+        x.ev("P.inv=1e9")
+    dono.ev("E.forEach(e=>e.dead||(e.gone=true));W.worms[0].stun=60")
+    ate(conv, "W.worms[0].stun>0")
+    conv.ev("P.x=W.worms[0].x;P.z=W.worms[0].z;rideOn(0);domou()")
+    ate(dono, "W.worms[0].ride===[...net.all().keys()][0]&&!W.worms[0].rod")
+    conv.ev("K.Space=true")
+    for x in (a, b):
+        ate(x, "W.worms[0].y>7", 20)
+    assert conv.ev("P.y>5&&P.ride===0")
+    ate(dono, "[...net.all().values()][0].y>5")
+    conv.ev("K.Space=false;K.KeyC=true")
+    for x in (a, b):
+        ate(x, "W.worms[0].y<1.5", 20)
+    conv.ev("K.KeyC=false;rideOff()")
+    ate(dono, "!W.worms[0].ride")
+
+
+@caso
 def ninguem_entra_no_mundo_3_de_carona(br):
     a, b = dupla(br, 0)
     dono, conv = (a, b) if a.ev("net.isHost()") else (b, a)

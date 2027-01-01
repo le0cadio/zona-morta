@@ -189,9 +189,10 @@ function updP(dt) {
     else {
       const m = Math.min(1, l);
       W1.go = l > 0.15 ? [Math.atan2(-(mx * c + mz * s), -(-mx * s + mz * c)), m] : null;
+      W1.desce = voador(W1) && (K.KeyC || inp.crT) ? 1 : 0;
       if (net.guest() && time > (P.stT || 0)) {
         P.stT = time + 0.08;
-        net.host({ t: 'ws', i: P.ride, g: W1.go && W1.go.map(R2) });
+        net.host({ t: 'ws', i: P.ride, g: W1.go && W1.go.map(R2), d: W1.desce });
       }
     }
     P.x += (W1.x - P.x) * Math.min(1, dt * 14);
@@ -199,7 +200,18 @@ function updP(dt) {
     P.y = W1.tipo ? W1.y + MONTA[W1.tipo].a + W1.g.userData.H.position.y : W1.y + 1.15;
     P.vx = P.vz = P.vy = 0;
     P.gr = true;
-    if (K.Space || inp.jump) {
+    if (voador(W1)) {
+      // segurar o pulo continua batendo as asas
+      if ((K.Space || inp.jump || inp.jumpH) && time > (P.asaT || 0)) {
+        P.asaT = time + 0.3;
+        inp.crT = false;
+        bateVoo(W1);
+        if (net.guest()) net.host({ t: 'wv', i: P.ride });
+        snd.noise(0.2, 500, 0.16);
+      }
+      inp.jump = false;
+      if (W1.y < 0.1 && W1.desce) inp.crT = false;
+    } else if (K.Space || inp.jump) {
       inp.jump = false;
       K.Space = false;
       if (!(P.rodeo > 0)) rideOff();

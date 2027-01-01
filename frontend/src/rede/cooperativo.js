@@ -1338,9 +1338,15 @@ const net = (() => {
         case 'wh':
           if (run?.coop) wormHurt(num(d.i, 0, 2) | 0, num(d.d, 0, 3000));
           return;
+        case 'wv': {
+          const w = W.worms?.[num(d.i, 0, 2) | 0];
+          if (w && w.ride === from) bateVoo(w);
+          return;
+        }
         case 'ws': {
           const w = W.worms?.[num(d.i, 0, 2) | 0];
           if (w && w.ride === from) w.go = Array.isArray(d.g) ? [num(d.g[0], -7, 7), num(d.g[1], 0, 1)] : null;
+          if (w && w.ride === from) w.desce = d.d ? 1 : 0;
           return;
         }
         case 'h': {
@@ -1547,7 +1553,7 @@ const net = (() => {
             if (!w || !Array.isArray(q)) return;
             w.n = [
               pos(q[0]),
-              num(q[1], -6, 6),
+              num(q[1], -6, 20),
               pos(q[2]),
               num(q[3], -1e4, 1e4),
               null,

@@ -39,6 +39,7 @@ function solta3(w, calma = 14) {
   w.brava = 0;
   w.m = '';
   w.calma = calma;
+  w.desce = w.ar = w.vv = 0;
   w.arma = 0;
   if (!w.tipo) w.dorme = calma;
 }
@@ -113,7 +114,7 @@ const MONTA = {
     urso: { n: 'Urso', t: 1.7, v: 420, a: 1.05, d: 24 },
     lacraia: { n: 'Lacraia gigante', t: 2, v: 460, a: 0.85, d: 9, f: 1 },
     aranha: { n: 'Aranha gigante', t: 2.3, v: 440, a: 1.35, d: 9, f: 1 },
-    dragonete: { n: 'Dragonete', t: 1.9, v: 420, a: 0.95, d: 18 },
+    dragonete: { n: 'Dragonete', t: 1.9, v: 420, a: 0.95, d: 18, voa: 1 },
     cervo: { n: 'Cervo morto', t: 1.6, v: 480, a: 1.45, d: 10 },
   },
   nomeW = w => (w.tipo ? MONTA[w.tipo].n : 'Minhoca'),
@@ -153,6 +154,59 @@ function makeMonta(tipo, n) {
     });
   }
 }
+// ---------- voo do dragonete ----------
+// Pular bate as asas e sobe; sem bater, ele plana e desce devagar; agachar mergulha.
+const VOO_TETO = 15;
+const voador = w => !!w.ride && !w.rod && !!MONTA[w.tipo]?.voa;
+function bateVoo(w) {
+  if (!voador(w)) return;
+  w.vv = Math.min(8, Math.max(w.vv || 0, 0) + 6.5);
+  w.ar = 1;
+}
+function updVoo(w, dt) {
+  const cai = w.desce ? -11 : w.ar && w.sp > 2 ? -1.7 : -3.2;
+  // no ar a queda é freada pelas asas abertas
+  w.vv = Math.max((w.vv || 0) - 13 * dt, cai);
+  if (w.desce) w.vv = Math.min(w.vv, mix(w.vv, cai, Math.min(1, dt * 6)));
+  let y = w.y + w.vv * dt;
+  if (y > VOO_TETO) {
+    y = VOO_TETO;
+    w.vv = Math.min(0, w.vv);
+  }
+  w.ar = 1;
+  for (let k = 0; k < 3; k++) {
+    const o = hits(W, w.x, y, w.z, 0.5, 1.9);
+    if (!o) break;
+    if (w.vv <= 0 && o.y1 <= w.y + 1.4) {
+      y = o.y1 + 0.001;
+      w.vv = w.ar = 0;
+    } else {
+      y = Math.min(w.y, y);
+      w.vv = Math.min(0, w.vv);
+      break;
+    }
+  }
+  if (y <= 0) y = w.vv = w.ar = 0;
+  w.y = y;
+}
+function animVoo(w, dt) {
+  const u = w.g.userData;
+  if (!u.asas?.length) return;
+  // a altura que muda diz o que ele está fazendo: vale também para quem só recebe a posição pela rede
+  const vy = (w.y - (w.yA ?? w.y)) / Math.max(dt, 0.001);
+  w.yA = w.y;
+  w.vyS = mix(w.vyS || 0, vy, Math.min(1, dt * 9));
+  const no = !!w.ride && !w.rod && (w.y > 0.35 || Math.abs(w.vyS) > 0.8),
+    bate = no && w.vyS > 0.6;
+  w.asaF = (w.asaF || 0) + dt * (bate ? 15 : 2.2);
+  const alvo = !no ? 0.6 : bate ? Math.sin(w.asaF) * 0.75 : w.vyS < -5 ? 0.8 : 0.1 + Math.sin(w.asaF) * 0.07;
+  w.asaA = mix(w.asaA ?? 0.6, alvo, Math.min(1, dt * 16));
+  u.asas[0].rotation.z = -w.asaA;
+  u.asas[1].rotation.z = w.asaA;
+  w.incl = mix(w.incl || 0, no ? clamp(w.vyS * 0.06, -0.55, 0.35) : 0, Math.min(1, dt * 7));
+  if (no) for (const l of u.leg) l.rotation.x = 0.8;
+  if (bate && Math.cos(w.asaF) < -0.97 && Math.hypot(w.x - P.x, w.z - P.z) < 25) snd.noise(0.14, 420, 0.1);
+}
 // montaria: se há parede à frente, contorna pelo lado mais próximo da direção pedida
 function desvia(w, ang, livre) {
   const L = W.hx - 3.5,
@@ -175,7 +229,9 @@ function desvia(w, ang, livre) {
 }
 function updMonta(w, i, dt, guest) {
   const ox = w.x,
-    oz = w.z;
+    oz = w.z,
+    voa = voador(w),
+    chao0 = voa ? w.y : 0;
   if (!guest) {
     let sp = 0;
     if (w.stun > 0) {
@@ -188,10 +244,10 @@ function updMonta(w, i, dt, guest) {
       sp = 6;
       w.yaw += Math.sin(time * 2.1 + i) * 3.2 * dt;
     } else if (w.ride) {
-      w.sp += ((w.go ? 4 + w.go[1] * 9 : 0) - w.sp) * Math.min(1, dt * 4);
+      w.sp += ((w.go ? 4 + w.go[1] * (w.ar ? 11 : 9) : 0) - w.sp) * Math.min(1, dt * 4);
       sp = w.sp;
       if (w.go) {
-        let a = desvia(w, w.go[0], (x, z) => !hits(W, x, 1.35, z, 0.55, 0.6)) - w.yaw;
+        let a = desvia(w, w.go[0], (x, z) => !hits(W, x, chao0 + 1.35, z, 0.55, 0.6)) - w.yaw;
         a = Math.atan2(Math.sin(a), Math.cos(a));
         w.yaw += clamp(a * 5, -3.6, 3.6) * dt;
       }
@@ -251,7 +307,7 @@ function updMonta(w, i, dt, guest) {
     const vx = -Math.sin(w.yaw) * sp * dt,
       vz = -Math.cos(w.yaw) * sp * dt,
       L = W.hx - 2;
-    if (w.ride)
+    if (w.ride && chao0 < 1.2)
       for (const b of W.breaks)
         if (
           !b.dead &&
@@ -267,14 +323,14 @@ function updMonta(w, i, dt, guest) {
     ]) {
       const x = clamp(w.x + a, -L, L),
         z = clamp(w.z + b, -L, L);
-      const Y = w.ride ? 1.35 : 0.7,
+      const Y = chao0 + (w.ride ? 1.35 : 0.7),
         H = w.ride ? 0.6 : 1.2;
       if (!hits(W, x, Y, z, 0.5, H) || hits(W, w.x, Y, w.z, 0.5, H)) {
         w.x = x;
         w.z = z;
       } else blk = 1;
     }
-    w.pr = blk && w.ride && w.go && !w.rod ? (w.pr || 0) + dt : 0;
+    w.pr = blk && w.ride && w.go && !w.rod && chao0 < 0.5 ? (w.pr || 0) + dt : 0;
     if (w.pr > 0.7) {
       w.pr = 0;
       const q = spot(W, w.x - Math.sin(w.go[0]) * 3.5, w.z - Math.cos(w.go[0]) * 3.5, 2.5);
@@ -287,13 +343,17 @@ function updMonta(w, i, dt, guest) {
     }
     if ((w.ride && !w.rod && sp > 5) || w.brava > 0) {
       if (atropela(w, [{ position: w }], 1.9, w.ride ? 150 : 50)) w.at = 1;
-      if (w.ride && !w.rod) ariete(w, w.x + vx, w.z + vz, sp, dt);
+      if (w.ride && !w.rod && chao0 < 1.5) ariete(w, w.x + vx, w.z + vz, sp, dt);
     }
   }
   w.cd -= dt;
   w.at = Math.max(0, (w.at || 0) - dt * 3);
   w.mv += (Math.hypot(w.x - ox, w.z - oz) / Math.max(dt, 0.001) - w.mv) * 0.3;
-  {
+  // no convidado a altura do voo já vem do dono
+  if (voa) {
+    if (!guest) updVoo(w, dt);
+  } else {
+    w.vv = w.ar = 0;
     const o = w.ride ? hits(W, w.x, 0.05, w.z, 0.5, 1.2) : null,
       t = o && o.y1 < 1.4 ? o.y1 : 0;
     w.y += (t - w.y) * Math.min(1, dt * (t > w.y ? 12 : 7));
@@ -303,12 +363,13 @@ function updMonta(w, i, dt, guest) {
   if (erg && !w.avisou) alerta(w);
   w.avisou = erg;
   w.erg = (w.erg || 0) + ((erg ? 0.38 : 0) - (w.erg || 0)) * Math.min(1, dt * 12);
-  w.g.rotation.set(w.erg, w.yaw, w.stun > 0 ? 1.2 : w.rod ? Math.sin(time * 13) * 0.18 : 0);
-  animFera(w.g, w.stun > 0 ? 0 : w.rod ? 9 : w.mv, dt, w.at);
+  w.g.rotation.set(w.erg + (w.incl || 0), w.yaw, w.stun > 0 ? 1.2 : w.rod ? Math.sin(time * 13) * 0.18 : 0);
+  animFera(w.g, w.stun > 0 ? 0 : w.rod ? 9 : voa && w.y > 0.35 ? 0 : w.mv, dt, w.at);
+  animVoo(w, dt);
   const s = Math.sin(w.yaw) * 0.6,
     c = Math.cos(w.yaw) * 0.6;
-  w.g.userData.segs[0].position.set(w.x - s, 1.1, w.z - c);
-  w.g.userData.segs[1].position.set(w.x + s, 1.1, w.z + c);
+  w.g.userData.segs[0].position.set(w.x - s, w.y + 1.1, w.z - c);
+  w.g.userData.segs[1].position.set(w.x + s, w.y + 1.1, w.z + c);
 }
 // tudo que a montaria toca se machuca: soldados, feras, chefes e outros bichos grandes
 function atropela(w, partes, r, d) {
@@ -323,7 +384,8 @@ function atropela(w, partes, r, d) {
           : Math.hypot(e.x - s.position.x, e.z - s.position.z) < r + e.r &&
             Math.abs(e.y - Math.max(0, s.position.y)) < 2.6,
       );
-    if (!bateu || (isBoss(e) && !w.ride)) continue;
+    // dragão no ar só cai com tiro, mesmo para quem está voando
+    if (!bateu || (isBoss(e) && !w.ride) || (ehDragao(e) && noAr(e))) continue;
     e.wc = time + 0.8;
     n++;
     empurra(e, w.x, w.z, 2.2, 4);
@@ -385,7 +447,13 @@ function domou() {
   if (net.guest()) net.host({ t: 'wr', i: P.ride, o: 2 });
   ct('minhoca');
   toast(nomeW(w) + (!w.tipo || MONTA[w.tipo].f ? ' domada' : ' domado'));
-  tip('É seu até você descer. Ande para guiar e pule para descer.');
+  tip(
+    MONTA[w.tipo]?.voa
+      ? touch
+        ? 'Pular: voar mais alto. Solte para planar. Agachar: mergulhar. Toque em Descer para sair.'
+        : 'Espaço: voar mais alto. Solte para planar. C: mergulhar. E: descer dele.'
+      : 'É seu até você descer. Ande para guiar e pule para descer.',
+  );
   snd.play('win');
 }
 function rideOff(caiu) {

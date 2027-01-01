@@ -154,7 +154,14 @@ function live() {
     if (abertos().some(o => o.extra)) st.push('Opcional: cofre no mapa');
     if (W.fechaT > time - 0.4) st.push((W.fechaN || 'Fechando') + ': ' + Math.round(W.fecha * 100) + '%');
     if (P.rodeo > 0) st.push('Segure firme: ' + Math.ceil(P.rodeo) + 's');
-    else if (P.ride != null) st.push('Montado. Pule para descer');
+    else if (P.ride != null)
+      st.push(
+        voador(W.worms[P.ride])
+          ? W.worms[P.ride].y > 0.5
+            ? 'Voando: pule para subir, agache para mergulhar'
+            : 'Pule para voar'
+          : 'Montado. Pule para descer',
+      );
     for (const w of W.worms || [])
       if (!w.ride && Math.hypot(w.x - P.x, w.z - P.z) < 30) {
         // quantas vezes ainda dá para derrubar antes de ele sumir

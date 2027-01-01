@@ -328,6 +328,7 @@ const FITS = {
   ninja: ['Ninja', '#1c1f26', '#15171c', '#c5372c', 800, 0],
   medico: ['Médico', '#f2f5f5', '#5a7a8a', '#e0413a', 600, 0],
   prisao: ['Fugitivo', '#ff8a2e', '#e07018', '#2a2a2a', 700, 0],
+  amarelo: ['Amarelo', '#ffd633', '#ffcf1f', '#2f7f86', 250, 0],
   explorador: ['Explorador', '#8a7a4a', '#5a4a30', '#e9e1cf', 500, 0],
   real: ['Realeza', '#5a2f8a', '#2a1a44', '#ffc72e', 1800, 0],
   neon: ['Neon', '#16203a', '#0c1222', '#35f0c0', 0, 30],

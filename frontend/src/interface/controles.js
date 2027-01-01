@@ -128,7 +128,7 @@ addEventListener('keyup', e => {
 });
 addEventListener('blur', () => {
   for (const q in K) K[q] = false;
-  inp.fire = false;
+  inp.fire = inp.jumpH = false;
 });
 if (!touch) $('use').addEventListener('click', () => use && use.f());
 function pad() {
@@ -170,7 +170,9 @@ function pad() {
       snd.on();
       if (!ui) f();
     });
-  tapB('jump', () => (inp.jump = true));
+  tapB('jump', () => (inp.jump = inp.jumpH = true));
+  for (const k of ['pointerup', 'pointercancel', 'pointerleave'])
+    $('b-jump').addEventListener(k, () => (inp.jumpH = false));
   tapB('crouch', () => {
     inp.crT = !inp.crT;
     if (inp.crT) inp.runT = false;

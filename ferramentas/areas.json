@@ -14,7 +14,7 @@
   "inimigos": {
     "cuida": "inimigos comuns, infectados e bichos de montar",
     "arquivos": ["jogo/inimigos.js", "jogo/infectados.js", "jogo/montarias.js", "modelos/criaturas.js"],
-    "unidade": ["bichos", "mundo2"],
+    "unidade": ["voo", "bichos", "mundo2"],
     "navegador": []
   },
   "chefes": {

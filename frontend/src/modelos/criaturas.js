@@ -418,15 +418,18 @@ function buildFera(k) {
     part(H, G.ball, glow('#7dffcf'), 0, hy + 0.95, hz - 0.45, 0.22, 0.22, 0.22);
     for (let i = 0; i < 5; i++) part(H, G.cone, '#ffffff', (i - 2) * 0.13, hy - 0.12, hz - 0.42, 0.09, 0.24, 0.09);
   }
+  // cada asa é uma peça própria: bate e abre quando o bicho voa
+  const asas = [];
   if (f.asa)
     for (const s of [-1, 1]) {
-      part(H, b, f.c, s * 0.62, y + 0.42, -0.1, 1, 0.08, 0.1, [0, 0, s * 0.55]);
-      for (let i = 0; i < 3; i++)
-        part(H, b, i % 2 ? f.c2 : f.asa, s * (0.32 + i * 0.28), y + 0.26 + i * 0.17, 0.2, 0.3, 0.04, 0.72 - i * 0.12, [
-          0,
-          0,
-          s * 0.55,
-        ]);
+      const a = new T3.Group();
+      a.position.set(s * 0.2, y + 0.2, 0);
+      part(a, b, f.c, s * 0.62, 0.03, -0.14, 1.24, 0.08, 0.1);
+      for (let i = 0; i < 4; i++)
+        part(a, b, i % 2 ? f.c2 : f.asa, s * (0.17 + i * 0.3), 0, 0.2 - i * 0.03, 0.31, 0.04, 0.78 - i * 0.14);
+      a.rotation.z = s * 0.6;
+      H.add(bake(a));
+      asas.push(a);
     }
   const n = f.pe || (f.garra || f.ferrao ? 3 : 2);
   for (let i = 0; i < n; i++)
@@ -446,7 +449,7 @@ function buildFera(k) {
       leg.push(l);
     }
   bake(H);
-  g.userData = { leg, H, ph: 0, spec: 3, arm: [] };
+  g.userData = { leg, H, ph: 0, spec: 3, arm: [], asas };
   return g;
 }
 function animFera(g, v, dt, at = 0) {

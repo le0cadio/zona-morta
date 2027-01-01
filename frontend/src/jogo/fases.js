@@ -131,7 +131,7 @@ function phase(n, keep, o = {}) {
     if (inv) {
       const m = { deserto: 'lacraia', selva: 'aranha', neve: 'cervo' }[W.kind];
       if (m) makeMonta(m, 1);
-    } else if (bm.d3) makeMonta('dragonete', 1);
+    } else if (bm.d3) makeMonta('dragonete', 2);
     else if (W.kind === 'deserto') makeWorms(n > 4 ? 2 : 1);
     else if (W.kind === 'selva') makeMonta('pantera', 2);
     else if (W.kind === 'neve') makeMonta('urso', 1);

@@ -2,6 +2,10 @@
 
 A versão tem quatro números: `lançamento.mundo.feature.fix`. Cada um sobe quando sai aquele tipo de mudança e zera os que vêm depois. A versão aparece no menu de pausa.
 
+## 0.3.3.0 (01/01/2027)
+
+- voar e planar montado no dragonete, e roupa amarela com calça
+
 ## 0.3.2.0 (01/01/2027)
 
 - portal único para escolher o mundo, e mundo 3 só para quem venceu o mundo 2
