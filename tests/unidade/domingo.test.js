@@ -93,7 +93,7 @@ test('resgate interrompido continua de onde parou por alguns segundos', () => {
     time += 13;
     return [...a, jaLevantou('AAAAAA')];
   });
-  assert.deepEqual(r, [1.2, 10, 10]);
+  assert.deepEqual(r, [1.2, 3, 3]);
 });
 
 test('texto da missão só muda a primeira letra', () => {

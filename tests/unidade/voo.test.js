@@ -123,3 +123,39 @@ test('existe calça amarela', () => {
   );
   assert.equal(r, true);
 });
+
+test('o dragão chefe acerta quem voa parado, e quem voa em movimento escapa de parte', () => {
+  const dano = (n, anda) => {
+    monta();
+    return roda(
+      ([n, mexe]) => {
+        run.b = 1;
+        const c = bossIn(hspawn(BOSS3[n - 17], 0, 0));
+        void c;
+        const h = hurtP;
+        let t = 0;
+        hurtP = (d, x, z, s) => {
+          if (s === boss.ty) t += d;
+        };
+        for (let i = 0; i < 800; i++) {
+          if (boss.ks !== 'ronda') boss.kt = Math.min(boss.kt, 0.5);
+          K.Space = w.y < 10;
+          K.KeyW = mexe;
+          if (mexe) P.yaw += 0.05;
+          step(0.05);
+        }
+        K.Space = K.KeyW = false;
+        hurtP = h;
+        return Math.round(t);
+      },
+      [n, anda],
+    );
+  };
+  for (const n of [17, 24]) {
+    const p = dano(n, false),
+      m = dano(n, true);
+    console.log('# dano', n, p, m);
+    assert.ok(p > 60, `parado ${p}`);
+    assert.ok(m < p, `andando ${m}, parado ${p}`);
+  }
+});

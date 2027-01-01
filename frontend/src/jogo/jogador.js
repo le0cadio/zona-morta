@@ -210,7 +210,7 @@ function updP(dt) {
         snd.noise(0.2, 500, 0.16);
       }
       inp.jump = false;
-      if (W1.y < 0.1 && W1.desce) inp.crT = false;
+      if (!W1.ar && W1.desce) inp.crT = false;
     } else if (K.Space || inp.jump) {
       inp.jump = false;
       K.Space = false;

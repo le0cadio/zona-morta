@@ -335,8 +335,8 @@ function soltaSopro(q) {
     m.position.set(q.x, q.y, q.z);
     scene.add(m);
     q.ms.push(m);
-    if (!tetoEm(q.a, q.b)) q.ms.push(disco(q.a, q.b, 2.3, '#ff3a2a'));
-    q.T = q.t = 1.25;
+    if (!q.h && !tetoEm(q.a, q.b)) q.ms.push(disco(q.a, q.b, 2.3, '#ff3a2a'));
+    q.T = q.t = q.h ? 0.95 : 1.25;
   } else if (q.k === 1) {
     const m = new T3.Mesh(new T3.CircleGeometry(LEQUE, 14, Math.PI / 2 - ABRE, ABRE * 2), glow('#ff3a2a', 0.38));
     m.rotation.set(-Math.PI / 2, 0, q.a);
@@ -364,9 +364,14 @@ function updDragoesFx(dt) {
     if (q.k === 0) {
       const k = clamp(1 - q.t / q.T, 0, 1),
         m = q.ms[0];
-      m.position.set(mix(q.x, q.a, k), mix(q.y, 0.3, k * k), mix(q.z, q.b, k));
+      m.position.set(mix(q.x, q.a, k), mix(q.y, q.h || 0.3, q.h ? k : k * k), mix(q.z, q.b, k));
       if (RND() < dt * 40) burst(m.position.x, m.position.y, m.position.z, cor[0], 1, 1.2, 0.26);
-      if (q.t <= 0) {
+      if (q.t <= 0 && q.h) {
+        // tiro contra quem voa: estoura no ar, na altura mirada
+        for (const c of cor) burst(q.a, q.h, q.b, c, 12, 6, 0.3);
+        snd.play('boom');
+        if (Math.hypot(P.x - q.a, P.y + 0.8 - q.h, P.z - q.b) < 2.7) hurtP(q.d, q.a, q.b, q.src);
+      } else if (q.t <= 0) {
         burst(q.a, 0.5, q.b, cor[0], 14, 6, 0.3);
         burst(q.a, 0.5, q.b, cor[1], 8, 4, 0.22);
         snd.play('boom');
@@ -458,8 +463,8 @@ function updDragao(e, dt, T) {
       e.kt = t;
     },
     mira = (q, esp = 0) => [
-      clamp(T.x + T.vx * q + rnd(-esp, esp), -Lx, Lx),
-      clamp(T.z + T.vz * q + rnd(-esp, esp), -Lz, Lz),
+      clamp(T.x + tvx * q + rnd(-esp, esp), -Lx, Lx),
+      clamp(T.z + tvz * q + rnd(-esp, esp), -Lz, Lz),
     ],
     area = (r, k) => {
       for (const f of allFoes()) if (Math.hypot(f.x - e.x, f.z - e.z) < r && f.y < e.y + 2.4) hitT(f, e, e.dm * k);
@@ -473,6 +478,17 @@ function updDragao(e, dt, T) {
       lanca2('mk', marca, q[0], q[1], 3.4);
       vai('pousa', t);
     };
+  // quem está montado não tem velocidade própria: vale a do bicho
+  const bicho = W.worms?.find(w => w.ride && w.ride === (T === P ? net.me() || 'eu' : T.code)),
+    voando = T.y > 4 && !!bicho,
+    tvx = bicho ? -Math.sin(bicho.yaw) * (bicho.sp || bicho.mv || 0) : T.vx,
+    tvz = bicho ? -Math.cos(bicho.yaw) * (bicho.sp || bicho.mv || 0) : T.vz;
+  let giro = 0;
+  if (bicho) {
+    const k = bicho.yaw - (e.byaw ?? bicho.yaw);
+    giro = e.giro = mix(e.giro || 0, Math.atan2(Math.sin(k), Math.cos(k)) / Math.max(dt, 0.001), Math.min(1, dt * 8));
+    e.byaw = bicho.yaw;
+  }
   let sp = 0,
     chao = false;
   e.see = true;
@@ -503,6 +519,39 @@ function updDragao(e, dt, T) {
         let g = D.ar[e.gi];
         if (g === 'rasante' && e.kt < 2.5) g = 'bola';
         const ca = { src: e.ty, el: D.el, d: e.dm * 0.62 };
+        // alvo voando: bolas miradas no ar, com mergulho de vez em quando
+        if (voando && g !== 'rasante') {
+          const el = D.el === 'raio' ? 'fogo' : D.el;
+          for (let i = 0; i < Math.min(3, D.q + 1); i++) {
+            const q = [T.x + tvx * 0.95, T.z + tvz * 0.95].map(v => v + (i ? rnd(-3.5, 3.5) : 0));
+            // um ataque sim, outro não, ele prevê a curva: voar em círculo igual não basta para escapar
+            if (!i && e.curva) {
+              let x = T.x,
+                z = T.z;
+              const v = Math.hypot(tvx, tvz);
+              for (let k = 0.5; k < 6; k++) {
+                x -= Math.sin(bicho.yaw + giro * k * 0.158) * v * 0.158;
+                z -= Math.cos(bicho.yaw + giro * k * 0.158) * v * 0.158;
+              }
+              q[0] = x + rnd(-1.3, 1.3);
+              q[1] = z + rnd(-1.3, 1.3);
+            }
+            lancaSopro({
+              ...ca,
+              el,
+              k: 0,
+              h: R2(Math.max(1, T.y + 0.8 + (i ? rnd(-1.5, 1.5) : 0))),
+              x: e.x - Math.sin(e.yaw) * 2,
+              y: e.y + 2,
+              z: e.z - Math.cos(e.yaw) * 2,
+              a: clamp(q[0], -Lx, Lx),
+              b: clamp(q[1], -Lz, Lz),
+            });
+          }
+          e.curva = !e.curva;
+          snd.play('enemy');
+          break;
+        }
         if (g === 'bola') {
           const el = D.el === 'raio' ? 'fogo' : D.el;
           for (let i = 0; i < D.q; i++) {
@@ -558,10 +607,18 @@ function updDragao(e, dt, T) {
       e.x = clamp(e.x + e.rx * 19 * dt, -Lx, Lx);
       e.z = clamp(e.z + e.rz * 19 * dt, -Lz, Lz);
       e.yaw = ang(e.rx, e.rz);
-      e.y = mix(e.y, Math.hypot(e.alvo[0] - e.x, e.alvo[1] - e.z) < 9 ? altura(e.x, e.z) : 6, Math.min(1, dt * 7));
-      if (e.y < 4)
+      e.y = mix(
+        e.y,
+        Math.hypot(e.alvo[0] - e.x, e.alvo[1] - e.z) < 9
+          ? voando
+            ? Math.max(altura(e.x, e.z), T.y)
+            : altura(e.x, e.z)
+          : Math.max(6, voando ? T.y : 0),
+        Math.min(1, dt * 7),
+      );
+      if (e.y < 4 || voando)
         for (const f of allFoes())
-          if (!e.ko.includes(f) && Math.hypot(f.x - e.x, f.z - e.z) < 2.3 && f.y < e.y + 2) {
+          if (!e.ko.includes(f) && Math.hypot(f.x - e.x, f.z - e.z) < 2.3 && Math.abs(f.y - e.y) < 2.8) {
             e.ko.push(f);
             hitT(f, e, e.dm * 0.8);
           }

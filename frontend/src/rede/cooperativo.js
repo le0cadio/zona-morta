@@ -1630,6 +1630,7 @@ const net = (() => {
             z: pos(d.z),
             a: pos(d.a),
             b: pos(d.b),
+            h: num(d.h, 0, 30),
             d: num(d.d, 0, 400),
             src: culpaDe(d.src),
           });
