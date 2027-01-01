@@ -1729,6 +1729,10 @@ body.pergunta #wrap {
   gap: 12px;
   margin-bottom: 10px;
 }
+.banp button {
+  min-height: 44px;
+  padding: 0 18px;
+}
 .banp p {
   flex: 1;
   margin: 0;

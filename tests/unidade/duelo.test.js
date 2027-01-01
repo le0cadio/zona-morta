@@ -216,3 +216,17 @@ test('convidado ignora estado inválido do dono e segue o válido', () => {
   fim();
   assert.deepEqual(r, ['ban', ['AAAAAA', 'BBBBBB'], ['akm'], ['uzi', 'm16', 'faca']]);
 });
+
+test('nenhuma arma de bala é inútil nem imbatível: de 0,7 a 2,8 s para derrubar, acertando tudo', () => {
+  const r = roda(() =>
+    DU_ARMAS.filter(k => !WEAP[k].aoe)
+      .map(k => {
+        const w = WEAP[k],
+          tiro = Math.min(DU_TETO, w.dmg * (w.pel || 1) * DU_FORCA * (DU_AJUSTE[k] || 1)),
+          n = Math.ceil(100 / tiro);
+        return [k, (n - 1) * w.rate + Math.floor((n - 1) / w.mag) * w.rel];
+      })
+      .filter(([k, t]) => t > 2.8 || (t < 0.7 && !WEAP[k].pel)),
+  );
+  assert.deepEqual(r, []);
+});

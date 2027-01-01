@@ -1327,7 +1327,7 @@ const net = (() => {
           return;
         }
         case 'h': {
-          if (!run?.coop) return;
+          if (!run?.coop || run.duelo) return;
           const e = E.find(e => e.id === d.i);
           if (e) hitE(e, num(d.d, 0, 3000), !!d.h, false, !!d.m, from);
           return;

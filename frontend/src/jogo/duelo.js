@@ -8,6 +8,21 @@ const DUELO = 9998, // número usado na votação do grupo, no lugar da fase
   DU_T = { ban: 15, conta: 3, luta: 90, ponto: 3.5 },
   DU_ARMAS = Object.keys(WEAP).filter(k => !WEAP[k].melee),
   DU_FORCA = 0.5, // as armas foram feitas contra bots: metade do dano dá tempo de reagir
+  // acerto fino por arma, para nenhuma ser inútil nem imbatível quando cair no sorteio
+  DU_AJUSTE = {
+    pistola: 1.9,
+    besta: 1.3,
+    winchester: 1.6,
+    cano2: 1.25,
+    r38: 1.1,
+    mk14: 1.1,
+    m16: 0.8,
+    m249: 0.75,
+    qbz: 0.8,
+    uzi: 0.85,
+    akm: 0.85,
+    an94: 0.85,
+  },
   DU_TETO = 95; // nenhum tiro sozinho derruba quem está com a vida cheia
 const emDuelo = () => !!run?.duelo && mode === 'play';
 function duelo(o = {}) {
@@ -310,6 +325,7 @@ function rivais() {
 // quem atira avisa; quem leva confere e decide
 function acertaRival(e, d, head) {
   if (run.du?.f !== 'luta' || P.down) return;
+  if (!byM && !expl) d *= DU_AJUSTE[gun().w.k] || 1;
   marker(head);
   snd.play(head ? 'head' : 'hit');
   burst(e.x, e.y + 1.2 * e.s, e.z, '#ffd9a0', 4, 2.5, 0.08);
