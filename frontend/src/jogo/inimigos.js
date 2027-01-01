@@ -193,12 +193,7 @@ function updE(e, dt) {
   if (e.sT <= 0) {
     e.sT = 0.18;
     const rng =
-      t.r *
-      (W.st ? 0.45 : 1) *
-      (run.modo === 'furtivo' ? 0.62 : 1) *
-      (T.cr ? 0.5 : 1) *
-      (T.hid && d > 3 ? 0 : 1) *
-      (T.drag ? 1.35 : 1);
+      t.r * (W.st ? 0.45 : 1) * (run.modo === 'furtivo' ? 0.62 : 1) * (T.cr ? 0.5 : 1) * (T.hid && d > 3 ? 0 : 1);
     let s = false;
     if (d < rng || (e.ty === 'chefe' && !T.hid)) {
       const y0 = e.y + 1.5 * e.s,

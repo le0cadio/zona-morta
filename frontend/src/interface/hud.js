@@ -164,7 +164,6 @@ function live() {
         else if (w.hp < 1) st.push(nomeW(w) + ' ' + Math.ceil(w.hp * 100) + '%' + vd);
       }
     if (P.rev) st.push('Levantando: ' + Math.ceil(P.rev.t) + 's');
-    else if (P.drag) st.push('Arrastando seu amigo');
     if (P.hid) st.push('Escondido');
     if (W.kind === 'sub' && !extract) st.push('Oxigênio ' + Math.ceil(W.o2) + '%');
   }

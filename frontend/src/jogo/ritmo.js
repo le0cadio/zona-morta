@@ -433,7 +433,6 @@ function goDown() {
   if (P.ride != null) rideOff();
   P.down = 30;
   P.hp = 0;
-  P.dg = null;
   P.rvT = 0;
   inp.fire = inp.aim = false;
   P.vx = P.vz = 0;

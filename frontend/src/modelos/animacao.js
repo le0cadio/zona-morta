@@ -309,11 +309,6 @@ function poseChar(ch, p, t) {
       membro(BE, 1.0 + s * 0.08, -0.2, 0);
       membro(BD, 1.0 - s * 0.08, 0.2, 0);
     }
-  } else if (p === 'puxa') {
-    T.rotation.set(0.2, 0, 0);
-    membro(BE, -0.8, 0, 0.1);
-    membro(BD, -0.8, 0, -0.1);
-    u.hand.visible = false;
   }
 }
 // ---------- danças ----------

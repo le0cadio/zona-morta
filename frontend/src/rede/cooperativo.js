@@ -1364,7 +1364,6 @@ const net = (() => {
       p.r = num(d.q, 0, 4) | 0;
       if (d.s) p.sw = 1;
       p.air = !!d.a;
-      p.drag = !!d.g;
       p.aj = !!d.j;
       p.rl = num(d.f, 0, 1);
       return;
@@ -1457,9 +1456,6 @@ const net = (() => {
       }
       case 'w':
         if (extract) win(true);
-        return;
-      case 'dg':
-        if (P.down) P.dg = d.s ? null : { x: pos(d.x), y: num(d.y, -5, 40), z: pos(d.z) };
         return;
       case 'rg':
         if (P.down) {
@@ -1762,7 +1758,6 @@ const net = (() => {
         q: gun().w.r,
         s: P.swing > 0.8 ? 1 : 0,
         a: P.gr ? 0 : 1,
-        g: P.drag ? 1 : 0,
         j: P.rev ? 1 : 0,
         f: P.rel > 0 ? R2(1 - P.rel / P.relM) : 0,
       });
@@ -1858,15 +1853,7 @@ const net = (() => {
         animChar(p.ch, p.down ? 0 : sp, dt, p.cr, p.n.p, p.air, p.sw, p.vy || 0);
       }
       {
-        const po = p.down
-          ? 'caido'
-          : p.aj
-            ? 'ajuda'
-            : p.drag
-              ? 'puxa'
-              : W.worms?.some(w => w.ride === p.code)
-                ? 'monta'
-                : '';
+        const po = p.down ? 'caido' : p.aj ? 'ajuda' : W.worms?.some(w => w.ride === p.code) ? 'monta' : '';
         if (po) poseChar(p.ch, po, time);
       }
       emoTick(p.ch, p);

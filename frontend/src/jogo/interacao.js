@@ -111,32 +111,15 @@ function findUse() {
     for (const m of net.mates())
       if (m.down && !P.rev) {
         const d = Math.hypot(m.x - P.x, m.z - P.z);
-        if (d < 2.4) {
-          const ok = seguro(m.x, m.z);
-          c(
-            -3,
-            ok
-              ? {
-                  t: 'Levantar ' + m.name + ' (' + Math.ceil(jaLevantou(m.code)) + ' s)',
-                  hot: 1,
-                  f: () => {
-                    soltar();
-                    P.rev = { c: m.code, t: jaLevantou(m.code) };
-                    tip('Fique perto e não atire');
-                  },
-                }
-              : P.drag
-                ? { t: 'Soltar ' + m.name, f: soltar }
-                : {
-                    t: 'Arrastar ' + m.name,
-                    hot: 1,
-                    f: () => {
-                      P.drag = m.code;
-                      tip('Leve ' + m.name + ' para longe dos inimigos');
-                    },
-                  },
-          );
-        }
+        if (d < REV_D)
+          c(-3, {
+            t: 'Levantar ' + m.name + ' (' + Math.ceil(jaLevantou(m.code)) + ' s)',
+            hot: 1,
+            f: () => {
+              P.rev = { c: m.code, t: jaLevantou(m.code) };
+              tip('Fique perto e não atire');
+            },
+          });
       }
     if (P.down) use = null;
   }

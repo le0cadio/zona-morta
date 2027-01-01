@@ -404,10 +404,6 @@ function fire(fresh) {
   const g = gun(),
     d = WEAP[g.w.k];
   if (P.cd > 0 || P.rel > 0 || P.down || P.rodeo > 0) return;
-  if (P.drag) {
-    if (fresh) tip('Solte seu amigo para atirar');
-    return;
-  }
   if (!d.auto && !fresh && !d.melee) return;
   if (d.melee) {
     P.cd = d.rate;

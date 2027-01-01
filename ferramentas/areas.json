@@ -58,7 +58,7 @@
   "online": {
     "cuida": "amigos, grupo, troca, queda de conexão e mudança de dono do mundo",
     "arquivos": ["rede/", "interface/amigos.js", "interface/troca.js", "jogo/resgate.js", "config.js"],
-    "unidade": ["mensagens", "troca"],
+    "unidade": ["mensagens", "troca", "resgate"],
     "navegador": ["coop.py", "grupo.py", "rede.py"]
   },
   "telas": {

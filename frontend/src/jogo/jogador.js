@@ -61,7 +61,7 @@ function pedeDeslize(cr, l, mx, mz) {
       !!(K.ShiftLeft || K.ShiftRight || inp.runT || J.run) &&
       v > 4 &&
       (P.vx * mx + P.vz * mz) / (v * l) > 0.5,
-    livre = P.ride == null && P.leva == null && !P.drag && !P.rev && !inp.aim;
+    livre = P.ride == null && P.leva == null && !P.rev && !inp.aim;
   P.crA = cr;
   if (!cr) P.dzq = 0;
   else if (novo && corre && livre && !(P.dz > 0)) {
@@ -114,12 +114,6 @@ function updP(dt) {
       espera = !ajuda && net.espera();
     P.rvT = (P.rvT || 0) - dt;
     if (P.rvT <= 0 && !espera) P.down -= dt;
-    if (P.dg) {
-      const k = Math.min(1, dt * 12);
-      P.x += (P.dg.x - P.x) * k;
-      P.y += (P.dg.y - P.y) * k;
-      P.z += (P.dg.z - P.z) * k;
-    }
     J.x = J.y = P.dz = 0;
     for (const q in K) K[q] = false;
     inp.fire = inp.jump = inp.runT = false;
@@ -150,13 +144,7 @@ function updP(dt) {
   if (cr || P.dz > 0) P.cr = true;
   else if (P.cr && !hits(W, P.x, P.y + 0.02, P.z, 0.32, 1.72)) P.cr = false;
   P.run =
-    !P.cr &&
-    P.leva == null &&
-    !inp.aim &&
-    !P.drag &&
-    !P.rev &&
-    !!(K.ShiftLeft || K.ShiftRight || inp.runT || J.run) &&
-    l > 0.25;
+    !P.cr && P.leva == null && !inp.aim && !P.rev && !!(K.ShiftLeft || K.ShiftRight || inp.runT || J.run) && l > 0.25;
   if (
     W.lava &&
     mode === 'play' &&
@@ -175,7 +163,7 @@ function updP(dt) {
         (W.poca || []).some(l => Math.hypot(l[0] - P.x, l[1] - P.z) < l[2])) &&
         P.y < 0.5),
     sp =
-      (P.drag ? 2.7 : P.dzq ? 7.8 : P.cr ? 2.3 : P.run ? 7.8 : inp.aim ? 3 : 4.9) *
+      (P.dzq ? 7.8 : P.cr ? 2.3 : P.run ? 7.8 : inp.aim ? 3 : 4.9) *
       (isM(gun().w.k) ? 1.1 : 1) *
       (1 + 0.07 * vant('veloz')) *
       (wet ? (W.fundo > 0.12 ? 0.8 : 0.65) : 1),

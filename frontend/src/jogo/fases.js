@@ -7,7 +7,7 @@ function lobby(pronto) {
   store.adopt();
   run = null;
   tr = null;
-  P.drag = P.rev = null;
+  P.rev = null;
   P.ride = null;
   P.rodeo = 0;
   P.down = P.dz = P.dzT = P.dzq = 0;
@@ -73,7 +73,7 @@ function phase(n, keep, o = {}) {
   });
   P.ride = null;
   P.rodeo = 0;
-  P.drag = P.rev = null;
+  P.rev = null;
   P.down = 0;
   eid = 0;
   setMap(

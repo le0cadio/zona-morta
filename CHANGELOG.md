@@ -2,6 +2,10 @@
 
 A versão tem quatro números: `lançamento.mundo.feature.fix`. Cada um sobe quando sai aquele tipo de mudança e zera os que vêm depois. A versão aparece no menu de pausa.
 
+## 0.3.1.2 (01/01/2027)
+
+- levantar amigo leva 3 segundos, mesmo com inimigo perto
+
 ## 0.3.1.1 (01/01/2027)
 
 - duelo: armas equilibradas, botão Pronto maior e erro do dono corrigido

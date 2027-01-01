@@ -393,6 +393,22 @@ def dono_recarrega_e_ninguem_fica_preso(br):
 
 
 @caso
+def levantar_amigo_em_3_segundos_com_inimigo_perto(br):
+    a, b = dupla(br)
+    for quem, cai in ((a, b), (b, a)):
+        cai.ev("P.inv=0;P.vest=0;hurtP(1e5,P.x,P.z,'soldado')")
+        ate(quem, "net.mates().some(m=>m.down)")
+        quem.ev("P.inv=1e9;P.x=net.mates()[0].x+1;P.z=net.mates()[0].z;P.y=0;P.ride=null")
+        dono = a if a.ev("net.isHost()") else b
+        dono.ev("hspawn('soldado',P.x+2,P.z).st='fight'")
+        ate(quem, "use&&/Levantar/.test(use.t)")
+        quem.ev("use.f()")
+        t = time.time()
+        ate(cai, "!P.down&&P.hp>0", 8)
+        assert time.time() - t < 6, time.time() - t
+
+
+@caso
 def duelo_com_banimento_do_inicio_ao_fim(br):
     """Desafio pela lista de amigos, banimento, tiro que só vale na luta, ponto, fim e revanche nos dois aparelhos."""
     a, b = novo(br, "Ana", "Bruno")

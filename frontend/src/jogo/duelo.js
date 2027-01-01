@@ -49,7 +49,7 @@ function duelo(o = {}) {
     b: 1,
     du: { f: '', t: 12, r: 0, q: [], v: {}, a: [], b: {}, ok: [], m: [], w: '' },
   };
-  P.ride = P.drag = P.rev = null;
+  P.ride = P.rev = null;
   P.down = P.vest = 0;
   P.hp = maxHp();
   P.dores = [];

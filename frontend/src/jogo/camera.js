@@ -251,7 +251,7 @@ function updCam(dt) {
     me.userData.hot = inp.fire || inp.aim || P.kick > 0 || P.rel > 0;
     me.userData.dz = P.dz > 0;
     animChar(me, P.ride != null ? 0 : sp, dt, P.cr || P.ride != null, S.cam === 2 ? 0 : P.pitch, !P.gr, P.swing, P.vy);
-    const po = P.down ? 'caido' : P.rev ? 'ajuda' : P.drag ? 'puxa' : P.ride != null ? 'monta' : '';
+    const po = P.down ? 'caido' : P.rev ? 'ajuda' : P.ride != null ? 'monta' : '';
     if (po) poseChar(me, po, time);
   }
   emoTick(me, P);
