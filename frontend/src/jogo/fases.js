@@ -100,7 +100,7 @@ function phase(n, keep, o = {}) {
   music.start();
   seeded(seed ^ 0x5bd1e995, () => {
     alcance(W);
-    const cnt = Math.min(40, 15 + n * 2) + (pc - 1) * 5,
+    const cnt = (bm.d3 ? 26 : Math.min(40, 15 + n * 2)) + (pc - 1) * 5,
       sp = shuffle(W.spawns.slice()),
       papel = () => {
         if (inv) return papel2();
@@ -251,6 +251,7 @@ function spawn(ty, x, z, n, bm) {
       (AJUSTE[n] || 1) *
       (evento('mini') && !isBoss({ ty }) ? 0.6 : 1) *
       (1 + 0.5 * ((run?.pc || 1) - 1)) *
+      (bm.d3 && !isBoss({ ty }) ? 0.8 : 1) *
       (isBoss({ ty }) ? 0.8 + S.hab * 0.5 : 0.82 + S.hab * 0.4),
     big =
       ty === 'chefe'
@@ -342,7 +343,8 @@ function spawn(ty, x, z, n, bm) {
     r: ty === 'chefe' ? 0.42 : 0.38,
     hp: t.hp * m,
     mh: t.hp * m,
-    dm: t.dmg * (0.45 + 0.055 * (n - 1)) * (AJUSTE[n] || 1),
+    // no mundo 3 o perigo é o dragão: os caçadores batem mais fraco
+    dm: t.dmg * (0.45 + 0.055 * (n - 1)) * (AJUSTE[n] || 1) * (bm.d3 && !isBoss({ ty }) ? 0.62 : 1),
     yaw: rnd(6.28),
     st: 'idle',
     aw: 0,

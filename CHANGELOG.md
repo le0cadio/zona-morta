@@ -2,6 +2,10 @@
 
 A versão tem quatro números: `lançamento.mundo.feature.fix`. Cada um sobe quando sai aquele tipo de mudança e zera os que vêm depois. A versão aparece no menu de pausa.
 
+## 0.3.0.1 (01/01/2027)
+
+- mundo 3: menos caçadores e mais fracos, para a luta ser com o dragão
+
 ## 0.3.0.0 (01/01/2027)
 
 - mundo 3, a terra dos dragões: 8 chefes que voam e pousam, e portal no fim da fase 16

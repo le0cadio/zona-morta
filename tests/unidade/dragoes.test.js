@@ -185,3 +185,13 @@ test('culpa: todo dragão tem nome e dica', () => {
     [],
   );
 });
+
+test('caçadores do mundo 3 batem mais fraco que os infectados do fim do mundo 2', () => {
+  const [a, b] = roda(() => {
+    vazia(17);
+    const a = spawn('soldado', 0, 0, 17, biomeOf(17)).dm / ETY.soldado.dmg;
+    vazia(16);
+    return [a, spawn('zumbi', 0, 0, 16, biomeOf(16)).dm / ETY.zumbi.dmg];
+  });
+  assert.ok(a < b, `${a} x ${b}`);
+});
