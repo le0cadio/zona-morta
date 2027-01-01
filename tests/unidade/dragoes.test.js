@@ -107,6 +107,7 @@ for (const [i, k] of BOSS.entries())
 test('no ar só tiro machuca; pousado, só golpe de perto', () => {
   const r = roda(() => {
     vazia(17, 5);
+    P.inv = 1e9;
     bossIn(hspawn('brasinha', P.x, P.z - 6));
     const e = boss,
       f = (y, perto) => {
@@ -125,6 +126,7 @@ test('no ar só tiro machuca; pousado, só golpe de perto', () => {
 test('muito tiro no ar derruba o dragão', () => {
   const r = roda(() => {
     vazia(17, 5);
+    P.inv = 1e9;
     bossIn(hspawn('brasinha', P.x, P.z - 6));
     const e = boss;
     for (let i = 0; i < 80; i++) step(0.05);
@@ -194,4 +196,19 @@ test('caçadores do mundo 3 batem mais fraco que os infectados do fim do mundo 2
     return [a, spawn('zumbi', 0, 0, 16, biomeOf(16)).dm / ETY.zumbi.dmg];
   });
   assert.ok(a < b, `${a} x ${b}`);
+});
+
+test('apanhar demais num pouso só faz o dragão voar de novo', () => {
+  const r = roda(() => {
+    vazia(17, 5);
+    P.inv = 1e9;
+    bossIn(hspawn('brasinha', P.x, P.z - 6));
+    const e = boss;
+    for (let i = 0; i < 600 && e.ks !== 'cansa'; i++) step(0.05);
+    const a = e.ks;
+    e.hp -= e.mh * 0.4;
+    for (let i = 0; i < 25; i++) step(0.05);
+    return [a, e.y > 1.5];
+  });
+  assert.deepEqual(r, ['cansa', true]);
 });

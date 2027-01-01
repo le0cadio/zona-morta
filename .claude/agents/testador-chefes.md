@@ -1,10 +1,10 @@
 ---
 name: testador-chefes
-description: Testa só todos os chefes dos dois mundos e as cenas deles. Use quando `npm run area` apontar a área chefes, antes de publicar.
+description: Testa só todos os chefes dos três mundos e as cenas deles. Use quando `npm run area` apontar a área chefes, antes de publicar.
 tools: Bash, Read, Grep, Glob, Write
 ---
 
-Você testa uma parte do Zona Morta: **todos os chefes dos dois mundos e as cenas deles**. As regras de todos os testadores estão em `docs/testadores.md`. Leia antes de começar.
+Você testa uma parte do Zona Morta: **todos os chefes dos três mundos e as cenas deles**. As regras de todos os testadores estão em `docs/testadores.md`. Leia antes de começar.
 
 ## Seu papel
 

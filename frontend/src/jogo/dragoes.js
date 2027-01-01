@@ -479,6 +479,12 @@ function updDragao(e, dt, T) {
   e.T = T;
   e.kt -= dt;
   e.hcd = (e.hcd || 0) - dt;
+  // apanhou demais num pouso só: levanta voo, para a luta ter mesmo os dois lados
+  if (['anda', 'cansa', 'tonto'].includes(e.ks) && !noAr(e) && e.hc - e.hp > e.mh * 0.34) {
+    e.hc = e.hp;
+    rugido(1.2);
+    vai('decola', 1.5);
+  }
   switch (e.ks) {
     case 'ronda': {
       e.gira = (e.gira ?? rnd(6.28)) + dt * 0.55 * raiva;
@@ -572,6 +578,7 @@ function updDragao(e, dt, T) {
         area(3.4, 0.6);
         lanca2('ip', impacto, e.x, e.z);
         e.chT = D.tChao;
+        e.hc = e.hp;
         e.gc = -1;
         if (e.cai) titaTonto(e, 'tonto', 4.5);
         else vai('cansa', 1.3);
