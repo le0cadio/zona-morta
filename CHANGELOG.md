@@ -2,6 +2,10 @@
 
 A versão tem quatro números: `lançamento.mundo.feature.fix`. Cada um sobe quando sai aquele tipo de mudança e zera os que vêm depois. A versão aparece no menu de pausa.
 
+## 0.3.3.2 (01/01/2027)
+
+- botões do topo e dos menus com no mínimo 44 pontos, e telas redistribuídas
+
 ## 0.3.3.1 (01/01/2027)
 
 - dragões miram em quem voa, e o mergulho desliga no telhado

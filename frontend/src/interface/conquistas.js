@@ -32,9 +32,11 @@ function emoMenu() {
     '</div><div>' +
     DANCES.map((d, i) => ({ d, i }))
       .sort((a, b) => a.d.need - b.d.need)
+      // das que faltam, só a próxima: botão que não faz nada ocupa o lugar dos que fazem
+      .filter(({ d }, k, l) => S.ach.length >= d.need || k === l.findIndex(q => S.ach.length < q.d.need))
       .map(({ d, i }) => {
         const ok = S.ach.length >= d.need;
-        return `<button class="dz" data-a="danca" data-i="${i}" ${ok ? '' : 'disabled'}>${ok ? d.n : d.need + ' conq.'}</button>`;
+        return `<button class="dz" data-a="danca" data-i="${i}" ${ok ? '' : 'disabled'}>${ok ? d.n : 'Próxima: ' + d.need + (d.need > 1 ? ' conquistas' : ' conquista')}</button>`;
       })
       .join('') +
     '</div>';

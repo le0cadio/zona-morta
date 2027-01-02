@@ -41,7 +41,7 @@ function portalMundos() {
         m =>
           `<button data-a="mundo${m}" style="--c:${MUNDO_C[m]}"${abriuMundo(m) && m !== S.mundo ? '' : ' disabled'} class="${abriuMundo(m) ? '' : 'preso'}"><i></i><b>Mundo ${m}</b><span>${MUNDO_N[m]}</span><small>${m === S.mundo ? 'Você está aqui' : d(m)}</small></button>`,
       )
-      .join('')}</div><div class="acts"><button data-a="fechar">Ficar aqui</button></div>`,
+      .join('')}</div>`,
     true,
     'mundos',
   );

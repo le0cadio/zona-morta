@@ -97,6 +97,16 @@ with sync_playwright() as pw:
             pq = page.evaluate(PEQUENOS.replace("#hud *", "#panel *"))
             if pq: ruins.append((j, pq[:5]))
         assert not ruins, (nome, ruins)
+        # todo botão de toque tem 44 por 44 ou mais (a amostra de cor é menor, mas a área de toque passa dela)
+        ALVOS = """()=>[...document.querySelectorAll(ui ? '#panel button,#panel input' : '#hud button,#map')].filter(e => {const r = e.getBoundingClientRect(); return r.width && r.height && !e.closest('[hidden]') && getComputedStyle(e).visibility !== 'hidden'})
+          .map(e => {return [ui || mode, e.id || e.dataset.a || e.className, e.offsetWidth, e.offsetHeight, e.classList.contains('sw') ? 36 : 44]}).filter(v => v[2] < v[4] || v[3] < v[4])"""
+        ruins = []
+        janelas |= {"pausa": "pausa()", "mundos": "act('mundos')", "mapa": "act('mapa')", "gestos": "act('emo')", "jogo": "", "mochila": "act('mochila')", "pausa no jogo": "pausa()"}
+        for j, js in janelas.items():
+            page.evaluate("saiTroca();closeP();$('emo').hidden=true;" + ("act('lobby');" if j in ("inventário", "gestos") else "phase(3,false,{seed:5});P.inv=1e9;closeP();" if j == "jogo" else "") + js)
+            page.wait_for_timeout(120)
+            ruins += [(j, v) for v in page.evaluate(ALVOS)]
+        assert not ruins, (nome, "botão pequeno demais para o dedo", ruins)
         page.evaluate("saiTroca();closeP()")
         # dica com chefe e linha de estado: nada em cima da barra de vida
         page.evaluate("phase(2,false,{seed:5});P.inv=1e9;run.b=1;bossIn(hspawn('chefe',P.x+8,P.z));P.rel=2;live();hud();tip('Uma dica bem comprida para ocupar duas linhas na tela do celular deitado, como as das missões')")

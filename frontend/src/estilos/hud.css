@@ -1154,8 +1154,8 @@ body:not(.touch) #tc {
     --y: max(12px, var(--sat));
     --yb: max(12px, min(20px, var(--sab)));
     --n: max(var(--m), calc(var(--sal) - 8px));
-    --g: 6px;
-    --i: 26px;
+    --g: 8px;
+    --i: 44px;
   }
   .touch #tl {
     left: var(--m);
@@ -1208,10 +1208,10 @@ body:not(.touch) #tc {
     width: var(--i);
     height: var(--i);
     min-height: 0;
-    border-radius: 9px;
+    border-radius: 12px;
     padding: 0;
-    background: #0d303899;
-    box-shadow: none;
+    background: #0d3038a6;
+    box-shadow: inset 0 0 0 1px #ffffff24;
     display: grid;
     place-items: center;
   }
@@ -1228,15 +1228,17 @@ body:not(.touch) #tc {
   .touch #row button::after {
     content: '';
     position: absolute;
-    inset: -7px -4px;
+    inset: -4px;
   }
   .touch #tr svg,
   .touch #tr button.w svg {
-    width: 16px;
-    height: 16px;
+    width: 23px;
+    height: 23px;
     margin: 0;
   }
+  /* câmera e tela cheia ficam na pausa: no topo só o que se usa jogando */
   .touch #tr button.w span,
+  .touch #tr #b-fs,
   .touch #b-cam {
     display: none !important;
   }
@@ -1252,11 +1254,15 @@ body:not(.touch) #tc {
     right: auto !important;
     transform: translateX(-50%);
     width: max-content;
-    max-width: calc(100vw - 2 * (var(--m) + 124px));
+    max-width: calc(100vw - 2 * (var(--m) + 160px));
     text-align: center;
   }
+  /* na ilha os atalhos ocupam a direita: o objetivo vai para o lado da vida */
   [data-mode='lobby'].touch #tc {
-    max-width: calc(100vw - 2 * (var(--m) + 230px));
+    left: calc(var(--m) + 124px) !important;
+    transform: none;
+    text-align: left;
+    max-width: calc(100vw - 2 * var(--m) - 124px - 320px);
   }
   .touch #goal:not(:empty) {
     font-size: 11px;
@@ -1279,8 +1285,8 @@ body:not(.touch) #tc {
     margin: 0;
   }
   .touch #tip {
-    top: calc(var(--y) + 48px);
-    font-size: 11px;
+    top: calc(var(--y) + 52px);
+    font-size: 12px;
     line-height: 16px;
     padding: 3px 10px;
     border-radius: 8px;
@@ -1300,8 +1306,12 @@ body:not(.touch) #tc {
   .touch #emo {
     top: calc(var(--y) + var(--i) + var(--g));
     right: var(--m);
-    width: 232px;
+    width: 328px;
     max-width: none;
+    max-height: calc(100vh - var(--y) - var(--i) - 2 * var(--g) - var(--yb));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
     padding: var(--g);
   }
   .touch #emo div {
@@ -1309,18 +1319,18 @@ body:not(.touch) #tc {
     gap: 6px;
   }
   .touch #emo button {
-    width: 48px;
-    height: 32px;
-    min-height: 32px;
+    width: 46px;
+    height: 44px;
+    min-height: 44px;
     padding: 0;
-    font-size: 17px;
+    font-size: 21px;
   }
   .touch #emo .dz {
     width: auto;
-    height: 26px;
-    min-height: 26px;
-    padding: 0 9px;
-    font-size: 11px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 13px;
   }
   /* andar e atirar: os únicos grandes, quase transparentes */
   .touch #stick {
@@ -1437,9 +1447,9 @@ body:not(.touch) #tc {
   }
   .touch #slots button {
     flex: none;
-    width: 54px;
-    height: 38px;
-    border-radius: 9px;
+    width: 58px;
+    height: 46px;
+    border-radius: 10px;
     background: #3a727e80;
   }
   .touch #slots .on {
@@ -1458,29 +1468,29 @@ body:not(.touch) #tc {
     margin-left: 1px;
   }
   .touch #row > button {
-    width: 38px;
-    height: 38px;
+    width: 46px;
+    height: 46px;
     border-radius: 9px;
     background: #0d303899;
   }
   .touch #row > button svg {
-    width: 18px;
-    height: 18px;
+    width: 22px;
+    height: 22px;
   }
   .touch #row > button small {
     font-size: 11px;
   }
   .touch #use {
     top: auto;
-    bottom: calc(max(8px, var(--sab)) + 66px);
-    min-height: 32px;
-    padding: 4px 16px;
-    font-size: 13px;
+    bottom: calc(max(8px, var(--sab)) + 74px);
+    min-height: 44px;
+    padding: 4px 20px;
+    font-size: 15px;
   }
   .touch #use.hot {
-    min-height: 38px;
-    font-size: 16px;
-    padding: 4px 20px;
+    min-height: 48px;
+    font-size: 17px;
+    padding: 4px 24px;
   }
   .touch #item {
     padding: 3px 10px 4px;
@@ -1510,8 +1520,8 @@ body:not(.touch) #tc {
     padding: 4px 34px;
   }
   #go2 {
-    min-height: 34px;
-    font-size: 13px;
+    min-height: 44px;
+    font-size: 14px;
     padding: 4px 14px;
   }
 }

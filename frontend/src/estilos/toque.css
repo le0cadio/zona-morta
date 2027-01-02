@@ -1,0 +1,169 @@
+/* Menus no celular: todo botão tem no mínimo 44 por 44, o tamanho de um polegar, e 8 de vão entre vizinhos.
+   Vale em pé e deitado. tests/navegador/tela.py mede todas as janelas e reprova botão menor. */
+.touch #panel {
+  font-size: 13px;
+}
+.touch #panel button {
+  min-height: 44px;
+  padding: 6px 12px;
+  font-size: 14px;
+  border-radius: 10px;
+}
+.touch #panel .acts button::after,
+.touch #panel .duo button::after {
+  inset: -3px;
+}
+.touch #panel header,
+.touch #panel.small header,
+.touch #panel.mapa header {
+  min-height: 54px;
+  padding: 5px 6px 5px 16px;
+  box-sizing: border-box;
+}
+.touch #panel h2 {
+  font-size: 19px;
+}
+.touch #panel header .purse {
+  font-size: 14px;
+}
+.touch #panel header .x,
+.touch #panel.small header .x {
+  flex: none;
+  width: 48px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+}
+.touch #panel header .x svg {
+  width: 20px;
+  height: 20px;
+}
+.touch #panel header .x::after {
+  inset: -6px;
+}
+/* letra de 16 nos campos: abaixo disso o iPhone dá zoom sozinho ao tocar */
+.touch #panel input:not([type='range']) {
+  min-height: 44px;
+  box-sizing: border-box;
+  font-size: 16px;
+}
+.touch #panel input[type='range'] {
+  height: 44px;
+}
+.touch #ask button {
+  min-height: 44px;
+}
+.touch #panel .sw {
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+}
+.touch #panel .sw::after {
+  inset: -4px;
+}
+@media (max-height: 520px) {
+  .touch #wrap {
+    padding-top: max(8px, var(--sat));
+    padding-bottom: max(8px, var(--sab));
+  }
+  .touch #panel {
+    width: min(640px, 100%);
+  }
+  .touch #panel.small {
+    width: min(540px, 100%);
+  }
+  .touch #panel.bau {
+    width: min(320px, 100%);
+  }
+  .touch #panel.mapa {
+    width: min(1180px, 100%);
+  }
+  .touch #panel.mundos {
+    width: min(640px, 94vw);
+  }
+  .touch #panel.ban {
+    width: min(900px, 96vw);
+  }
+  /* pausa: três colunas, para caber sem rolar */
+  .touch #panel.pausa {
+    width: min(580px, 100%);
+  }
+  .touch #panel.pausa .duo {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .touch #panel.pausa .duo button {
+    padding: 4px 6px;
+    font-size: 13px;
+  }
+  .touch #panel.pausa .duo .pri {
+    font-size: 17px;
+  }
+  .touch #panel.pausa .duo > .pri,
+  .touch #panel.pausa .duo > .sens,
+  .touch #panel.pausa .duo > [data-a='desistir'],
+  .touch #panel.pausa .duo > [data-a='lobby'] {
+    grid-column: 1 / -1;
+  }
+  .touch .cards article {
+    flex: 0 0 calc((100% - 32px) / 5);
+  }
+  .touch .cards.mid article {
+    flex-basis: 150px;
+  }
+  .touch .cards article img {
+    height: 38px;
+  }
+  .touch #panel .cards button {
+    padding: 4px 6px;
+    font-size: 13px;
+    width: 100%;
+  }
+  /* vestiário: as oito partes em duas colunas, com o dobro da área */
+  .touch #panel.vest {
+    width: min(440px, 63vw);
+  }
+  .touch #panel.vest .body {
+    grid-template-columns: 124px 1fr;
+    padding: 0;
+  }
+  .touch #panel .partes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-auto-rows: minmax(44px, 1fr);
+    gap: 4px;
+    padding: 6px;
+  }
+  .touch #panel .partes button {
+    padding: 2px;
+    font-size: 12px;
+    gap: 3px;
+  }
+  .touch #panel .partes button svg {
+    width: 24px;
+    height: 24px;
+  }
+  .touch #panel .miolo .sw {
+    width: 100%;
+    min-height: 40px;
+  }
+  .touch #panel .miolo .sws {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 40px));
+    gap: 8px 6px;
+  }
+  .touch #panel .miolo .sws.dupla {
+    grid-template-columns: repeat(5, 40px);
+  }
+  .touch #panel .peca {
+    padding: 4px 4px 7px;
+  }
+}
+@media (max-height: 520px) and (max-width: 700px) {
+  .touch .cards article {
+    flex-basis: calc((100% - 24px) / 4);
+  }
+}
